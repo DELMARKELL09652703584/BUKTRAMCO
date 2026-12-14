@@ -1,8 +1,10 @@
 import React from 'react';
 import {
-  BatteryCharging, CheckCircle2, DatabaseBackup, Download, MapPin, Plus, ShieldCheck, Sparkles, Upload, UserPlus, Wrench, XCircle,
+  BatteryCharging, CalendarClock, CheckCircle2, Clock, DatabaseBackup, Download, MapPin, Plus, ShieldCheck,
+  Sparkles, Upload, UserPlus, Wrench, XCircle,
 } from 'lucide-react';
 import { useApp } from '@/app/context.jsx';
+import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
 import { Alert, AlertDescription } from '@/components/ui/alert.jsx';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
@@ -10,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog.jsx';
 import { Input } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
+import { Progress } from '@/components/ui/progress.jsx';
 import { Switch } from '@/components/ui/switch.jsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
@@ -42,25 +45,12 @@ export function BookingsTripsView() {
     : null;
 
   return (
-    <div className="space-y-4">
-      {/* Image 6 Ride Requests KPI counters */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-border bg-white p-4 shadow-xs">
-          <div className="text-xs font-semibold text-amber-700">Pending Driver Response</div>
-          <div className="mt-1 text-3xl font-extrabold text-amber-600">{pendingCount}</div>
-        </div>
-        <div className="rounded-2xl border border-border bg-white p-4 shadow-xs">
-          <div className="text-xs font-semibold text-emerald-700">Accepted / Confirmed</div>
-          <div className="mt-1 text-3xl font-extrabold text-emerald-700">{confirmedCount}</div>
-        </div>
-        <div className="rounded-2xl border border-border bg-white p-4 shadow-xs">
-          <div className="text-xs font-semibold text-sky-700">En Route / Arrived / In Progress</div>
-          <div className="mt-1 text-3xl font-extrabold text-sky-700">{activeCount}</div>
-        </div>
-        <div className="rounded-2xl border border-border bg-white p-4 shadow-xs">
-          <div className="text-xs font-semibold text-rose-700">Declined / Cancelled</div>
-          <div className="mt-1 text-3xl font-extrabold text-rose-600">{declinedCancelledCount}</div>
-        </div>
+    <div className="space-y-5">
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <PortalStatCard icon={Clock} label="Pending Driver Response" value={pendingCount} tone="amber" />
+        <PortalStatCard icon={CheckCircle2} label="Accepted / Confirmed" value={confirmedCount} tone="emerald" />
+        <PortalStatCard icon={CalendarClock} label="En Route / Arrived / In Progress" value={activeCount} tone="sky" />
+        <PortalStatCard icon={XCircle} label="Declined / Cancelled" value={declinedCancelledCount} tone="rose" />
       </div>
 
       <Card>
@@ -71,7 +61,7 @@ export function BookingsTripsView() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search ID, passenger, driver..." className="h-9 w-48 text-xs" />
-            <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="h-9 rounded-xl border border-input bg-white px-2.5 text-xs font-semibold text-[#315d47]">
+            <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="h-9 rounded-xl border border-input bg-white px-2.5 text-xs font-bold text-[#184a3a]">
               <option value="all">All statuses</option>
               <option value="pending">Pending</option>
               <option value="confirmed">Confirmed</option>
@@ -82,7 +72,7 @@ export function BookingsTripsView() {
               <option value="completed">Completed</option>
               <option value="cancelled">Cancelled</option>
             </select>
-            <select value={channelFilter} onChange={e => setChannelFilter(e.target.value)} className="h-9 rounded-xl border border-input bg-white px-2.5 text-xs font-semibold text-[#315d47]">
+            <select value={channelFilter} onChange={e => setChannelFilter(e.target.value)} className="h-9 rounded-xl border border-input bg-white px-2.5 text-xs font-bold text-[#184a3a]">
               <option value="all">All channels</option>
               <option value="app">App booking</option>
               <option value="hotline">Hotline</option>
@@ -111,15 +101,15 @@ export function BookingsTripsView() {
               {filtered.map(b => (
                 <TableRow key={b.id}>
                   <TableCell>
-                    <div className="font-bold text-[#184a3a]">{b.passenger}</div>
-                    <div className="text-[10px] text-muted-foreground">{b.id} · {b.channel}</div>
+                    <div className="font-extrabold text-[#12332c]">{b.passenger}</div>
+                    <div className="text-[10.5px] font-medium text-[#6d8c83]">{b.id} · {b.channel}</div>
                   </TableCell>
-                  <TableCell className="text-xs font-semibold">{b.driver || 'Unassigned'}</TableCell>
+                  <TableCell className="text-xs font-bold text-[#1f423b]">{b.driver || 'Unassigned'}</TableCell>
                   <TableCell className="text-xs">
                     {b.unit ? (
                       <>
-                        <strong>{b.unit}</strong>
-                        <div className="text-[10px] text-muted-foreground">{b.vehiclePlate || b.vehicleModel || ''}</div>
+                        <strong className="text-[#144736]">{b.unit}</strong>
+                        <div className="text-[10px] text-[#6d8c83]">{b.vehiclePlate || b.vehicleModel || ''}</div>
                       </>
                     ) : '—'}
                   </TableCell>
@@ -127,32 +117,32 @@ export function BookingsTripsView() {
                   <TableCell className="max-w-[140px] truncate text-xs">{b.dropoff}</TableCell>
                   <TableCell className="text-xs whitespace-nowrap">
                     {b.scheduledAtIso ? (
-                      <span className="font-semibold text-indigo-700">{new Date(b.scheduledAtIso).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                      <span className="font-bold text-indigo-700">{new Date(b.scheduledAtIso).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                     ) : 'Now'}
                   </TableCell>
                   <TableCell><StatusBadge status={b.status} /></TableCell>
                   <TableCell>
                     <StatusBadge status={b.driverResponse || 'pending'} className="px-2 py-0.5 text-[10px]" />
                   </TableCell>
-                  <TableCell className="text-xs font-semibold">
+                  <TableCell className="text-xs font-bold tabular-nums">
                     {b.payment}
-                    <div className="text-[10px] text-muted-foreground">{peso(b.fare)}</div>
+                    <div className="text-[10.5px] font-extrabold text-[#144736]">{peso(b.fare)}</div>
                   </TableCell>
-                  <TableCell className="text-[11px] whitespace-nowrap text-muted-foreground">
+                  <TableCell className="text-[11px] whitespace-nowrap text-[#6d8c83] tabular-nums">
                     {b.requestedAtIso ? new Date(b.requestedAtIso).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : b.requestedAt}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1">
-                      <Button size="sm" variant="outline" onClick={() => setInspectBooking(b)} className="h-7 px-2 text-[10px]">
+                      <Button size="sm" variant="outline" onClick={() => setInspectBooking(b)} className="h-7 rounded-lg px-2.5 text-[10.5px] font-bold">
                         History
                       </Button>
                       {['pending', 'declined'].includes(b.status) && (
-                        <Button size="sm" variant="secondary" onClick={() => autoMatchBooking(b.id)} className="h-7 px-2 text-[10px]">
+                        <Button size="sm" variant="secondary" onClick={() => autoMatchBooking(b.id)} title="Auto-match best EV" className="h-7 rounded-lg px-2 text-[10px]">
                           <Sparkles size={11} />
                         </Button>
                       )}
                       {['pending', 'accepted', 'confirmed', 'declined'].includes(b.status) && (
-                        <Button size="sm" variant="ghost" onClick={() => cancelBooking(b.id, 'Cancelled by admin')} className="h-7 px-2 text-[10px] text-rose-700">
+                        <Button size="sm" variant="ghost" onClick={() => cancelBooking(b.id, 'Cancelled by admin')} title="Cancel booking" className="h-7 rounded-lg px-2 text-[10px] text-rose-700 hover:bg-rose-50">
                           <XCircle size={12} />
                         </Button>
                       )}
@@ -165,7 +155,6 @@ export function BookingsTripsView() {
         </CardContent>
       </Card>
 
-      {/* Booking Status History & Schedule Reservation Modal */}
       <Dialog open={Boolean(inspectBooking)} onOpenChange={open => !open && setInspectBooking(null)}>
         <DialogContent>
           <DialogHeader>
@@ -176,22 +165,22 @@ export function BookingsTripsView() {
           </DialogHeader>
           {inspectedSchedule && (
             <div className="rounded-xl border border-emerald-200 bg-[#eff8f4] p-3 text-xs">
-              <div className="font-bold text-[#184a3a]">Reserved Schedule Slot ({inspectedSchedule.scheduleStatus})</div>
-              <div className="mt-1">
+              <div className="font-extrabold text-[#144736]">Reserved Schedule Slot ({inspectedSchedule.scheduleStatus})</div>
+              <div className="mt-1 font-medium text-[#2c5449]">
                 {new Date(inspectedSchedule.scheduledStart).toLocaleString('en-PH')} — {new Date(inspectedSchedule.scheduledEnd).toLocaleTimeString('en-PH')} ({inspectedSchedule.vehicleId})
               </div>
             </div>
           )}
-          <div className="space-y-2 max-h-[300px] overflow-y-auto">
+          <div className="max-h-[300px] space-y-2 overflow-y-auto">
             {inspectedHistory.length ? inspectedHistory.map(h => (
-              <div key={h.id} className="rounded-xl border border-border bg-[#f9fbfa] p-2.5 text-xs">
+              <div key={h.id} className="rounded-xl border border-border bg-[#f8fbfa] p-3 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#183a35]">
+                  <span className="font-extrabold text-[#12332c]">
                     {h.fromStatus ? `${h.fromStatus} → ${h.toStatus}` : h.toStatus}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">{new Date(h.changedAt).toLocaleTimeString('en-PH')}</span>
+                  <span className="text-[10.5px] text-muted-foreground tabular-nums">{new Date(h.changedAt).toLocaleTimeString('en-PH')}</span>
                 </div>
-                <div className="mt-0.5 text-[11px] text-muted-foreground">{h.note} ({h.changedByRole})</div>
+                <div className="mt-0.5 text-[11px] text-[#607f76]">{h.note} ({h.changedByRole})</div>
               </div>
             )) : <p className="text-xs text-muted-foreground">No status transition logs recorded yet.</p>}
           </div>
@@ -243,29 +232,37 @@ export function VehiclesView() {
             <TableBody>
               {fleet.map(v => (
                 <TableRow key={v.id}>
-                  <TableCell className="font-bold text-[#184a3a]">{v.id}</TableCell>
+                  <TableCell className="font-extrabold text-[#144736]">{v.id}</TableCell>
                   <TableCell>
-                    <div className="font-semibold">{v.model}</div>
-                    <div className="text-xs text-muted-foreground">{v.plate} · {v.zone}</div>
+                    <div className="font-bold text-[#12332c]">{v.model}</div>
+                    <div className="text-[11px] font-medium text-[#6d8c83]">{v.plate} · {v.zone}</div>
                   </TableCell>
                   <TableCell>
                     <select
                       aria-label={`Assign driver for ${v.id}`}
                       value={v.driverId || ''}
                       onChange={e => updateVehicle(v.id, { driverId: e.target.value || null })}
-                      className="h-8 rounded-lg border border-input bg-white px-2 text-xs"
+                      className="h-8.5 rounded-lg border border-input bg-white px-2.5 text-xs font-semibold text-[#184a3a]"
                     >
                       <option value="">Unassigned</option>
                       {drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                     </select>
                   </TableCell>
-                  <TableCell className="text-xs">
-                    <strong>{v.battery}%</strong> · {v.rangeKm} km
-                    <div className="text-[10px] text-muted-foreground">{v.location}</div>
+                  <TableCell className="min-w-[160px] text-xs">
+                    <div className="flex items-center justify-between gap-2 font-bold tabular-nums">
+                      <span>{v.battery}%</span>
+                      <span className="text-[#144736]">{v.rangeKm} km</span>
+                    </div>
+                    <Progress
+                      value={v.battery}
+                      className="mt-1 h-1.5"
+                      indicatorClassName={v.battery <= 25 ? 'bg-rose-500' : v.battery <= 45 ? 'bg-amber-500' : 'bg-emerald-500'}
+                    />
+                    <div className="mt-0.5 text-[10px] text-[#6d8c83]">{v.location}</div>
                   </TableCell>
                   <TableCell className="text-xs">
-                    <div className="font-semibold">{v.ltfrbCaseNo}</div>
-                    <div className="text-[10px] text-amber-700">{v.franchiseStatus}</div>
+                    <div className="font-bold text-[#12332c]">{v.ltfrbCaseNo}</div>
+                    <div className="text-[10.5px] font-medium text-amber-700">{v.franchiseStatus}</div>
                   </TableCell>
                   <TableCell><StatusBadge status={v.status} /></TableCell>
                 </TableRow>
@@ -340,21 +337,27 @@ export function DriversView() {
           <TableBody>
             {drivers.map(d => (
               <TableRow key={d.id}>
-                <TableCell className="font-semibold">{d.name}<div className="text-[10px] text-muted-foreground">{d.id}</div></TableCell>
-                <TableCell className="text-xs">{d.licenseNo}<div className="text-[10px] text-muted-foreground">{d.phoneMasked}</div></TableCell>
+                <TableCell>
+                  <div className="font-extrabold text-[#12332c]">{d.name}</div>
+                  <div className="text-[10.5px] font-medium text-[#6d8c83]">{d.id}</div>
+                </TableCell>
+                <TableCell className="text-xs">
+                  <div className="font-semibold">{d.licenseNo}</div>
+                  <div className="text-[10.5px] text-[#6d8c83]">{d.phoneMasked}</div>
+                </TableCell>
                 <TableCell>
                   <select
                     aria-label={`Vehicle for ${d.name}`}
                     value={d.unit || ''}
                     onChange={e => updateDriver(d.id, { unit: e.target.value || null })}
-                    className="h-8 rounded-lg border border-input bg-white px-2 text-xs font-bold text-[#184a3a]"
+                    className="h-8.5 rounded-lg border border-input bg-white px-2.5 text-xs font-extrabold text-[#144736]"
                   >
                     <option value="">Unassigned</option>
                     {fleet.map(v => <option key={v.id} value={v.id}>{v.id}</option>)}
                   </select>
                 </TableCell>
-                <TableCell>{d.tripsToday}</TableCell>
-                <TableCell className="font-semibold">{peso(d.earnings)}</TableCell>
+                <TableCell className="font-bold tabular-nums">{d.tripsToday}</TableCell>
+                <TableCell className="font-extrabold text-[#144736] tabular-nums">{peso(d.earnings)}</TableCell>
                 <TableCell>
                   <Switch checked={Boolean(d.online)} onCheckedChange={checked => updateDriverAvailability(d.id, checked)} />
                 </TableCell>
@@ -426,7 +429,7 @@ export function UsersAndDispatchersView({ filterRole = null, title = 'User & Dis
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!filterRole && (
-            <select value={roleFilter} onChange={e => setRoleFilter(e.target.value)} className="h-9 rounded-xl border border-input bg-white px-3 text-xs font-semibold">
+            <select value={roleFilter} onChange={e => setRoleFilter(e.target.value)} className="h-9 rounded-xl border border-input bg-white px-3 text-xs font-bold text-[#184a3a]">
               <option value="all">All roles</option>
               <option value="super_admin">Super Admin</option>
               <option value="management">Management</option>
@@ -453,20 +456,23 @@ export function UsersAndDispatchersView({ filterRole = null, title = 'User & Dis
           <TableBody>
             {visible.map(u => (
               <TableRow key={u.id}>
-                <TableCell className="font-semibold">{u.fullName}<div className="text-[10px] text-muted-foreground">{u.id}</div></TableCell>
-                <TableCell className="text-xs">{u.email}</TableCell>
+                <TableCell>
+                  <div className="font-extrabold text-[#12332c]">{u.fullName}</div>
+                  <div className="text-[10.5px] font-medium text-[#6d8c83]">{u.id}</div>
+                </TableCell>
+                <TableCell className="text-xs font-medium">{u.email}</TableCell>
                 <TableCell>
                   <select
                     value={u.role}
                     onChange={e => updateUser(u.id, { role: e.target.value })}
-                    className="h-8 rounded-lg border border-input bg-white px-2 text-xs font-semibold capitalize"
+                    className="h-8.5 rounded-lg border border-input bg-white px-2.5 text-xs font-bold capitalize text-[#184a3a]"
                   >
                     {['super_admin', 'management', 'dispatch', 'finance', 'driver', 'passenger'].map(r => (
                       <option key={r} value={r}>{r.replace('_', ' ')}</option>
                     ))}
                   </select>
                 </TableCell>
-                <TableCell className="text-xs">{u.phoneMasked || '—'}</TableCell>
+                <TableCell className="text-xs text-[#607f76]">{u.phoneMasked || '—'}</TableCell>
                 <TableCell>
                   <Switch checked={u.isActive !== false} onCheckedChange={checked => updateUser(u.id, { isActive: checked })} />
                 </TableCell>
@@ -531,47 +537,54 @@ export function EvChargingView() {
   return (
     <div className="space-y-5">
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {chargingStations.map(st => (
-          <Card key={st.id}>
-            <CardContent className="p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div className="text-sm font-bold text-[#183a35]">{st.name}</div>
-                <StatusBadge status={st.status} className="px-2 py-0.5 text-[9px]" />
-              </div>
-              <div className="mt-1 text-xs text-muted-foreground">{st.municipality} · {st.chargerType} ({st.powerKw} kW)</div>
-              <div className="mt-3 text-sm font-extrabold text-[#184a3a]">{st.availableBays} / {st.totalBays} bays available</div>
-            </CardContent>
-          </Card>
-        ))}
+        {chargingStations.map(st => {
+          const pct = st.totalBays ? Math.round((st.availableBays / st.totalBays) * 100) : 0;
+          return (
+            <Card key={st.id}>
+              <CardContent className="p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="text-sm font-extrabold text-[#12332c]">{st.name}</div>
+                  <StatusBadge status={st.status} className="shrink-0 px-2 py-0.5 text-[9.5px]" />
+                </div>
+                <div className="mt-1 text-xs font-medium text-[#607f76]">{st.municipality} · {st.chargerType} ({st.powerKw} kW)</div>
+                <div className="mt-3 flex items-center justify-between text-xs font-extrabold text-[#144736] tabular-nums">
+                  <span>{st.availableBays} / {st.totalBays} bays free</span>
+                  <span>{pct}%</span>
+                </div>
+                <Progress value={pct} className="mt-1.5 h-1.5" />
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><BatteryCharging size={18} /> Charging sessions (Slide 7)</CardTitle>
+            <CardTitle className="flex items-center gap-2"><BatteryCharging size={18} className="text-[#184a3a]" /> Charging sessions (Slide 7)</CardTitle>
             <CardDescription>Coordinate EV charging stops and update battery state</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex flex-wrap gap-2 rounded-xl bg-[#f7fbf9] p-3">
-              <select value={vehicleId} onChange={e => setVehicleId(e.target.value)} className="h-9 rounded-lg border border-input bg-white px-2 text-xs">
+            <div className="flex flex-wrap gap-2 rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3">
+              <select value={vehicleId} onChange={e => setVehicleId(e.target.value)} className="h-9 rounded-lg border border-input bg-white px-2.5 text-xs font-semibold">
                 {fleet.filter(v => !v.tripId && v.status !== 'charging').map(v => <option key={v.id} value={v.id}>{v.id} ({v.battery}%)</option>)}
               </select>
-              <select value={stationId} onChange={e => setStationId(e.target.value)} className="h-9 flex-1 rounded-lg border border-input bg-white px-2 text-xs">
+              <select value={stationId} onChange={e => setStationId(e.target.value)} className="h-9 flex-1 rounded-lg border border-input bg-white px-2.5 text-xs font-semibold">
                 {chargingStations.filter(s => s.status !== 'maintenance').map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
               <Button size="sm" onClick={() => startChargingSession({ vehicleId, stationId })}>Start charge</Button>
             </div>
-            <div className="divide-y divide-[#edf1ee]">
+            <div className="divide-y divide-[#edf3f0]">
               {chargingSessions.map(cs => (
-                <div key={cs.id} className="flex items-center justify-between py-2.5 text-xs">
+                <div key={cs.id} className="flex items-center justify-between gap-2 py-2.5 text-xs">
                   <div>
-                    <div className="font-bold text-[#183a35]">{cs.vehicleId} @ {cs.stationName}</div>
-                    <div className="text-muted-foreground">Start: {cs.startBatteryPct}% {cs.endBatteryPct ? `→ End: ${cs.endBatteryPct}%` : ''}</div>
+                    <div className="font-extrabold text-[#12332c]">{cs.vehicleId} @ {cs.stationName}</div>
+                    <div className="text-[#607f76] tabular-nums">Start: {cs.startBatteryPct}% {cs.endBatteryPct ? `→ End: ${cs.endBatteryPct}%` : ''}</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <StatusBadge status={cs.status} className="px-2 py-0.5 text-[9px]" />
+                    <StatusBadge status={cs.status} className="px-2 py-0.5 text-[9.5px]" />
                     {cs.status === 'charging' && (
-                      <Button size="sm" variant="outline" onClick={() => completeChargingSession(cs.id, { endBatteryPct: 90 })}>
+                      <Button size="sm" variant="outline" onClick={() => completeChargingSession(cs.id, { endBatteryPct: 90 })} className="h-7 text-[11px]">
                         Finish (90%)
                       </Button>
                     )}
@@ -584,18 +597,18 @@ export function EvChargingView() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Wrench size={18} /> Downtime records (Slide 7)</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Wrench size={18} className="text-[#184a3a]" /> Downtime records (Slide 7)</CardTitle>
             <CardDescription>Track charging holds, maintenance, and LTFRB inspections</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <form
               onSubmit={e => { e.preventDefault(); if (!dtNotes.trim()) return; logDowntime({ vehicleId: dtVehicleId, reason: dtReason, notes: dtNotes }); setDtNotes(''); }}
-              className="flex flex-wrap gap-2 rounded-xl bg-[#f7fbf9] p-3"
+              className="flex flex-wrap gap-2 rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3"
             >
-              <select value={dtVehicleId} onChange={e => setDtVehicleId(e.target.value)} className="h-9 rounded-lg border border-input bg-white px-2 text-xs">
+              <select value={dtVehicleId} onChange={e => setDtVehicleId(e.target.value)} className="h-9 rounded-lg border border-input bg-white px-2.5 text-xs font-semibold">
                 {fleet.map(v => <option key={v.id} value={v.id}>{v.id}</option>)}
               </select>
-              <select value={dtReason} onChange={e => setDtReason(e.target.value)} className="h-9 rounded-lg border border-input bg-white px-2 text-xs">
+              <select value={dtReason} onChange={e => setDtReason(e.target.value)} className="h-9 rounded-lg border border-input bg-white px-2.5 text-xs font-semibold">
                 <option value="maintenance">Maintenance</option>
                 <option value="inspection">Inspection</option>
                 <option value="low-battery">Low battery</option>
@@ -603,17 +616,17 @@ export function EvChargingView() {
               <Input value={dtNotes} onChange={e => setDtNotes(e.target.value)} placeholder="Downtime reason..." className="h-9 flex-1 text-xs" />
               <Button type="submit" size="sm">Log</Button>
             </form>
-            <div className="divide-y divide-[#edf1ee]">
+            <div className="divide-y divide-[#edf3f0]">
               {downtimeRecords.map(dt => (
                 <div key={dt.id} className="flex items-center justify-between gap-2 py-2.5 text-xs">
                   <div>
-                    <div className="font-bold text-[#183a35]">{dt.vehicleId} · <span className="capitalize">{dt.reason}</span></div>
-                    <div className="text-muted-foreground">{dt.notes}</div>
+                    <div className="font-extrabold text-[#12332c]">{dt.vehicleId} · <span className="capitalize">{dt.reason}</span></div>
+                    <div className="text-[#607f76]">{dt.notes}</div>
                   </div>
                   {dt.resolvedAt ? (
-                    <Badge variant="success" className="text-[9px]">Resolved</Badge>
+                    <Badge variant="success" className="text-[9.5px]">Resolved</Badge>
                   ) : (
-                    <Button size="sm" variant="outline" onClick={() => resolveDowntime(dt.id)}>Resolve</Button>
+                    <Button size="sm" variant="outline" onClick={() => resolveDowntime(dt.id)} className="h-7 text-[11px]">Resolve</Button>
                   )}
                 </div>
               ))}
@@ -634,7 +647,7 @@ export function ServiceAreasView() {
     <div className="space-y-5">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><MapPin size={18} /> Service Coverage & Fare Tariffs (Slide 3 & Slide 10)</CardTitle>
+          <CardTitle className="flex items-center gap-2"><MapPin size={18} className="text-[#184a3a]" /> Service Coverage & Fare Tariffs (Slide 3 & Slide 10)</CardTitle>
           <CardDescription>Initial pilot: Valencia City & Malaybalay City. Edit flagdown/per-km tariffs and confirm LTFRB Region X authority.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -652,15 +665,15 @@ export function ServiceAreasView() {
               {serviceAreas.map(area => (
                 <TableRow key={area.id}>
                   <TableCell>
-                    <div className="font-bold text-[#183a35]">{area.municipality}</div>
-                    <div className="text-[11px] text-muted-foreground">{area.authorityNote}</div>
+                    <div className="font-extrabold text-[#12332c]">{area.municipality}</div>
+                    <div className="text-[11px] text-[#6d8c83]">{area.authorityNote}</div>
                   </TableCell>
                   <TableCell><StatusBadge status={area.authorityStatus} /></TableCell>
                   <TableCell>
                     <Input
                       type="number"
                       min="20"
-                      className="h-8 w-20 text-xs font-semibold"
+                      className="h-8.5 w-20 text-xs font-extrabold tabular-nums"
                       defaultValue={area.baseFarePhp}
                       onBlur={e => Number(e.target.value) !== area.baseFarePhp && updateServiceArea(area.id, { baseFarePhp: e.target.value })}
                     />
@@ -669,7 +682,7 @@ export function ServiceAreasView() {
                     <Input
                       type="number"
                       min="5"
-                      className="h-8 w-20 text-xs font-semibold"
+                      className="h-8.5 w-20 text-xs font-extrabold tabular-nums"
                       defaultValue={area.perKmPhp}
                       onBlur={e => Number(e.target.value) !== area.perKmPhp && updateServiceArea(area.id, { perKmPhp: e.target.value })}
                     />
@@ -677,7 +690,7 @@ export function ServiceAreasView() {
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Switch checked={Boolean(area.ltfrbConfirmed)} onCheckedChange={checked => updateServiceArea(area.id, { ltfrbConfirmed: checked })} />
-                      <span className="text-xs">{area.ltfrbConfirmed ? 'Confirmed' : 'Pending'}</span>
+                      <span className="text-xs font-semibold">{area.ltfrbConfirmed ? 'Confirmed' : 'Pending'}</span>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -687,27 +700,26 @@ export function ServiceAreasView() {
         </CardContent>
       </Card>
 
-      {/* Authorized Discount Management */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Authorized Discount Policies</CardTitle>
+          <CardTitle>Authorized Discount Policies</CardTitle>
           <CardDescription>Configure cooperative discount rules validated during trip settlement</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <form
             onSubmit={e => { e.preventDefault(); if (!discName.trim()) return; createDiscountPolicy({ name: discName, discountPct: Number(discPct) }); setDiscName(''); }}
-            className="flex flex-wrap gap-2 rounded-xl bg-[#f7fbf9] p-3"
+            className="flex flex-wrap gap-2 rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3"
           >
             <Input value={discName} onChange={e => setDiscName(e.target.value)} placeholder="New policy (e.g. Solo Parent / Promo)" className="h-9 flex-1 text-xs" />
-            <Input type="number" min="1" max="100" value={discPct} onChange={e => setDiscPct(e.target.value)} className="h-9 w-24 text-xs" />
+            <Input type="number" min="1" max="100" value={discPct} onChange={e => setDiscPct(e.target.value)} className="h-9 w-24 text-xs font-bold tabular-nums" />
             <Button type="submit" size="sm"><Plus size={14} /> Add discount</Button>
           </form>
-          <div className="divide-y divide-[#edf1ee]">
+          <div className="divide-y divide-[#edf3f0]">
             {discountPolicies.map(d => (
               <div key={d.id} className="flex items-center justify-between py-2.5 text-xs">
                 <div>
-                  <div className="font-bold text-[#183a35]">{d.name}</div>
-                  <div className="text-muted-foreground">{d.discountPct}% discount · {d.requiresIdCheck ? 'Requires ID verification on board' : 'No ID required'}</div>
+                  <div className="font-extrabold text-[#12332c]">{d.name}</div>
+                  <div className="text-[#607f76]">{d.discountPct}% discount · {d.requiresIdCheck ? 'Requires ID verification on board' : 'No ID required'}</div>
                 </div>
                 <Switch checked={d.isActive} onCheckedChange={checked => updateDiscountPolicy(d.id, { isActive: checked })} />
               </div>
@@ -749,10 +761,10 @@ export function PassengersView() {
           <TableBody>
             {byPassenger.map(p => (
               <TableRow key={p.name}>
-                <TableCell className="font-semibold">{p.name}</TableCell>
-                <TableCell className="text-xs text-muted-foreground">{p.phone}</TableCell>
-                <TableCell>{p.trips}</TableCell>
-                <TableCell className="font-semibold">{peso(p.total)}</TableCell>
+                <TableCell className="font-extrabold text-[#12332c]">{p.name}</TableCell>
+                <TableCell className="text-xs text-[#607f76]">{p.phone}</TableCell>
+                <TableCell className="font-bold tabular-nums">{p.trips}</TableCell>
+                <TableCell className="font-extrabold text-[#144736] tabular-nums">{peso(p.total)}</TableCell>
                 <TableCell className="text-xs">{p.lastRoute}</TableCell>
               </TableRow>
             ))}
@@ -787,12 +799,12 @@ export function BackupAndSystemView() {
     <div className="space-y-5">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><DatabaseBackup size={18} /> Database Backup & Recovery (Central Backend)</CardTitle>
+          <CardTitle className="flex items-center gap-2"><DatabaseBackup size={18} className="text-[#184a3a]" /> Database Backup & Recovery (Central Backend)</CardTitle>
           <CardDescription>Export full SHA-256 verified JSON state snapshot or restore from a previous backup</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-3">
           <Button onClick={exportBackup}><Download size={14} /> Download Verified Backup Snapshot</Button>
-          <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-input bg-white px-4 text-sm font-semibold text-[#2f5f55] shadow-sm hover:bg-secondary">
+          <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-input bg-white px-4 text-sm font-semibold text-[#184a3a] shadow-sm transition hover:bg-secondary">
             <Upload size={14} /> Restore from Snapshot JSON
             <input type="file" accept="application/json" onChange={handleRestoreUpload} className="hidden" />
           </label>
@@ -801,44 +813,44 @@ export function BackupAndSystemView() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Central Backend Infrastructure Status</CardTitle>
+          <CardTitle>Central Backend Infrastructure Status</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
-          <div className="rounded-xl border border-border bg-[#f9fbfa] p-3">
-            <div className="font-bold text-[#183a35]">Database & PostGIS</div>
-            <div className="mt-1 text-muted-foreground">{storageMode === 'supabase' ? 'Supabase PostgreSQL + PostGIS' : 'Local Store (PostGIS SQL ready)'}</div>
+        <CardContent className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3.5">
+            <div className="font-extrabold text-[#12332c]">Database & PostGIS</div>
+            <div className="mt-1 font-medium text-[#607f76]">{storageMode === 'supabase' ? 'Supabase PostgreSQL + PostGIS' : 'Local Store (PostGIS SQL ready)'}</div>
           </div>
-          <div className="rounded-xl border border-border bg-[#f9fbfa] p-3">
-            <div className="font-bold text-[#183a35]">WebSockets (/ws)</div>
-            <div className="mt-1 text-muted-foreground">{wsConnected ? `Connected (${wsStats.connectedClients} clients)` : 'Connecting...'}</div>
+          <div className="rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3.5">
+            <div className="font-extrabold text-[#12332c]">WebSockets (/ws)</div>
+            <div className="mt-1 font-medium text-[#607f76]">{wsConnected ? `Connected (${wsStats.connectedClients} clients)` : 'Connecting...'}</div>
           </div>
-          <div className="rounded-xl border border-border bg-[#f9fbfa] p-3">
-            <div className="font-bold text-[#183a35]">Redis Telemetry Cache</div>
-            <div className="mt-1 text-muted-foreground">{cacheStats.mode} ({cacheStats.activeKeys} cached keys)</div>
+          <div className="rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3.5">
+            <div className="font-extrabold text-[#12332c]">Redis Telemetry Cache</div>
+            <div className="mt-1 font-medium text-[#607f76]">{cacheStats.mode} ({cacheStats.activeKeys} cached keys)</div>
           </div>
-          <div className="rounded-xl border border-border bg-[#f9fbfa] p-3">
-            <div className="font-bold text-[#183a35]">Maps & Notifications</div>
-            <div className="mt-1 text-muted-foreground">Bukidnon Corridor + OSRM/FCM hooks</div>
+          <div className="rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3.5">
+            <div className="font-extrabold text-[#12332c]">Maps & Notifications</div>
+            <div className="mt-1 font-medium text-[#607f76]">Bukidnon Corridor + OSRM/FCM hooks</div>
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">System Governance Settings</CardTitle>
+          <CardTitle>System Governance Settings</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2 text-xs">
-          <div className="flex items-center justify-between rounded-xl border border-border p-3">
+        <CardContent className="grid gap-4 text-xs md:grid-cols-2">
+          <div className="flex items-center justify-between rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3.5">
             <div>
-              <div className="font-bold text-[#183a35]">LTFRB Region X Confirmed</div>
-              <div className="text-muted-foreground">Regulatory operating authority validated</div>
+              <div className="font-extrabold text-[#12332c]">LTFRB Region X Confirmed</div>
+              <div className="text-[#607f76]">Regulatory operating authority validated</div>
             </div>
             <Switch checked={Boolean(governance.ltfrbRegionXConfirmed)} onCheckedChange={c => updateGovernance({ ltfrbRegionXConfirmed: c })} />
           </div>
-          <div className="flex items-center justify-between rounded-xl border border-border p-3">
+          <div className="flex items-center justify-between rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3.5">
             <div>
-              <div className="font-bold text-[#183a35]">Manual Dispatch Fallback</div>
-              <div className="text-muted-foreground">Allow documented offline/radio assignment overrides</div>
+              <div className="font-extrabold text-[#12332c]">Manual Dispatch Fallback</div>
+              <div className="text-[#607f76]">Allow documented offline/radio assignment overrides</div>
             </div>
             <Switch checked={Boolean(governance.manualDispatchFallback)} onCheckedChange={c => updateGovernance({ manualDispatchFallback: c })} />
           </div>
@@ -854,23 +866,23 @@ export function GovernanceRoadmapView() {
     <div className="space-y-5">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} /> Governance, compliance & continuity (Slide 10)</CardTitle>
+          <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} className="text-[#184a3a]" /> Governance, compliance & continuity (Slide 10)</CardTitle>
           <CardDescription>Operational controls built into the cooperative architecture</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2 rounded-xl border border-border bg-[#f9fbfa] p-4 text-xs">
-            <div className="font-bold text-[#183a35]">Regulatory validation (LTFRB Region X)</div>
-            <p className="text-muted-foreground">Authorized vehicles, meter fares, applicable discounts and LTFRB Region X confirmation.</p>
+          <div className="space-y-2 rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-4 text-xs">
+            <div className="font-extrabold text-[#12332c]">Regulatory validation (LTFRB Region X)</div>
+            <p className="text-[#607f76]">Authorized vehicles, meter fares, applicable discounts and LTFRB Region X confirmation.</p>
             <div className="flex items-center justify-between pt-2">
-              <span className="font-semibold">LTFRB Region X authority confirmed</span>
+              <span className="font-bold text-[#144736]">LTFRB Region X authority confirmed</span>
               <Switch checked={Boolean(governance.ltfrbRegionXConfirmed)} onCheckedChange={c => updateGovernance({ ltfrbRegionXConfirmed: c })} />
             </div>
           </div>
-          <div className="space-y-2 rounded-xl border border-border bg-[#f9fbfa] p-4 text-xs">
-            <div className="font-bold text-[#183a35]">Connectivity resilience & Privacy (RA 10173)</div>
-            <p className="text-muted-foreground">Offline buffering/sync enabled. Masked contact projection active. DPO: {governance.ra10173DpoContact}</p>
+          <div className="space-y-2 rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-4 text-xs">
+            <div className="font-extrabold text-[#12332c]">Connectivity resilience & Privacy (RA 10173)</div>
+            <p className="text-[#607f76]">Offline buffering/sync enabled. Masked contact projection active. DPO: {governance.ra10173DpoContact}</p>
             <div className="flex items-center justify-between pt-2">
-              <span className="font-semibold">Manual dispatch fallback enabled</span>
+              <span className="font-bold text-[#144736]">Manual dispatch fallback enabled</span>
               <Switch checked={Boolean(governance.manualDispatchFallback)} onCheckedChange={c => updateGovernance({ manualDispatchFallback: c })} />
             </div>
           </div>
@@ -880,9 +892,9 @@ export function GovernanceRoadmapView() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Controlled path to production (~12+ weeks · Slide 11)</CardTitle>
+            <CardTitle>Controlled path to production (~12+ weeks · Slide 11)</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-2 sm:grid-cols-5">
+          <CardContent className="grid gap-2.5 sm:grid-cols-5">
             {[
               ['WKS 1–2', 'Discovery', 'Rules & data'],
               ['WKS 3–6', 'Engineering', 'Apps & API'],
@@ -890,10 +902,10 @@ export function GovernanceRoadmapView() {
               ['WK 8+', 'Live pilot', '30 days'],
               ['AFTER', 'Decision', 'Roll out'],
             ].map(([wk, title, sub]) => (
-              <div key={title} className="rounded-xl border border-border bg-[#f7fbf9] p-2.5 text-center">
-                <div className="text-[9px] font-bold text-primary">{wk}</div>
-                <div className="mt-1 text-xs font-bold text-[#183a35]">{title}</div>
-                <div className="mt-0.5 text-[10px] text-muted-foreground">{sub}</div>
+              <div key={title} className="rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3 text-center">
+                <div className="text-[9.5px] font-extrabold text-[#184a3a]">{wk}</div>
+                <div className="mt-1 text-xs font-extrabold text-[#12332c]">{title}</div>
+                <div className="mt-0.5 text-[10px] text-[#6d8c83]">{sub}</div>
               </div>
             ))}
           </CardContent>
@@ -901,16 +913,16 @@ export function GovernanceRoadmapView() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Board action items (Slide 14)</CardTitle>
+            <CardTitle>Board action items (Slide 14)</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2 text-xs text-[#355a53]">
+          <CardContent className="space-y-2 text-xs font-medium text-[#2c5449]">
             {[
               '01 Designate a cooperative project representative (validate workflows, fares & regulatory rules)',
               '02 Agree on pilot scope and commercial model (3–5 units, personnel, responsibilities)',
               '03 Approve Statement of Work and pilot MOA (deliverables, acceptance criteria, data rights)',
               '04 Review pilot results before expansion',
             ].map(item => (
-              <div key={item} className="flex items-start gap-2 rounded-lg bg-[#f7fbf9] px-3 py-2">
+              <div key={item} className="flex items-start gap-2 rounded-xl bg-[#f7fbf9] px-3 py-2.5">
                 <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-emerald-600" />
                 <span>{item}</span>
               </div>
@@ -921,7 +933,7 @@ export function GovernanceRoadmapView() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Immutable audit log (Slide 9 & 10)</CardTitle>
+          <CardTitle>Immutable audit log (Slide 9 & 10)</CardTitle>
           <CardDescription>Server-recorded actions across auth, dispatch Range Guard, trips, payments, and governance</CardDescription>
         </CardHeader>
         <CardContent>
@@ -938,11 +950,11 @@ export function GovernanceRoadmapView() {
             <TableBody>
               {auditLogs.slice(0, 15).map(log => (
                 <TableRow key={log.id}>
-                  <TableCell className="text-xs whitespace-nowrap">{new Date(log.createdAt).toLocaleTimeString('en-PH')}</TableCell>
-                  <TableCell className="text-xs font-semibold">{log.actorName} <span className="text-muted-foreground">({log.actorRole})</span></TableCell>
-                  <TableCell><Badge variant="outline">{log.action}</Badge></TableCell>
-                  <TableCell className="text-xs font-bold">{log.entityId || log.entityType}</TableCell>
-                  <TableCell className="max-w-[260px] truncate text-[11px] text-muted-foreground">{JSON.stringify(log.details)}</TableCell>
+                  <TableCell className="text-xs whitespace-nowrap tabular-nums">{new Date(log.createdAt).toLocaleTimeString('en-PH')}</TableCell>
+                  <TableCell className="text-xs font-bold text-[#12332c]">{log.actorName} <span className="font-medium text-[#6d8c83]">({log.actorRole})</span></TableCell>
+                  <TableCell><Badge variant="outline" className="font-mono text-[10px]">{log.action}</Badge></TableCell>
+                  <TableCell className="font-mono text-xs font-bold text-[#184a3a]">{log.entityId || log.entityType}</TableCell>
+                  <TableCell className="max-w-[260px] truncate text-[11px] text-[#607f76]">{JSON.stringify(log.details)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -950,7 +962,7 @@ export function GovernanceRoadmapView() {
         </CardContent>
       </Card>
 
-      <Alert>
+      <Alert className="rounded-2xl">
         <AlertDescription className="text-xs">
           Board authorization items and regulatory validations shown here track cooperative governance readiness; they do not substitute for signed MOA or LTFRB Region X approval.
         </AlertDescription>

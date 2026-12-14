@@ -9,7 +9,9 @@ const AppCtx = createContext(null);
 export function useApp() { return useContext(AppCtx); }
 
 const SURFACE_WORKSPACES = {
-  admin: ['super-admin', 'admin-client', 'dispatch'],
+  'super-admin': ['super-admin'],
+  admin: ['admin-client'],
+  dispatch: ['dispatch'],
   mobile: ['user', 'driver'],
 };
 
@@ -19,8 +21,8 @@ function initialWorkspaceForSurface(surface) {
     if (path.includes('driver')) return 'driver';
     return 'user';
   }
-  if (path.includes('super-admin')) return 'super-admin';
-  if (path.includes('dispatch')) return 'dispatch';
+  if (surface === 'super-admin') return 'super-admin';
+  if (surface === 'dispatch') return 'dispatch';
   return 'admin-client';
 }
 
@@ -134,7 +136,13 @@ export function AppProvider({ children }) {
       return data;
     } catch (err) {
       if (err.status === 401) {
-        const fallbackRole = appSurface === 'mobile' ? 'passenger' : 'management';
+        const fallbackRole = appSurface === 'mobile'
+          ? 'passenger'
+          : appSurface === 'super-admin'
+            ? 'super_admin'
+            : appSurface === 'dispatch'
+              ? 'dispatch'
+              : 'management';
         const switched = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { role: fallbackRole }, token: '' });
         setStoredToken(switched.token);
         setCurrentUser(switched.user);
@@ -166,16 +174,24 @@ export function AppProvider({ children }) {
           applyBootstrap(data);
           if (data.user?.role) {
             const ws = workspaceForRole(data.user.role);
+            let resolvedWs = startWs;
             if (allowedSpaces.includes(ws)) {
+              resolvedWs = ws;
               setWorkspaceState(ws);
             } else {
-              // Ensure token matches current environment surface (Admin 5173 vs Mobile 5174)
+              // Ensure token matches current environment surface (Admin 5173, Mobile 5174, Super Admin 5175, Dispatch 5176)
               const switched = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { role: expectedRole }, token: '' });
               setStoredToken(switched.token);
               setCurrentUser(switched.user);
               const fresh = await apiRequest('/api/bootstrap', { token: switched.token });
               applyBootstrap(fresh);
               setWorkspaceState(startWs);
+            }
+            if (typeof window !== 'undefined') {
+              const targetPath = pathForWorkspace(resolvedWs);
+              if (window.location.pathname !== targetPath) {
+                window.history.replaceState(null, '', targetPath);
+              }
             }
             if (['management', 'dispatch', 'finance'].includes(data.user.role)) {
               setAdminProfileState(data.user.role);

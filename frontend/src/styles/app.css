@@ -11,9 +11,10 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-  background: #eef5f2;
-  color: #132a2a;
+  background: #f4f7f6;
+  color: #122b25;
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
 * {

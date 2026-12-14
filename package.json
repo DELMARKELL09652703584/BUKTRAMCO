@@ -4,12 +4,16 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -n API,ADMIN,MOBILE -c blue,green,magenta \"npm --prefix backend run dev\" \"vite\" \"vite --config vite.mobile.config.js\"",
+    "dev": "concurrently -n API,ADMIN,MOBILE,SUPER,DISP -c blue,green,magenta,yellow,cyan \"npm --prefix backend run dev\" \"vite\" \"vite --config vite.mobile.config.js\" \"vite --config vite.superadmin.config.js\" \"vite --config vite.dispatch.config.js\"",
     "dev:admin": "vite",
     "dev:mobile": "vite --config vite.mobile.config.js",
+    "dev:super-admin": "vite --config vite.superadmin.config.js",
+    "dev:dispatch": "vite --config vite.dispatch.config.js",
     "dev:backend": "npm --prefix backend run dev",
     "build": "vite build",
     "build:mobile": "vite build --config vite.mobile.config.js",
+    "build:super-admin": "vite build --config vite.superadmin.config.js",
+    "build:dispatch": "vite build --config vite.dispatch.config.js",
     "lint": "oxlint",
     "test:backend": "npm --prefix backend test",
     "preview": "vite preview"

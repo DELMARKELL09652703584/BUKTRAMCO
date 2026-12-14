@@ -24,17 +24,30 @@ function Workspace() {
       user: <PassengerApp />,
       driver: <DriverApp />,
     }
-    : {
-      'super-admin': <SuperAdminDashboard />,
-      'admin-client': <AdminClientPortal />,
-      dispatch: <DispatchConsole />,
-    };
+    : appSurface === 'super-admin'
+      ? {
+        'super-admin': <SuperAdminDashboard />,
+      }
+      : appSurface === 'dispatch'
+        ? {
+          dispatch: <DispatchConsole />,
+        }
+        : {
+          'admin-client': <AdminClientPortal />,
+        };
+  const surfaceLabel = appSurface === 'mobile'
+    ? 'Mobile Apps :5174'
+    : appSurface === 'super-admin'
+      ? 'Super Admin :5175'
+      : appSurface === 'dispatch'
+        ? 'Dispatch :5176'
+        : 'Admin Web :5173';
 
   const roleOrPortal = strictAuthMode && currentUser?.role ? currentUser.role : workspace;
   const permitted = Boolean(views[workspace]) && hasPermission(roleOrPortal, portalRequirements[workspace]);
 
   return (
-    <div className="min-h-screen bg-[#eef5f2]">
+    <div className="min-h-screen bg-[#f4f7f6]">
       <TopBar />
       <main>
         {loading ? (
@@ -50,7 +63,7 @@ function Workspace() {
               <div>
                 <AlertTitle>Portal Access Restricted</AlertTitle>
                 <AlertDescription>
-                  Account <strong>{currentUser?.fullName}</strong> ({currentUser?.role}) cannot open <strong>{workspace}</strong> on this localhost ({appSurface === 'mobile' ? 'Mobile Apps :5174' : 'Admin Web :5173'}).
+                  Account <strong>{currentUser?.fullName}</strong> ({currentUser?.role}) cannot open <strong>{workspace}</strong> on this localhost ({surfaceLabel}).
                 </AlertDescription>
               </div>
             </Alert>

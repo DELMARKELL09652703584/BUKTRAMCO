@@ -30,8 +30,10 @@ export function createApp() {
       service: 'BUKTRAMCO EV Taxi Central Backend (Node.js REST & WebSocket API)',
       adminUrl: 'http://localhost:5173',
       mobileAppsUrl: 'http://localhost:5174',
+      superAdminUrl: 'http://localhost:5175',
+      dispatchUrl: 'http://localhost:5176',
       healthUrl: '/api/health',
-      message: 'Admin Website runs on http://localhost:5173; Passenger & Driver Mobile Apps share http://localhost:5174.',
+      message: 'Admin runs on :5173, Mobile Apps share :5174, Super Admin runs on :5175, and Dispatch runs on :5176.',
     });
   });
 

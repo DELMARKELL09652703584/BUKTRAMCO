@@ -11,9 +11,15 @@ import { Label } from '@/components/ui/label.jsx';
 import { Switch } from '@/components/ui/switch.jsx';
 import { cn } from '@/lib/utils.js';
 
-const adminTabs = [
+const superAdminTabs = [
   { id: 'super-admin', label: 'Super Admin', icon: ShieldCheck },
+];
+
+const adminTabs = [
   { id: 'admin-client', label: 'Admin', icon: Building2 },
+];
+
+const dispatchTabs = [
   { id: 'dispatch', label: 'Dispatch', icon: Radio },
 ];
 
@@ -29,22 +35,42 @@ export default function TopBar() {
     loginWithCredentials, toasts,
   } = useApp();
 
-  const tabs = appSurface === 'mobile' ? mobileTabs : adminTabs;
+  const tabs = appSurface === 'mobile'
+    ? mobileTabs
+    : appSurface === 'super-admin'
+      ? superAdminTabs
+      : appSurface === 'dispatch'
+        ? dispatchTabs
+        : adminTabs;
   const presetAccounts = appSurface === 'mobile'
     ? [
       ['Passenger (Alex)', 'alex.santos@passenger.ph'],
       ['Driver (Marco · EV-01)', 'marco.reyes@buktramco.ph'],
       ['Driver (Jessa · EV-02)', 'jessa.lim@buktramco.ph'],
     ]
-    : [
-      ['Tech Admin', 'techadmin@buktramco.ph'],
-      ['Management', 'management@buktramco.ph'],
-      ['Dispatch', 'dispatch@buktramco.ph'],
-      ['Finance', 'finance@buktramco.ph'],
-    ];
+    : appSurface === 'super-admin'
+      ? [
+        ['Tech Admin', 'techadmin@buktramco.ph'],
+      ]
+      : appSurface === 'dispatch'
+        ? [
+          ['Dispatch', 'dispatch@buktramco.ph'],
+        ]
+        : [
+          ['Management', 'management@buktramco.ph'],
+          ['Finance', 'finance@buktramco.ph'],
+        ];
 
   const [authOpen, setAuthOpen] = React.useState(false);
-  const [email, setEmail] = React.useState(appSurface === 'mobile' ? 'alex.santos@passenger.ph' : 'management@buktramco.ph');
+  const [email, setEmail] = React.useState(
+    appSurface === 'mobile'
+      ? 'alex.santos@passenger.ph'
+      : appSurface === 'super-admin'
+        ? 'techadmin@buktramco.ph'
+        : appSurface === 'dispatch'
+          ? 'dispatch@buktramco.ph'
+          : 'management@buktramco.ph',
+  );
   const [password, setPassword] = React.useState('buktramco2026');
   const [authError, setAuthError] = React.useState('');
 
@@ -60,26 +86,32 @@ export default function TopBar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#d3e6df] bg-[#f7fbf9]/95 backdrop-blur">
-      <div className="mx-auto flex max-w-[1640px] flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+    <header className="sticky top-0 z-40 border-b border-emerald-950/[0.08] bg-white/95 shadow-[0_1px_8px_-2px_rgba(15,42,42,0.06)] backdrop-blur-md">
+      <div className="mx-auto flex max-w-[1640px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#184a3a] text-white shadow-sm">
-            <Zap size={20} fill="currentColor" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#195340] to-[#0f3328] text-white shadow-sm shadow-emerald-950/20">
+            <Zap size={19} fill="currentColor" />
           </div>
           <div className="leading-tight">
-            <div className="text-[15px] font-extrabold tracking-[0.14em] text-[#163a3a]">BUKTRAMCO</div>
-            <div className="text-[10px] font-semibold tracking-[0.22em] text-[#5f7f76]">
-              {appSurface === 'mobile' ? 'MOBILE APPS · :5174' : 'ADMIN PORTAL · :5173'}
+            <div className="text-[15px] font-extrabold tracking-[0.14em] text-[#102924]">BUKTRAMCO</div>
+            <div className="text-[10px] font-bold tracking-[0.18em] text-[#5c7c73]">
+              {appSurface === 'mobile'
+                ? 'MOBILE APPS · :5174'
+                : appSurface === 'super-admin'
+                  ? 'SUPER ADMIN · :5175'
+                  : appSurface === 'dispatch'
+                    ? 'DISPATCH PORTAL · :5176'
+                    : 'ADMIN PORTAL · :5173'}
             </div>
           </div>
 
-          <Badge variant="outline" className="ml-2 hidden gap-1.5 border-[#cfe3da] bg-white px-2.5 py-1 text-[10px] tracking-[0.12em] text-[#4e7a6c] md:inline-flex">
+          <Badge variant="outline" className="ml-2 hidden gap-1.5 border-[#d6e5df] bg-[#f7faf9] px-2.5 py-1 text-[10px] font-bold tracking-[0.1em] text-[#456a60] md:inline-flex">
             <Database size={11} />
             {storageMode === 'supabase' ? 'SUPABASE LIVE' : 'REST API · LOCAL STORE'}
           </Badge>
 
-          <Badge variant={wsConnected ? 'success' : 'outline'} className="hidden gap-1 text-[10px] lg:inline-flex">
-            <span className={cn('h-1.5 w-1.5 rounded-full', wsConnected ? 'bg-emerald-600 animate-pulse' : 'bg-slate-400')} />
+          <Badge variant={wsConnected ? 'success' : 'outline'} className="hidden gap-1.5 text-[10px] font-bold lg:inline-flex">
+            <span className={cn('h-1.5 w-1.5 rounded-full', wsConnected ? 'animate-pulse bg-emerald-600' : 'bg-slate-400')} />
             {wsConnected ? 'WS LIVE' : 'WS SYNC'}
           </Badge>
 
@@ -91,8 +123,8 @@ export default function TopBar() {
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {/* Slide 10 Connectivity resilience simulator & sync */}
-          <div className="hidden items-center gap-2 rounded-xl border border-[#d3e6df] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#55756c] lg:flex">
+          {/* Connectivity resilience simulator & sync */}
+          <div className="hidden items-center gap-2 rounded-xl border border-emerald-950/[0.08] bg-[#f7faf9] px-3 py-1.5 text-[11px] font-bold text-[#4e6e65] lg:flex">
             <Wifi size={13} className={isOffline ? 'text-amber-600' : 'text-emerald-600'} />
             <span>Offline sim</span>
             <Switch checked={simulatedOffline} onCheckedChange={setSimulatedOffline} aria-label="Simulate offline buffering mode" />
@@ -103,37 +135,52 @@ export default function TopBar() {
             )}
           </div>
 
-          {/* Portal switcher matching Slide 3 & Slide 5 */}
-          <div className="flex rounded-xl border border-[#d3e6df] bg-white p-1 shadow-xs">
-            {tabs.map(t => {
+          {/* Isolated Portal Indicator or Mobile Switcher */}
+          {tabs.length > 1 ? (
+            <div className="flex rounded-xl border border-emerald-950/[0.08] bg-[#f2f6f4] p-1">
+              {tabs.map(t => {
+                const Icon = t.icon;
+                const active = workspace === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => setWorkspace(t.id)}
+                    aria-label={t.label}
+                    aria-pressed={active}
+                    title={t.label}
+                    className={cn(
+                      'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer',
+                      active ? 'bg-[#184a3a] text-white shadow-xs' : 'text-[#55756c] hover:bg-white/70',
+                    )}
+                  >
+                    <Icon size={14} />
+                    <span className="hidden sm:inline">{t.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            tabs.map(t => {
               const Icon = t.icon;
-              const active = workspace === t.id;
               return (
-                <button
+                <div
                   key={t.id}
-                  onClick={() => setWorkspace(t.id)}
-                  aria-label={t.label}
-                  aria-pressed={active}
-                  title={t.label}
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer',
-                    active ? 'bg-[#184a3a] text-white shadow-sm' : 'text-[#55756c] hover:bg-[#f0f7f4]',
-                  )}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#184a3a] px-3 py-2 text-xs font-bold text-white shadow-xs"
                 >
-                  <Icon size={15} />
-                  <span className="hidden xl:inline">{t.label}</span>
-                </button>
+                  <Icon size={14} />
+                  <span className="hidden sm:inline">{t.label}</span>
+                </div>
               );
-            })}
-          </div>
+            })
+          )}
 
           {/* Real RBAC Sign-In Modal */}
           <Dialog open={authOpen} onOpenChange={setAuthOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" variant={strictAuthMode ? 'default' : 'outline'} className="h-9 gap-1.5 text-xs">
+              <Button size="sm" variant={strictAuthMode ? 'default' : 'outline'} className="h-9 gap-2 rounded-xl border-emerald-950/15 bg-white text-xs font-bold hover:bg-[#f4f8f6]">
                 <Lock size={13} />
                 <span className="max-w-[110px] truncate">{currentUser?.fullName?.split(' ')[0] || 'Account'}</span>
-                <span className="hidden rounded bg-black/10 px-1.5 py-0.5 text-[9px] uppercase sm:inline">
+                <span className="hidden rounded-md bg-[#e8f2ee] px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-[#184a3a] sm:inline">
                   {currentUser?.role?.replace('_', ' ') || 'guest'}
                 </span>
               </Button>
@@ -142,14 +189,14 @@ export default function TopBar() {
               <DialogHeader>
                 <DialogTitle>Account & RBAC Session</DialogTitle>
                 <DialogDescription>
-                  Sign in with a real JWT account to test Slide 10 role isolation, or keep Demo Switch unlocked for the 15-minute Board walkthrough.
+                  Sign in with a verified JWT account for strict role isolation, or keep demo switching active.
                 </DialogDescription>
               </DialogHeader>
-              <div className="rounded-xl border border-border bg-[#f7fbf9] p-3 text-xs text-[#456a62]">
-                <div><span className="font-bold">Signed in:</span> {currentUser?.fullName} ({currentUser?.role})</div>
-                <div className="mt-1"><span className="font-bold">Organization:</span> {currentUser?.organizationId}</div>
-                <div className="mt-2 flex items-center justify-between border-t border-border pt-2">
-                  <span>Strict RBAC Portal Lock (blocks switching without login)</span>
+              <div className="rounded-xl border border-border bg-[#f7fbf9] p-3.5 text-xs text-[#456a62]">
+                <div><span className="font-bold text-[#12332c]">Signed in:</span> {currentUser?.fullName} ({currentUser?.role})</div>
+                <div className="mt-1"><span className="font-bold text-[#12332c]">Organization:</span> {currentUser?.organizationId}</div>
+                <div className="mt-2.5 flex items-center justify-between border-t border-border pt-2.5">
+                  <span className="font-medium">Strict RBAC Portal Lock</span>
                   <Switch checked={strictAuthMode} onCheckedChange={setStrictAuthMode} />
                 </div>
               </div>
@@ -169,7 +216,7 @@ export default function TopBar() {
                       type="button"
                       key={addr}
                       onClick={() => { setEmail(addr); setPassword('buktramco2026'); }}
-                      className="rounded-lg border border-border bg-[#f7fbf9] px-2 py-1 text-[10px] font-semibold text-[#315d47] hover:bg-secondary cursor-pointer"
+                      className="rounded-lg border border-border bg-[#f7fbf9] px-2.5 py-1 text-[10.5px] font-bold text-[#184a3a] hover:bg-secondary cursor-pointer"
                     >
                       {label}
                     </button>
@@ -191,7 +238,7 @@ export default function TopBar() {
           <div
             key={t.id}
             className={cn(
-              'pointer-events-auto rounded-xl border px-4 py-3 text-sm text-white shadow-lg',
+              'pointer-events-auto rounded-xl border px-4 py-3 text-sm font-medium text-white shadow-lg',
               t.tone === 'error' ? 'border-rose-300 bg-rose-700' : 'border-[#cfe3da] bg-[#163a3a]',
             )}
           >

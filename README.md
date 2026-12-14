@@ -37,12 +37,14 @@ backend/
    npm install
    npm --prefix backend install
    ```
-2. Run the shared Node.js backend (`http://localhost:4000`), Main Admin Website (`http://localhost:5173`), and Passenger + Driver Mobile Apps (`http://localhost:5174`) together:
+2. Run the shared Node.js backend (`http://localhost:4000`), Admin Website (`http://localhost:5173`), Passenger + Driver Mobile Apps (`http://localhost:5174`), Super Admin Portal (`http://localhost:5175`), and Dispatch System (`http://localhost:5176`) together:
    ```bash
    npm run dev
    ```
-   - **Main Admin Website:** `http://localhost:5173` (`/admin`, `/super-admin`, `/dispatch`)
+   - **Admin Website:** `http://localhost:5173` (`/admin`)
    - **Passenger & Driver Mobile Apps:** `http://localhost:5174` (`/passenger`, `/driver`)
+   - **Super Admin Portal:** `http://localhost:5175` (`/super-admin`)
+   - **Dispatch Web System:** `http://localhost:5176` (`/dispatch`)
    - **Central Backend & WebSockets:** `http://localhost:4000` (`/api/*`, `/ws`)
 3. Run tests, lint, and builds:
    ```bash
@@ -50,6 +52,8 @@ backend/
    npm run lint
    npm run build
    npm run build:mobile
+   npm run build:super-admin
+   npm run build:dispatch
    ```
 
 ## Connecting Live Supabase PostgreSQL
