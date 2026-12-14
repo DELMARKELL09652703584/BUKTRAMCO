@@ -1,0 +1,129 @@
+import React from 'react';
+import { Battery, BatteryCharging, Navigation, Wifi } from 'lucide-react';
+import { cn } from '@/lib/utils.js';
+
+/**
+ * Shared centered smartphone device shell for both Passenger and Driver apps.
+ * Ensures identical hardware frame dimensions, status bar, header, scroll canvas,
+ * and native-style bottom tab navigation across laptop and desktop screens.
+ */
+export default function MobileShell({
+  brandSubtitle,
+  headerRight,
+  batteryPct = 100,
+  charging = false,
+  tabs = [],
+  activeTab,
+  onTabChange,
+  children,
+}) {
+  return (
+    <div className="mx-auto flex w-full justify-center px-3 py-4 sm:py-5">
+      <div className="w-full max-w-[430px]">
+        {/* Sleek dark obsidian-emerald phone frame */}
+        <div className="rounded-[2.65rem] bg-gradient-to-b from-[#1a3830] via-[#122a24] to-[#0c1d19] p-[9px] shadow-[0_24px_56px_-14px_rgba(15,42,42,0.36),0_0_0_1px_rgba(255,255,255,0.12)_inset]">
+          <div className="flex h-[760px] flex-col overflow-hidden rounded-[2.1rem] bg-[#f4f7f6] ring-1 ring-black/10">
+            {/* Native-style Status Bar + Dynamic Island */}
+            <div className="flex shrink-0 items-center justify-between gap-2 bg-white px-5 pb-1.5 pt-3 text-[11px] font-bold tracking-tight text-[#122b25]">
+              <span className="flex-1 tabular-nums">9:41</span>
+              <div
+                aria-hidden="true"
+                className="flex h-[20px] w-[92px] shrink-0 items-center justify-end rounded-full bg-[#0c1815] px-2 shadow-inner"
+              >
+                <span className="h-2 w-2 rounded-full bg-[#1a3e38] ring-1 ring-white/10" />
+              </div>
+              <div className="flex flex-1 items-center justify-end gap-1.5 tabular-nums text-[#193b33]">
+                <span className="flex items-end gap-[1.5px]" aria-hidden="true">
+                  <span className="h-1.5 w-[2px] rounded-full bg-current" />
+                  <span className="h-2 w-[2px] rounded-full bg-current" />
+                  <span className="h-2.5 w-[2px] rounded-full bg-current" />
+                  <span className="h-3 w-[2px] rounded-full bg-current opacity-40" />
+                </span>
+                <Wifi size={12} strokeWidth={2.3} />
+                <span className="inline-flex items-center gap-0.5 text-[10px]">
+                  {charging ? (
+                    <BatteryCharging size={14} className="text-emerald-600" />
+                  ) : (
+                    <Battery size={14} />
+                  )}
+                  <span>{batteryPct}%</span>
+                </span>
+              </div>
+            </div>
+
+            {/* Sticky App Header */}
+            <header className="flex shrink-0 items-center justify-between gap-2 border-b border-emerald-950/[0.06] bg-white/95 px-4 pb-2.5 pt-1 backdrop-blur-md">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1b5643] to-[#11382c] text-white shadow-sm shadow-emerald-950/20">
+                  <Navigation size={16} strokeWidth={2.2} />
+                </div>
+                <div className="min-w-0 leading-tight">
+                  <div className="text-[13px] font-extrabold tracking-[0.13em] text-[#102924]">
+                    BUKTRAMCO
+                  </div>
+                  <div className="truncate text-[9.5px] font-semibold tracking-[0.09em] text-[#5c7c73]">
+                    {brandSubtitle}
+                  </div>
+                </div>
+              </div>
+              {headerRight && (
+                <div className="flex shrink-0 items-center gap-2">{headerRight}</div>
+              )}
+            </header>
+
+            {/* Scrollable Mobile Viewport Canvas */}
+            <div className="mobile-scroll flex-1 overflow-y-auto px-4 py-3.5">
+              {children}
+            </div>
+
+            {/* Sticky Bottom Tab Navigation */}
+            <nav
+              aria-label="Mobile navigation"
+              className="shrink-0 border-t border-emerald-950/[0.08] bg-white/95 px-2.5 pb-1.5 pt-1.5 backdrop-blur-md"
+            >
+              <div
+                className="grid gap-1"
+                style={{ gridTemplateColumns: `repeat(${Math.max(1, tabs.length)}, minmax(0, 1fr))` }}
+              >
+                {tabs.map(item => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      type="button"
+                      key={item.id}
+                      onClick={() => onTabChange(item.id)}
+                      className={cn(
+                        'relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10.5px] font-semibold transition-all cursor-pointer',
+                        active ? 'text-[#144736]' : 'text-[#738e87] hover:text-[#2a5449]',
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          'relative flex h-7 w-12 items-center justify-center rounded-full transition-colors',
+                          active ? 'bg-[#e3f3ec] text-[#144736]' : 'bg-transparent',
+                        )}
+                      >
+                        <Icon size={17} strokeWidth={active ? 2.3 : 1.9} />
+                        {item.badge > 0 && (
+                          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-extrabold text-white ring-2 ring-white tabular-nums">
+                            {item.badge}
+                          </span>
+                        )}
+                      </span>
+                      <span className={cn(active && 'font-bold')}>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div
+                aria-hidden="true"
+                className="mx-auto mt-1.5 h-1 w-24 rounded-full bg-[#132d27]/15"
+              />
+            </nav>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

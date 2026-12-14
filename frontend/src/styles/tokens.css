@@ -1,0 +1,60 @@
+@theme {
+  --color-ink: #0f2a2a;
+  --color-ink-2: #163a3a;
+  --color-forest: #184a3a;
+  --color-moss: #1f6a52;
+  --color-mint: #dff3ea;
+  --color-mint-2: #edf8f4;
+  --color-sand: #f6f8f6;
+  --color-line: #d9e7e1;
+  --color-amber: #e6a23c;
+  --color-danger: #d95c5c;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --background: #eef5f2;
+  --foreground: #0f2a2a;
+  --card: #ffffff;
+  --card-foreground: #163a3a;
+  --popover: #ffffff;
+  --popover-foreground: #163a3a;
+  --primary: #184a3a;
+  --primary-foreground: #ffffff;
+  --secondary: #edf8f4;
+  --secondary-foreground: #184a3a;
+  --muted: #f2f7f5;
+  --muted-foreground: #5f7f76;
+  --accent: #dff3ea;
+  --accent-foreground: #184a3a;
+  --destructive: #d95c5c;
+  --destructive-foreground: #ffffff;
+  --border: #d9e7e1;
+  --input: #cfe3da;
+  --ring: #1f6a52;
+  --radius: 0.75rem;
+}

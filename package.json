@@ -1,0 +1,46 @@
+{
+  "name": "buktramco",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n API,ADMIN,MOBILE -c blue,green,magenta \"npm --prefix backend run dev\" \"vite\" \"vite --config vite.mobile.config.js\"",
+    "dev:admin": "vite",
+    "dev:mobile": "vite --config vite.mobile.config.js",
+    "dev:backend": "npm --prefix backend run dev",
+    "build": "vite build",
+    "build:mobile": "vite build --config vite.mobile.config.js",
+    "lint": "oxlint",
+    "test:backend": "npm --prefix backend test",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@radix-ui/react-dialog": "^1.1.15",
+    "@radix-ui/react-label": "^2.1.8",
+    "@radix-ui/react-progress": "^1.1.8",
+    "@radix-ui/react-select": "^2.2.6",
+    "@radix-ui/react-separator": "^1.1.8",
+    "@radix-ui/react-slot": "^1.2.4",
+    "@radix-ui/react-switch": "^1.2.6",
+    "@radix-ui/react-tabs": "^1.1.13",
+    "@radix-ui/react-tooltip": "^1.2.8",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "recharts": "^3.11.3",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^9.2.1",
+    "oxlint": "^1.97.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.3"
+  }
+}

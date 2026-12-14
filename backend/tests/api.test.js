@@ -1,0 +1,258 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import test from 'node:test';
+import WebSocket from 'ws';
+import { createApp } from '../src/app.js';
+import { initWebSocketHub } from '../src/services/wsHub.js';
+import { resetLocalDemoState } from '../src/services/store.js';
+
+let server;
+let baseUrl;
+let wsUrl;
+
+test.before(async () => {
+  await resetLocalDemoState();
+  const app = createApp();
+  server = http.createServer(app);
+  initWebSocketHub(server);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const addr = server.address();
+  baseUrl = `http://127.0.0.1:${addr.port}`;
+  wsUrl = `ws://127.0.0.1:${addr.port}/ws`;
+});
+
+test.after(async () => {
+  await new Promise(resolve => server.close(resolve));
+  await resetLocalDemoState();
+});
+
+async function api(path, { method = 'GET', token, body } = {}) {
+  const res = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  const data = await res.json();
+  return { status: res.status, data };
+}
+
+test('Passenger driver selection, scheduling, pending-to-confirmed accept, overlap block, decline, and unified 9-status workflow', async () => {
+  const health = await api('/api/health');
+  assert.equal(health.status, 200);
+  assert.equal(health.data.ok, true);
+
+  const paxAuth = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'alex.santos@passenger.ph', password: 'buktramco2026' },
+  });
+  assert.equal(paxAuth.status, 200);
+  const paxToken = paxAuth.data.token;
+
+  // RBAC check
+  const forbiddenAssign = await api('/api/bookings/BK-2043/assign', {
+    method: 'POST',
+    token: paxToken,
+    body: { unitId: 'EV-01' },
+  });
+  assert.equal(forbiddenAssign.status, 403);
+
+  // Eligible drivers query
+  const eligible = await api('/api/bookings/eligible-drivers?pickup=Valencia+City+Plaza&dropoff=Malaybalay+Public+Market', {
+    token: paxToken,
+  });
+  assert.equal(eligible.status, 200);
+  assert.ok(eligible.data.drivers.some(d => d.id === 'DRV-01' && d.eligible));
+
+  // 1. Passenger creates scheduled booking choosing DRV-01 -> MUST start as 'pending' (NOT confirmed yet!)
+  const futureSchedule = new Date(Date.now() + 3 * 3600 * 1000).toISOString();
+  const scheduledReq = await api('/api/bookings', {
+    method: 'POST',
+    token: paxToken,
+    body: {
+      pickup: 'Valencia City Plaza',
+      dropoff: 'Malaybalay Public Market',
+      payment: 'QR Ph',
+      selectedDriverId: 'DRV-01',
+      scheduledAt: futureSchedule,
+    },
+  });
+  assert.equal(scheduledReq.status, 201);
+  const schedBookingId = scheduledReq.data.booking.id;
+  assert.equal(scheduledReq.data.booking.status, 'pending');
+  assert.equal(scheduledReq.data.booking.driverResponse, 'pending');
+  assert.equal(scheduledReq.data.booking.selectedDriverId, 'DRV-01');
+
+  // 2. Driver DRV-01 accepts -> reserves schedule slot and confirms booking
+  const drvAuth = await api('/api/auth/demo-switch', { method: 'POST', body: { driverId: 'DRV-01' } });
+  const drvToken = drvAuth.data.token;
+
+  const accepted = await api(`/api/bookings/${schedBookingId}/accept`, {
+    method: 'POST',
+    token: drvToken,
+  });
+  assert.equal(accepted.status, 200);
+  assert.equal(accepted.data.booking.status, 'confirmed');
+  assert.equal(accepted.data.booking.driverResponse, 'accepted');
+  assert.equal(accepted.data.schedule.scheduleStatus, 'reserved');
+
+  // 3. Overlapping schedule check: trying to select DRV-01 at same scheduled time must be blocked (409)
+  const overlapAttempt = await api('/api/bookings', {
+    method: 'POST',
+    token: paxToken,
+    body: {
+      pickup: 'Valencia City Plaza',
+      dropoff: 'Aglayan',
+      payment: 'Cash',
+      selectedDriverId: 'DRV-01',
+      scheduledAt: futureSchedule,
+    },
+  });
+  assert.equal(overlapAttempt.status, 409);
+
+  // 4. Unified trip lifecycle: confirmed -> driver-en-route -> arrived -> in-progress -> completed
+  assert.equal((await api(`/api/bookings/${schedBookingId}/stage`, { method: 'POST', token: drvToken, body: { stage: 'driver-en-route' } })).data.booking.status, 'driver-en-route');
+  assert.equal((await api(`/api/bookings/${schedBookingId}/stage`, { method: 'POST', token: drvToken, body: { stage: 'arrived' } })).data.booking.status, 'arrived');
+  assert.equal((await api(`/api/bookings/${schedBookingId}/stage`, { method: 'POST', token: drvToken, body: { stage: 'in-progress' } })).data.booking.status, 'in-progress');
+
+  // QR Ph without merchant verification fails
+  const unverifiedQr = await api(`/api/bookings/${schedBookingId}/stage`, {
+    method: 'POST',
+    token: drvToken,
+    body: { stage: 'completed', meterFare: 180, paymentMethod: 'QR Ph', driverReceiptVerified: false },
+  });
+  assert.equal(unverifiedQr.status, 400);
+
+  const completed = await api(`/api/bookings/${schedBookingId}/stage`, {
+    method: 'POST',
+    token: drvToken,
+    body: {
+      stage: 'completed',
+      meterFare: 200,
+      authorizedDiscount: 40,
+      discountReason: 'Senior Citizen (20%)',
+      paymentMethod: 'QR Ph',
+      qrReceiptRef: 'QRPH-TEST-001',
+      driverReceiptVerified: true,
+    },
+  });
+  assert.equal(completed.status, 200);
+  assert.equal(completed.data.booking.status, 'completed');
+  assert.equal(completed.data.booking.fare, 160);
+
+  // 5. Decline workflow -> Passenger chooses DRV-03 -> DRV-03 declines -> status is 'declined' -> Passenger picks DRV-06
+  const bDecline = await api('/api/bookings', {
+    method: 'POST',
+    token: paxToken,
+    body: { pickup: 'Malaybalay Terminal', dropoff: 'Aglayan', payment: 'Cash', selectedDriverId: 'DRV-03' },
+  });
+  assert.equal(bDecline.status, 201);
+  const drv3Auth = await api('/api/auth/demo-switch', { method: 'POST', body: { driverId: 'DRV-03' } });
+  const declinedRes = await api(`/api/bookings/${bDecline.data.booking.id}/decline`, {
+    method: 'POST',
+    token: drv3Auth.data.token,
+    body: { reason: 'Heading to charging hub' },
+  });
+  assert.equal(declinedRes.status, 200);
+  assert.equal(declinedRes.data.booking.status, 'declined');
+  assert.equal(declinedRes.data.booking.driverResponse, 'declined');
+
+  const reselected = await api(`/api/bookings/${bDecline.data.booking.id}/select-driver`, {
+    method: 'POST',
+    token: paxToken,
+    body: { driverId: 'DRV-06' },
+  });
+  assert.equal(reselected.status, 200);
+  assert.equal(reselected.data.booking.status, 'pending');
+  assert.equal(reselected.data.booking.driverId, 'DRV-06');
+
+  // 6. Finance reconciles QR Ph & Admin sees booking status history
+  const finAuth = await api('/api/auth/demo-switch', { method: 'POST', body: { role: 'finance' } });
+  const txId = completed.data.payment.id;
+  const reconciled = await api(`/api/payments/${txId}/reconcile`, {
+    method: 'POST',
+    token: finAuth.data.token,
+    body: { receiptRef: 'QRPH-TEST-001-VERIFIED' },
+  });
+  assert.equal(reconciled.status, 200);
+  assert.equal(reconciled.data.payment.status, 'reconciled');
+
+  const mgtAuth = await api('/api/auth/demo-switch', { method: 'POST', body: { role: 'management' } });
+  const mgtBoot = await api('/api/bootstrap', { token: mgtAuth.data.token });
+  assert.ok(mgtBoot.data.bookingStatusHistory.some(h => h.bookingId === schedBookingId && h.toStatus === 'confirmed'));
+  assert.ok(mgtBoot.data.bookingResponses.some(r => r.bookingId === bDecline.data.booking.id && r.response === 'declined'));
+});
+
+test('Dispatch EV Range Guard, Automatic Matching, Cancel, WebSockets, Charging & Backup/Restore', async () => {
+  const saAuth = await api('/api/auth/demo-switch', { method: 'POST', body: { role: 'super_admin' } });
+  const saToken = saAuth.data.token;
+
+  const receivedEvents = [];
+  const ws = new WebSocket(`${wsUrl}?token=${encodeURIComponent(saToken)}`);
+  await new Promise((resolve, reject) => {
+    ws.on('open', resolve);
+    ws.on('error', reject);
+  });
+  ws.on('message', raw => receivedEvents.push(JSON.parse(raw.toString())));
+
+  const paxAuth = await api('/api/auth/demo-switch', { method: 'POST', body: { role: 'passenger' } });
+  const paxToken = paxAuth.data.token;
+
+  // Dispatch queue booking without preselected driver -> EV Range Guard blocks EV-08 -> Auto-match picks eligible EV
+  const b1 = await api('/api/bookings', {
+    method: 'POST',
+    token: paxToken,
+    body: { pickup: 'Valencia City Plaza', dropoff: 'Malaybalay Public Market', payment: 'Cash' },
+  });
+  assert.equal(b1.status, 201);
+
+  const dspAuth = await api('/api/auth/demo-switch', { method: 'POST', body: { role: 'dispatch' } });
+  const blocked = await api(`/api/bookings/${b1.data.booking.id}/assign`, {
+    method: 'POST',
+    token: dspAuth.data.token,
+    body: { unitId: 'EV-08' },
+  });
+  assert.equal(blocked.status, 422);
+
+  const autoMatched = await api(`/api/bookings/${b1.data.booking.id}/auto-match`, {
+    method: 'POST',
+    token: dspAuth.data.token,
+  });
+  assert.equal(autoMatched.status, 200);
+  assert.equal(autoMatched.data.booking.status, 'pending');
+
+  const cancelled = await api(`/api/bookings/${b1.data.booking.id}/cancel`, {
+    method: 'POST',
+    token: paxToken,
+    body: { reason: 'Testing cancellation' },
+  });
+  assert.equal(cancelled.status, 200);
+  assert.equal(cancelled.data.booking.status, 'cancelled');
+
+  // Charging + Telemetry + Backup/Restore
+  const chargeStart = await api('/api/charging/sessions', {
+    method: 'POST',
+    token: saToken,
+    body: { vehicleId: 'EV-08', stationId: 'CHG-01', notes: 'Top-up' },
+  });
+  assert.equal(chargeStart.status, 201);
+
+  const chargeDone = await api(`/api/charging/sessions/${chargeStart.data.session.id}/complete`, {
+    method: 'POST',
+    token: saToken,
+    body: { endBatteryPct: 92, energyKwh: 32 },
+  });
+  assert.equal(chargeDone.status, 200);
+
+  const backup = await api('/api/admin/backup', { token: saToken });
+  assert.equal(backup.status, 200);
+  const restore = await api('/api/admin/restore', { method: 'POST', token: saToken, body: backup.data });
+  assert.equal(restore.status, 200);
+
+  await new Promise(r => setTimeout(r, 80));
+  ws.close();
+  assert.ok(receivedEvents.some(e => e.event === 'booking.created'));
+  assert.ok(receivedEvents.some(e => e.event === 'booking.cancelled'));
+});

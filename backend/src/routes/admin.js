@@ -1,0 +1,302 @@
+import { Router } from 'express';
+import { ROLE_PERMISSIONS, roleHasPermission } from '../config/permissions.js';
+import { isSupabaseConfigured } from '../config/supabase.js';
+import { hashPassword } from '../data/seedState.js';
+import { requireAuth, requirePermission } from '../middleware/auth.js';
+import {
+  exportBackupSnapshot, pushAudit, readState, resetLocalDemoState, restoreBackupSnapshot, updateState,
+} from '../services/store.js';
+import { broadcastEvent } from '../services/wsHub.js';
+
+const router = Router();
+
+router.get('/service-areas', requireAuth, async (req, res, next) => {
+  try {
+    const state = await readState();
+    res.json({ serviceAreas: state.serviceAreas.filter(a => a.organizationId === req.user.organizationId) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/service-areas/:id', requireAuth, requirePermission('governance.manage.own'), async (req, res, next) => {
+  try {
+    const { authorityStatus, ltfrbConfirmed, baseFarePhp, perKmPhp, minFarePhp, authorityNote } = req.body || {};
+    const result = await updateState(s => {
+      const area = s.serviceAreas.find(a => a.id === req.params.id && a.organizationId === req.user.organizationId);
+      if (!area) return { status: 404, error: 'Service area not found.' };
+      if (authorityStatus) area.authorityStatus = authorityStatus;
+      if (ltfrbConfirmed !== undefined) area.ltfrbConfirmed = Boolean(ltfrbConfirmed);
+      if (baseFarePhp !== undefined) area.baseFarePhp = Math.max(20, Math.round(Number(baseFarePhp)));
+      if (perKmPhp !== undefined) area.perKmPhp = Math.max(5, Math.round(Number(perKmPhp)));
+      if (minFarePhp !== undefined) area.minFarePhp = Math.max(30, Math.round(Number(minFarePhp)));
+      if (authorityNote !== undefined) area.authorityNote = String(authorityNote).trim();
+      pushAudit(s, req.user, 'service_area.update', 'service_area', area.id, { authorityStatus: area.authorityStatus, baseFarePhp: area.baseFarePhp, perKmPhp: area.perKmPhp });
+      return { serviceArea: area };
+    });
+
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    return res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Fare & Discount Policies Management
+router.get('/discounts', requireAuth, async (req, res, next) => {
+  try {
+    const state = await readState();
+    res.json({ discountPolicies: (state.discountPolicies || []).filter(d => d.organizationId === req.user.organizationId) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/discounts', requireAuth, requirePermission('governance.manage.own'), async (req, res, next) => {
+  try {
+    const { name, discountPct = 20, requiresIdCheck = true } = req.body || {};
+    if (!name?.trim()) return res.status(400).json({ error: 'Discount policy name is required.' });
+    const result = await updateState(s => {
+      if (!s.discountPolicies) s.discountPolicies = [];
+      const id = `DISC-${Date.now().toString(36).toUpperCase().slice(-4)}`;
+      const policy = {
+        id,
+        organizationId: req.user.organizationId,
+        name: name.trim(),
+        discountPct: Math.max(0, Math.min(100, Math.round(Number(discountPct)))),
+        requiresIdCheck: Boolean(requiresIdCheck),
+        isActive: true,
+      };
+      s.discountPolicies.push(policy);
+      pushAudit(s, req.user, 'discount_policy.create', 'discount_policy', id, policy);
+      return { discountPolicy: policy };
+    });
+    return res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/discounts/:id', requireAuth, requirePermission('governance.manage.own'), async (req, res, next) => {
+  try {
+    const { discountPct, isActive, requiresIdCheck } = req.body || {};
+    const result = await updateState(s => {
+      const policy = (s.discountPolicies || []).find(d => d.id === req.params.id);
+      if (!policy) return { status: 404, error: 'Discount policy not found.' };
+      if (discountPct !== undefined) policy.discountPct = Math.max(0, Math.min(100, Math.round(Number(discountPct))));
+      if (isActive !== undefined) policy.isActive = Boolean(isActive);
+      if (requiresIdCheck !== undefined) policy.requiresIdCheck = Boolean(requiresIdCheck);
+      pushAudit(s, req.user, 'discount_policy.update', 'discount_policy', policy.id, policy);
+      return { discountPolicy: policy };
+    });
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    return res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// User & Dispatcher Management
+router.get('/users', requireAuth, async (req, res, next) => {
+  try {
+    if (!roleHasPermission(req.user.role, 'platform.users.manage') && !roleHasPermission(req.user.role, 'drivers.manage.own')) {
+      return res.status(403).json({ error: 'Not authorized to list users.' });
+    }
+    const state = await readState();
+    const list = (req.user.role === 'super_admin'
+      ? state.users
+      : state.users.filter(u => u.organizationId === req.user.organizationId))
+      .map(({ passwordHash: _p, ...safe }) => safe);
+    res.json({ users: list });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/users', requireAuth, async (req, res, next) => {
+  try {
+    if (!roleHasPermission(req.user.role, 'platform.users.manage') && !roleHasPermission(req.user.role, 'drivers.manage.own')) {
+      return res.status(403).json({ error: 'Not authorized to create users.' });
+    }
+    const { fullName, email, role = 'dispatch', phone = '+63 917 *** 0000', password = 'buktramco2026', driverId = null, organizationId } = req.body || {};
+    if (!fullName?.trim() || !email?.trim()) {
+      return res.status(400).json({ error: 'Full name and email are required.' });
+    }
+    if (!ROLE_PERMISSIONS[role]) {
+      return res.status(400).json({ error: 'Invalid role specified.' });
+    }
+    if (role === 'super_admin' && req.user.role !== 'super_admin') {
+      return res.status(403).json({ error: 'Only Super Admin can create Super Admin accounts.' });
+    }
+
+    const result = await updateState(s => {
+      const normalized = email.trim().toLowerCase();
+      if (s.users.some(u => u.email.toLowerCase() === normalized)) {
+        return { status: 409, error: 'Email already exists.' };
+      }
+      const digits = String(phone).replace(/\D/g, '').slice(-4) || '0000';
+      const user = {
+        id: `USR-${Date.now().toString(36).toUpperCase().slice(-5)}`,
+        organizationId: organizationId || req.user.organizationId,
+        fullName: fullName.trim(),
+        email: normalized,
+        phoneMasked: phone.includes('*') ? phone : `+63 917 *** ${digits}`,
+        role,
+        driverId: role === 'driver' ? driverId : null,
+        passwordHash: hashPassword(password),
+        ra10173ConsentAt: new Date().toISOString(),
+        isActive: true,
+      };
+      s.users.push(user);
+      pushAudit(s, req.user, 'user.create', 'user', user.id, { role: user.role, email: user.email });
+      const { passwordHash: _p, ...safe } = user;
+      return { user: safe };
+    });
+
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    return res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/users/:id', requireAuth, async (req, res, next) => {
+  try {
+    if (!roleHasPermission(req.user.role, 'platform.users.manage') && !roleHasPermission(req.user.role, 'drivers.manage.own')) {
+      return res.status(403).json({ error: 'Not authorized to update users.' });
+    }
+    const { role, isActive, fullName } = req.body || {};
+    const result = await updateState(s => {
+      const user = s.users.find(u => u.id === req.params.id);
+      if (!user) return { status: 404, error: 'User not found.' };
+      if (role && ROLE_PERMISSIONS[role]) user.role = role;
+      if (isActive !== undefined) user.isActive = Boolean(isActive);
+      if (fullName?.trim()) user.fullName = fullName.trim();
+      pushAudit(s, req.user, 'user.update', 'user', user.id, { role: user.role, isActive: user.isActive });
+      const { passwordHash: _p, ...safe } = user;
+      return { user: safe };
+    });
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    return res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Role & Permission Inspection
+router.get('/roles', requireAuth, (_req, res) => {
+  res.json({ rolePermissions: ROLE_PERMISSIONS });
+});
+
+router.get('/governance', requireAuth, async (req, res, next) => {
+  try {
+    const state = await readState();
+    res.json({ governance: state.governance });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/governance', requireAuth, requirePermission('governance.manage.own'), async (req, res, next) => {
+  try {
+    const { phase2Provider, phase2Approved, ltfrbRegionXConfirmed, manualDispatchFallback, ra10173DpoContact } = req.body || {};
+    const result = await updateState(s => {
+      if (phase2Provider !== undefined) s.governance.phase2Provider = phase2Provider;
+      if (phase2Approved !== undefined) s.governance.phase2Approved = Boolean(phase2Approved);
+      if (ltfrbRegionXConfirmed !== undefined) s.governance.ltfrbRegionXConfirmed = Boolean(ltfrbRegionXConfirmed);
+      if (manualDispatchFallback !== undefined) s.governance.manualDispatchFallback = Boolean(manualDispatchFallback);
+      if (ra10173DpoContact !== undefined) s.governance.ra10173DpoContact = String(ra10173DpoContact).trim();
+      s.governance.updatedAt = new Date().toISOString();
+      pushAudit(s, req.user, 'governance.update', 'governance_settings', s.governance.organizationId, s.governance);
+      return { governance: s.governance };
+    });
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Database Backup & Recovery (Central Backend)
+router.get('/backup', requireAuth, requirePermission('platform.overview.read'), async (req, res, next) => {
+  try {
+    const snapshot = await exportBackupSnapshot();
+    await updateState(s => {
+      pushAudit(s, req.user, 'system.backup_export', 'database', snapshot.checksumSha256, { exportedAt: snapshot.exportedAt });
+    });
+    res.json(snapshot);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/restore', requireAuth, requirePermission('platform.overview.read'), async (req, res) => {
+  try {
+    const snapshot = req.body;
+    const restored = await restoreBackupSnapshot(snapshot);
+    await updateState(s => {
+      pushAudit(s, req.user, 'system.backup_restore', 'database', snapshot.checksumSha256 || 'manual', {
+        bookingsCount: restored.bookings.length,
+        fleetCount: restored.fleet.length,
+      });
+    });
+    broadcastEvent('system.restored', { bookingsCount: restored.bookings.length });
+    res.json({ restored: true, bookingsCount: restored.bookings.length, fleetCount: restored.fleet.length });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.get('/audit-logs', requireAuth, requirePermission('platform.audit.read'), async (req, res, next) => {
+  try {
+    const state = await readState();
+    const logs = req.user.role === 'super_admin'
+      ? state.auditLogs
+      : state.auditLogs.filter(a => a.organizationId === req.user.organizationId);
+    res.json({ auditLogs: logs });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/organizations', requireAuth, requirePermission('organizations.read.all'), async (_req, res, next) => {
+  try {
+    const state = await readState();
+    res.json({ organizations: state.organizations });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/organizations', requireAuth, requirePermission('organizations.manage.all'), async (req, res, next) => {
+  try {
+    const { name, region, units = 3, members = 10, status = 'Setup sample' } = req.body || {};
+    if (!name?.trim() || !region?.trim()) {
+      return res.status(400).json({ error: 'Organization name and region are required.' });
+    }
+    const result = await updateState(s => {
+      const id = `ORG-${String(s.organizations.length + 1).padStart(3, '0')}`;
+      const org = { id, name: name.trim(), region: region.trim(), units: Number(units) || 0, members: Number(members) || 0, status, scope: 'Tenant configured' };
+      s.organizations.push(org);
+      pushAudit(s, req.user, 'organization.create', 'organization', id, { name: org.name, region: org.region });
+      return { organization: org };
+    });
+    res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/reset-demo', requireAuth, async (_req, res, next) => {
+  try {
+    if (isSupabaseConfigured()) {
+      return res.status(400).json({ error: 'Reset demo is disabled while connected directly to Supabase.' });
+    }
+    const seed = await resetLocalDemoState();
+    broadcastEvent('system.restored', { bookingsCount: seed.bookings.length });
+    res.json({ reset: true, bookingsCount: seed.bookings.length });
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;
