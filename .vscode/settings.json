@@ -1,10 +1,16 @@
 {
   "files.exclude": {
     "**/node_modules": true,
-    "**/dist": true
+    "**/dist": true,
+    "**/dist-mobile": true,
+    "**/dist-super-admin": true,
+    "**/dist-dispatch": true
   },
   "search.exclude": {
     "**/node_modules": true,
-    "**/dist": true
+    "**/dist": true,
+    "**/dist-mobile": true,
+    "**/dist-super-admin": true,
+    "**/dist-dispatch": true
   }
 }
