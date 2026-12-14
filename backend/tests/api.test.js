@@ -142,17 +142,17 @@ test('Passenger driver selection, scheduling, pending-to-confirmed accept, overl
   assert.equal(completed.data.booking.status, 'completed');
   assert.equal(completed.data.booking.fare, 160);
 
-  // 5. Decline workflow -> Passenger chooses DRV-03 -> DRV-03 declines -> status is 'declined' -> Passenger picks DRV-06
+  // 5. Decline workflow -> Passenger chooses DRV-02 -> DRV-02 declines -> status is 'declined' -> Passenger picks DRV-01
   const bDecline = await api('/api/bookings', {
     method: 'POST',
     token: paxToken,
-    body: { pickup: 'Malaybalay Terminal', dropoff: 'Aglayan', payment: 'Cash', selectedDriverId: 'DRV-03' },
+    body: { pickup: 'Malaybalay Terminal', dropoff: 'Aglayan', payment: 'Cash', selectedDriverId: 'DRV-02' },
   });
   assert.equal(bDecline.status, 201);
-  const drv3Auth = await api('/api/auth/demo-switch', { method: 'POST', body: { driverId: 'DRV-03' } });
+  const drv2Auth = await api('/api/auth/demo-switch', { method: 'POST', body: { driverId: 'DRV-02' } });
   const declinedRes = await api(`/api/bookings/${bDecline.data.booking.id}/decline`, {
     method: 'POST',
-    token: drv3Auth.data.token,
+    token: drv2Auth.data.token,
     body: { reason: 'Heading to charging hub' },
   });
   assert.equal(declinedRes.status, 200);
@@ -162,11 +162,11 @@ test('Passenger driver selection, scheduling, pending-to-confirmed accept, overl
   const reselected = await api(`/api/bookings/${bDecline.data.booking.id}/select-driver`, {
     method: 'POST',
     token: paxToken,
-    body: { driverId: 'DRV-06' },
+    body: { driverId: 'DRV-01' },
   });
   assert.equal(reselected.status, 200);
   assert.equal(reselected.data.booking.status, 'pending');
-  assert.equal(reselected.data.booking.driverId, 'DRV-06');
+  assert.equal(reselected.data.booking.driverId, 'DRV-01');
 
   // 6. Finance reconciles QR Ph & Admin sees booking status history
   const finAuth = await api('/api/auth/demo-switch', { method: 'POST', body: { role: 'finance' } });
@@ -200,7 +200,14 @@ test('Dispatch EV Range Guard, Automatic Matching, Cancel, WebSockets, Charging 
   const paxAuth = await api('/api/auth/demo-switch', { method: 'POST', body: { role: 'passenger' } });
   const paxToken = paxAuth.data.token;
 
-  // Dispatch queue booking without preselected driver -> EV Range Guard blocks EV-08 -> Auto-match picks eligible EV
+  // Dispatch queue booking without preselected driver -> low battery on EV-02 -> EV Range Guard blocks EV-02 -> Auto-match picks EV-01
+  const lowBatteryRes = await api('/api/fleet/EV-02/telemetry', {
+    method: 'PATCH',
+    token: saToken,
+    body: { battery: 15 },
+  });
+  assert.equal(lowBatteryRes.status, 200);
+
   const b1 = await api('/api/bookings', {
     method: 'POST',
     token: paxToken,
@@ -212,7 +219,7 @@ test('Dispatch EV Range Guard, Automatic Matching, Cancel, WebSockets, Charging 
   const blocked = await api(`/api/bookings/${b1.data.booking.id}/assign`, {
     method: 'POST',
     token: dspAuth.data.token,
-    body: { unitId: 'EV-08' },
+    body: { unitId: 'EV-02' },
   });
   assert.equal(blocked.status, 422);
 
@@ -235,7 +242,7 @@ test('Dispatch EV Range Guard, Automatic Matching, Cancel, WebSockets, Charging 
   const chargeStart = await api('/api/charging/sessions', {
     method: 'POST',
     token: saToken,
-    body: { vehicleId: 'EV-08', stationId: 'CHG-01', notes: 'Top-up' },
+    body: { vehicleId: 'EV-02', stationId: 'CHG-01', notes: 'Top-up' },
   });
   assert.equal(chargeStart.status, 201);
 

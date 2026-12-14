@@ -10,6 +10,7 @@ const DATA_DIR = path.join(env.backendRoot, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 
 let memoryState = null;
+let lastDbMtimeMs = null;
 let writeChain = Promise.resolve();
 
 export function getStorageMode() {
@@ -17,17 +18,26 @@ export function getStorageMode() {
 }
 
 async function ensureLocalState() {
-  if (memoryState) return memoryState;
   await fs.mkdir(DATA_DIR, { recursive: true });
-  try {
-    const raw = await fs.readFile(DB_FILE, 'utf8');
-    memoryState = JSON.parse(raw);
-    return memoryState;
-  } catch {
-    memoryState = createSeedState();
-    await fs.writeFile(DB_FILE, JSON.stringify(memoryState, null, 2), 'utf8');
+  const stat = await fs.stat(DB_FILE).catch(() => null);
+  if (memoryState && stat && stat.mtimeMs === lastDbMtimeMs) {
     return memoryState;
   }
+  if (stat) {
+    try {
+      const raw = await fs.readFile(DB_FILE, 'utf8');
+      memoryState = JSON.parse(raw);
+      lastDbMtimeMs = stat.mtimeMs;
+      return memoryState;
+    } catch {
+      // Fall through to clean re-seed when file is corrupted or unreadable
+    }
+  }
+  memoryState = createSeedState();
+  await fs.writeFile(DB_FILE, JSON.stringify(memoryState, null, 2), 'utf8');
+  const freshStat = await fs.stat(DB_FILE).catch(() => null);
+  lastDbMtimeMs = freshStat ? freshStat.mtimeMs : null;
+  return memoryState;
 }
 
 async function persistLocalState(state) {
@@ -36,6 +46,8 @@ async function persistLocalState(state) {
   const tempFile = `${DB_FILE}.tmp`;
   await fs.writeFile(tempFile, JSON.stringify(state, null, 2), 'utf8');
   await fs.rename(tempFile, DB_FILE);
+  const stat = await fs.stat(DB_FILE).catch(() => null);
+  lastDbMtimeMs = stat ? stat.mtimeMs : null;
 }
 
 /**

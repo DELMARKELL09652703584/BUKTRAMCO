@@ -528,9 +528,9 @@ export function EvChargingView() {
     fleet, chargingStations, chargingSessions, downtimeRecords,
     startChargingSession, completeChargingSession, logDowntime, resolveDowntime,
   } = useApp();
-  const [vehicleId, setVehicleId] = React.useState('EV-08');
+  const [vehicleId, setVehicleId] = React.useState('EV-02');
   const [stationId, setStationId] = React.useState('CHG-01');
-  const [dtVehicleId, setDtVehicleId] = React.useState('EV-07');
+  const [dtVehicleId, setDtVehicleId] = React.useState('EV-01');
   const [dtReason, setDtReason] = React.useState('maintenance');
   const [dtNotes, setDtNotes] = React.useState('');
 

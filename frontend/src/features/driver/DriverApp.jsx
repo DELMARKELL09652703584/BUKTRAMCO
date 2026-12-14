@@ -941,7 +941,7 @@ export default function DriverApp() {
               <Input type="password" value={drvPass} onChange={e => setDrvPass(e.target.value)} className="mt-1" required />
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {['marco.reyes@buktramco.ph', 'jessa.lim@buktramco.ph', 'rodel.tan@buktramco.ph'].map(addr => (
+              {['marco.reyes@buktramco.ph', 'jessa.lim@buktramco.ph'].map(addr => (
                 <button
                   type="button"
                   key={addr}
