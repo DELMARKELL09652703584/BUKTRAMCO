@@ -49,7 +49,7 @@ export default function EvChargingPage() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="admin-surface-card">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><BatteryCharging size={18} className="text-[#184a3a]" /> Charging sessions (Slide 7)</CardTitle>
+            <CardTitle className="flex items-center gap-2"><BatteryCharging size={18} className="text-[#184a3a]" /> Charging Sessions &amp; Bay Queue</CardTitle>
             <CardDescription>Coordinate EV charging stops and update battery state</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -85,7 +85,7 @@ export default function EvChargingPage() {
 
         <Card className="admin-surface-card">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Wrench size={18} className="text-[#184a3a]" /> Downtime records (Slide 7)</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Wrench size={18} className="text-[#184a3a]" /> Vehicle Maintenance &amp; Downtime Logs</CardTitle>
             <CardDescription>Track charging holds, maintenance, and LTFRB inspections</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

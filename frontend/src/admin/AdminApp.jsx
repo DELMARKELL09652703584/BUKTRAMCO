@@ -31,7 +31,7 @@ import './styles/admin.css';
 export default function AdminApp({ initialTab = 'overview' }) {
   const {
     currentUser, strictAuthMode, adminProfile, stats, activity, fleet, drivers, bookings,
-    ledger, chargingStations, notifications, pilotMetrics, organizations, auditLogs,
+    ledger, remittances, chargingStations, notifications, pilotMetrics, organizations, auditLogs,
     storageMode, wsConnected, reconcileTransaction, createOrganization, pushToast,
   } = useApp();
 
@@ -49,6 +49,15 @@ export default function AdminApp({ initialTab = 'overview' }) {
   const [newOrgOpen, setNewOrgOpen] = useState(false);
   const [orgName, setOrgName] = useState('');
   const [orgRegion, setOrgRegion] = useState('');
+
+  const pendingLedgerCount = useMemo(
+    () => (ledger || []).filter(item => item.status === 'pending-verify').length,
+    [ledger],
+  );
+  const pendingRemittancesCount = useMemo(
+    () => (remittances || []).filter(r => r.status === 'submitted').length,
+    [remittances],
+  );
 
   const visibleOrganizations = useMemo(() => organizations.filter(org =>
     `${org.id} ${org.name} ${org.region}`.toLowerCase().includes(orgQuery.toLowerCase()),
@@ -99,6 +108,7 @@ export default function AdminApp({ initialTab = 'overview' }) {
         role={role}
         adminProfile={adminProfile}
         activeBookingsCount={stats.activeBookings}
+        pendingRemittancesCount={pendingRemittancesCount}
         storageMode={storageMode}
         wsConnected={wsConnected}
         hasPerm={hasPermission}
@@ -117,6 +127,7 @@ export default function AdminApp({ initialTab = 'overview' }) {
             bookings={bookings}
             notifications={notifications}
             ledger={ledger}
+            pendingCount={pendingLedgerCount + pendingRemittancesCount}
             canViewPayments={canViewPayments}
             canReconcilePayments={canReconcilePayments}
             onNavigate={setTab}

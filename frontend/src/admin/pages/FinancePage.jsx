@@ -55,7 +55,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
           <div className="text-[10px] font-extrabold tracking-[0.18em] text-[#6b8b82]">FINANCE &amp; OVERSIGHT · BUKTRAMCO</div>
           <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#102924] sm:text-2xl">Payment &amp; remittance reconciliation</h2>
           <p className="mt-0.5 text-xs text-[#607f76] sm:text-sm">
-            Phase I cash &amp; QR Ph ledger verification, driver shift remittances, and Phase II gateway readiness (Slide 8).
+            Phase I cash &amp; QR Ph ledger verification, driver shift remittances, and Phase II gateway readiness.
           </p>
         </div>
         {canExport && (
@@ -76,7 +76,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
         <TabsList className="flex-wrap">
           <TabsTrigger value="ledger"><Wallet size={14} /> Trip Payment Ledger</TabsTrigger>
           <TabsTrigger value="remittances"><CheckCircle2 size={14} /> Driver Remittances ({remittances.length})</TabsTrigger>
-          <TabsTrigger value="architecture"><CreditCard size={14} /> Hybrid Payment Architecture (Slide 8)</TabsTrigger>
+          <TabsTrigger value="architecture"><CreditCard size={14} /> Hybrid Payment Architecture</TabsTrigger>
         </TabsList>
 
         <TabsContent value="ledger">

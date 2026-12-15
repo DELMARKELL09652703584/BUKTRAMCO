@@ -1,9 +1,10 @@
 import React from 'react';
-import { KeyRound, UserPlus } from 'lucide-react';
+import { KeyRound, Search, UserPlus } from 'lucide-react';
 import { AddDriverModal, DriverAccountModal } from '@/admin/components/AdminModals.jsx';
 import { useApp } from '@/app/context.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
+import { Input } from '@/components/ui/input.jsx';
 import { Switch } from '@/components/ui/switch.jsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
@@ -25,6 +26,14 @@ export default function DriversPage() {
   const [credDriver, setCredDriver] = React.useState(null);
   const [credEmail, setCredEmail] = React.useState('');
   const [credPassword, setCredPassword] = React.useState('');
+  const [query, setQuery] = React.useState('');
+
+  const filteredDrivers = drivers.filter(d => {
+    const linked = (users || []).find(u => u.role === 'driver' && u.driverId === d.id);
+    return `${d.name} ${d.id} ${d.licenseNo} ${d.unit || ''} ${linked?.email || ''}`
+      .toLowerCase()
+      .includes(query.trim().toLowerCase());
+  });
 
   async function handleAdd(e) {
     e.preventDefault();
@@ -69,7 +78,18 @@ export default function DriversPage() {
           <CardTitle>Driver Management &amp; Roster</CardTitle>
           <CardDescription>Provision driver accounts, login credentials, EV unit assignments, shift status, and collections</CardDescription>
         </div>
-        <Button size="sm" onClick={() => setAddOpen(true)}><UserPlus size={14} /> Add driver &amp; account</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search size={14} className="absolute left-3 top-2.5 text-[#7a968e]" />
+            <Input
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="Search drivers or unit..."
+              className="h-9 w-52 pl-8 text-xs"
+            />
+          </div>
+          <Button size="sm" onClick={() => setAddOpen(true)}><UserPlus size={14} /> Add driver &amp; account</Button>
+        </div>
       </CardHeader>
       <CardContent>
         <Table>
@@ -86,7 +106,7 @@ export default function DriversPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {drivers.map(d => {
+            {filteredDrivers.length ? filteredDrivers.map(d => {
               const linkedUser = (users || []).find(u => u.role === 'driver' && u.driverId === d.id);
               return (
                 <TableRow key={d.id}>
@@ -132,7 +152,13 @@ export default function DriversPage() {
                   <TableCell><StatusBadge status={d.status} /></TableCell>
                 </TableRow>
               );
-            })}
+            }) : (
+              <TableRow>
+                <TableCell colSpan={8} className="py-8 text-center text-xs font-medium text-[#6d8c83]">
+                  No drivers match &ldquo;{query}&rdquo;.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </CardContent>

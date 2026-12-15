@@ -61,7 +61,7 @@ export default function AnalyticsReportsPage({ activity, drivers, pilotMetrics }
 
         <Card className="admin-surface-card">
           <CardHeader className="border-b border-[#edf3f0] pb-3.5">
-            <CardTitle>Pilot SLA Targets (Slide 12)</CardTitle>
+            <CardTitle>Service Performance Targets</CardTitle>
             <CardDescription>Live evaluation benchmark readouts</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-2.5 pt-4 sm:grid-cols-2">

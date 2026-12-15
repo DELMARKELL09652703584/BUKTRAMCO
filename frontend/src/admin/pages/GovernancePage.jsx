@@ -17,7 +17,7 @@ export default function GovernancePage() {
     <div className="space-y-5">
       <Card className="admin-surface-card">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} className="text-[#184a3a]" /> Governance, compliance &amp; continuity (Slide 10)</CardTitle>
+          <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} className="text-[#184a3a]" /> Governance, Compliance &amp; Continuity</CardTitle>
           <CardDescription>Operational controls built into the cooperative architecture</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
@@ -43,7 +43,7 @@ export default function GovernancePage() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="admin-surface-card">
           <CardHeader>
-            <CardTitle>Controlled path to production (~12+ weeks · Slide 11)</CardTitle>
+            <CardTitle>Controlled Deployment Roadmap (~12+ weeks)</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2.5 sm:grid-cols-5">
             {[
@@ -64,7 +64,7 @@ export default function GovernancePage() {
 
         <Card className="admin-surface-card">
           <CardHeader>
-            <CardTitle>Board action items (Slide 14)</CardTitle>
+            <CardTitle>Cooperative Rollout Action Items</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-xs font-medium text-[#2c5449]">
             {[
@@ -84,7 +84,7 @@ export default function GovernancePage() {
 
       <Card className="admin-surface-card">
         <CardHeader>
-          <CardTitle>Immutable audit log (Slide 9 &amp; 10)</CardTitle>
+          <CardTitle>Recent System Governance Audit Trail</CardTitle>
           <CardDescription>Server-recorded actions across auth, dispatch Range Guard, trips, payments, and governance</CardDescription>
         </CardHeader>
         <CardContent>

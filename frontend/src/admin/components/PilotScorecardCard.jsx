@@ -10,10 +10,10 @@ export default function PilotScorecardCard({ pilotMetrics }) {
     <Card className="admin-surface-card">
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0 border-b border-[#edf3f0] pb-4">
         <div>
-          <CardTitle>Pilot evaluation scorecard (Slide 12)</CardTitle>
-          <CardDescription>{pilotMetrics?.pilotScope || 'Valencia City and Malaybalay City · 3–5 EVs · 2–3 dispatchers · 30 days'}</CardDescription>
+          <CardTitle>Service Performance Benchmarks &amp; SLAs</CardTitle>
+          <CardDescription>{pilotMetrics?.pilotScope || 'Valencia City and Malaybalay City · EV Taxi Cooperative Operations'}</CardDescription>
         </div>
-        <Badge variant="warning" className="font-bold">Preliminary targets · live operational readout</Badge>
+        <Badge variant="warning" className="font-bold">Live Operational Targets</Badge>
       </CardHeader>
       <CardContent className="pt-4">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

@@ -93,7 +93,7 @@ export default function BookingsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map(b => (
+              {filtered.length ? filtered.map(b => (
                 <TableRow key={b.id}>
                   <TableCell>
                     <div className="font-extrabold text-[#12332c]">{b.passenger}</div>
@@ -144,7 +144,20 @@ export default function BookingsPage() {
                     </div>
                   </TableCell>
                 </TableRow>
-              ))}
+              )) : (
+                <TableRow>
+                  <TableCell colSpan={11} className="py-10 text-center text-xs font-medium text-[#6d8c83]">
+                    No bookings match your current filter.{' '}
+                    <button
+                      type="button"
+                      onClick={() => { setQuery(''); setStatusFilter('all'); setChannelFilter('all'); }}
+                      className="font-extrabold text-[#184a3a] underline-offset-4 hover:underline cursor-pointer"
+                    >
+                      Clear filters
+                    </button>
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>
