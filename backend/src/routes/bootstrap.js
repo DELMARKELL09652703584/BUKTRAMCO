@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { ROLE_PERMISSIONS } from '../config/permissions.js';
 import { requireAuth } from '../middleware/auth.js';
 import { cacheStats } from '../services/cacheService.js';
+import { getIntegrationStatus } from '../services/otpDelivery.js';
 import { computePilotMetrics } from '../services/pilotMetrics.js';
 import { getStorageMode, readState } from '../services/store.js';
 import { getWebSocketStats } from '../services/wsHub.js';
@@ -139,6 +140,7 @@ router.get('/', requireAuth, async (req, res, next) => {
       storageMode: getStorageMode(),
       wsStats: getWebSocketStats(),
       cacheStats: cacheStats(),
+      integrations: getIntegrationStatus(),
       user: req.user,
       stats: {
         activeFleet,

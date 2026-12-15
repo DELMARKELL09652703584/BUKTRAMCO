@@ -20,6 +20,18 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        value: BUKTRAMCO <onboarding@resend.dev>
+      - key: SEMAPHORE_API_KEY
+        sync: false
+      - key: REQUIRE_REGISTRATION_OTP
+        value: 'false'
+      - key: PAYMONGO_WEBHOOK_SECRET
+        sync: false
+      - key: MAYA_WEBHOOK_SECRET
+        sync: false
 
   # 2. Admin Website Portal (:5173 equivalent)
   - type: web

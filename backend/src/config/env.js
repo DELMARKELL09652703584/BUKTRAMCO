@@ -25,6 +25,7 @@ export const env = {
   paymongoWebhookSecret: (process.env.PAYMONGO_WEBHOOK_SECRET || '').trim(),
   mayaWebhookSecret: (process.env.MAYA_WEBHOOK_SECRET || '').trim(),
   resendApiKey: (process.env.RESEND_API_KEY || '').trim(),
+  resendFromEmail: (process.env.RESEND_FROM_EMAIL || 'BUKTRAMCO <onboarding@resend.dev>').trim(),
   semaphoreApiKey: (process.env.SEMAPHORE_API_KEY || '').trim(),
   requireRegistrationOtp: process.env.REQUIRE_REGISTRATION_OTP === 'true',
   isTestRun,

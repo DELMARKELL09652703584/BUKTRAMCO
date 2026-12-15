@@ -16,7 +16,7 @@ import { Switch } from '@/components/ui/switch.jsx';
  */
 export default function SystemBackupPage() {
   const {
-    currentUser, storageMode, wsConnected, wsStats, cacheStats, governance, licensing, fleet,
+    currentUser, storageMode, wsConnected, wsStats, cacheStats, integrations, governance, licensing, fleet,
     appBuildId, updateAvailable, checkingUpdate, checkAppUpdate, applyAppUpdate,
     updateGovernance, updateLicensing, exportBackup, restoreBackup, pushToast,
   } = useApp();
@@ -75,6 +75,7 @@ export default function SystemBackupPage() {
 
   const apiBase = getApiBaseUrl() || (typeof window !== 'undefined' ? window.location.origin : '');
   const webhookUrl = `${apiBase}/api/payments/webhooks/gateway`;
+  const healthPingUrl = `${apiBase}${integrations?.keepAlivePath || '/api/health'}`;
 
   return (
     <div className="space-y-5">
@@ -152,6 +153,14 @@ export default function SystemBackupPage() {
               <code className="block break-all rounded-lg bg-[#f4f8f6] px-3 py-2 text-[11px] font-bold text-[#102924]">
                 {webhookUrl}
               </code>
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                <Badge variant={integrations?.paymongoWebhookConfigured ? 'success' : 'outline'}>
+                  PayMongo Secret: {integrations?.paymongoWebhookConfigured ? 'Configured' : 'Set PAYMONGO_WEBHOOK_SECRET in Render'}
+                </Badge>
+                <Badge variant={integrations?.mayaWebhookConfigured ? 'success' : 'outline'}>
+                  Maya Secret: {integrations?.mayaWebhookConfigured ? 'Configured' : 'Set MAYA_WEBHOOK_SECRET in Render'}
+                </Badge>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -276,7 +285,7 @@ export default function SystemBackupPage() {
           </CardTitle>
           <CardDescription>Live connection diagnostics for database, real-time sockets, telemetry cache, and mapping</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-3.5 pt-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
+        <CardContent className="grid gap-3.5 pt-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
           <div className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-4">
             <div className="font-bold text-[#102924]">Database &amp; Storage</div>
             <div className="mt-1 text-[12.5px] font-semibold text-[#184a3a]">{storageMode === 'supabase' ? 'Supabase PostgreSQL Live' : 'Local Store'}</div>
@@ -290,8 +299,38 @@ export default function SystemBackupPage() {
             <div className="mt-1 text-[12.5px] font-semibold text-[#184a3a]">{cacheStats.mode} ({cacheStats.activeKeys} cached keys)</div>
           </div>
           <div className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-4">
-            <div className="font-bold text-[#102924]">Maps &amp; Sound Alerts</div>
-            <div className="mt-1 text-[12.5px] font-semibold text-[#184a3a]">OpenStreetMap + Leaflet + Audio</div>
+            <div className="font-bold text-[#102924]">Email OTP &amp; Password Recovery</div>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <Badge variant={integrations?.emailOtpConfigured ? 'success' : 'outline'}>
+                {integrations?.emailOtpConfigured ? 'Resend Email Active' : 'Admin-Assisted Fallback'}
+              </Badge>
+              <span className="text-[11px] text-[#527067]">Env: RESEND_API_KEY</span>
+            </div>
+          </div>
+          <div className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-4">
+            <div className="font-bold text-[#102924]">SMS OTP Gateway</div>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <Badge variant={integrations?.smsOtpConfigured ? 'success' : 'outline'}>
+                {integrations?.smsOtpConfigured ? 'Semaphore SMS Active' : 'Optional (Direct Signup)'}
+              </Badge>
+              <span className="text-[11px] text-[#527067]">Env: SEMAPHORE_API_KEY</span>
+            </div>
+          </div>
+          <div className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-bold text-[#102924]">Render Keep-Alive Health</div>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(healthPingUrl);
+                  pushToast('Copied /api/health keep-alive URL.');
+                }}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#eff8f3] px-2 py-0.5 text-[10.5px] font-bold text-[#184a3a] hover:bg-[#dfeee7] cursor-pointer"
+              >
+                <Copy size={10} /> Copy Ping
+              </button>
+            </div>
+            <div className="mt-1 truncate font-mono text-[11px] font-bold text-[#184a3a]" title={healthPingUrl}>{healthPingUrl}</div>
           </div>
         </CardContent>
       </Card>

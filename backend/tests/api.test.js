@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import http from 'node:http';
 import test from 'node:test';
 import WebSocket from 'ws';
 import { createApp } from '../src/app.js';
+import { env } from '../src/config/env.js';
 import { initWebSocketHub } from '../src/services/wsHub.js';
 import { resetLocalDemoState } from '../src/services/store.js';
 
@@ -588,4 +590,95 @@ test('10-Role RBAC Matrix, Account Creation Hierarchy, Super Admin Financial Loc
     },
   });
   assert.equal(otpReg.status, 201);
+});
+
+test('Phase II readiness: health integrations, password reset flow, and signed PayMongo webhook idempotency', async () => {
+  const headRes = await fetch(`${baseUrl}/api/health`, { method: 'HEAD' });
+  assert.equal(headRes.status, 200);
+
+  const health = await api('/api/health');
+  assert.equal(health.status, 200);
+  assert.equal(typeof health.data.integrations?.keepAlivePath, 'string');
+  assert.equal(typeof health.data.integrations?.emailOtpConfigured, 'boolean');
+
+  // Forgot-password request + invalid code check + complete reset + login
+  const resetReq = await api('/api/auth/forgot-password/request', {
+    method: 'POST',
+    body: { email: 'alex.santos@passenger.ph' },
+  });
+  assert.equal(resetReq.status, 200);
+  assert.ok(resetReq.data.resetCode);
+
+  const badReset = await api('/api/auth/forgot-password/reset', {
+    method: 'POST',
+    body: { email: 'alex.santos@passenger.ph', code: '000000', newPassword: 'updatedPass2026' },
+  });
+  assert.equal(badReset.status, 400);
+
+  const okReset = await api('/api/auth/forgot-password/reset', {
+    method: 'POST',
+    body: { email: 'alex.santos@passenger.ph', code: resetReq.data.resetCode, newPassword: 'updatedPass2026' },
+  });
+  assert.equal(okReset.status, 200);
+
+  const relogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'alex.santos@passenger.ph', password: 'updatedPass2026' },
+  });
+  assert.equal(relogin.status, 200);
+
+  // PayMongo signed webhook check (401 bad signature, 403 before approval, 200 after approval, duplicate idempotency)
+  const caAuth = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'coopadmin@buktramco.ph', password: 'buktramco2026' },
+  });
+  const caToken = caAuth.data.token;
+  const origSecret = env.paymongoWebhookSecret;
+  env.paymongoWebhookSecret = 'test_paymongo_secret_123';
+  try {
+    const payload = { provider: 'paymongo', paymentId: 'TX-901', eventId: 'EVT-TEST-01' };
+    const sig = crypto.createHmac('sha256', env.paymongoWebhookSecret).update(JSON.stringify(payload)).digest('hex');
+
+    const badSigRes = await fetch(`${baseUrl}/api/payments/webhooks/gateway`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-webhook-signature': 'deadbeef' },
+      body: JSON.stringify(payload),
+    });
+    assert.equal(badSigRes.status, 401);
+
+    const unapprovedRes = await fetch(`${baseUrl}/api/payments/webhooks/gateway`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-webhook-signature': sig },
+      body: JSON.stringify(payload),
+    });
+    assert.equal(unapprovedRes.status, 403);
+
+    const approveGov = await api('/api/admin/governance', {
+      method: 'PATCH',
+      token: caToken,
+      body: { phase2Provider: 'paymongo', phase2Approved: true },
+    });
+    assert.equal(approveGov.status, 200);
+
+    const settledRes = await fetch(`${baseUrl}/api/payments/webhooks/gateway`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-webhook-signature': sig },
+      body: JSON.stringify(payload),
+    });
+    assert.equal(settledRes.status, 200);
+    const settledJson = await settledRes.json();
+    assert.equal(settledJson.received, true);
+    assert.equal(settledJson.payment.paymentPhase, 'phase2_gateway');
+
+    const dupRes = await fetch(`${baseUrl}/api/payments/webhooks/gateway`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-webhook-signature': sig },
+      body: JSON.stringify(payload),
+    });
+    assert.equal(dupRes.status, 200);
+    const dupJson = await dupRes.json();
+    assert.equal(dupJson.duplicate, true);
+  } finally {
+    env.paymongoWebhookSecret = origSecret;
+  }
 });

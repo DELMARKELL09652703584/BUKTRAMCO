@@ -4,16 +4,13 @@ import { env } from '../config/env.js';
 import { ROLE_PERMISSIONS } from '../config/permissions.js';
 import { hashPassword, verifyPassword } from '../data/seedState.js';
 import { requireAuth, sanitizeUser, signAuthToken } from '../middleware/auth.js';
+import { getIntegrationStatus, hasEmailOtpProvider, hasOtpProvider, sendVerificationCode } from '../services/otpDelivery.js';
 import { pushAudit, readState, removeOptionalSavedPlace, updateState } from '../services/store.js';
 
 const router = Router();
 const passwordResets = new Map();
 const registrationOtps = new Map();
 const RESET_TTL_MS = 10 * 60 * 1000;
-
-function hasOtpProvider() {
-  return Boolean(env.semaphoreApiKey || env.resendApiKey);
-}
 
 function hashResetCode(code) {
   return crypto.createHash('sha256').update(String(code).trim()).digest('hex');
@@ -34,6 +31,7 @@ router.get('/demo-accounts', async (_req, res, next) => {
       allowDemoSwitch: env.allowDemoSwitch,
       otpProviderConfigured: hasOtpProvider(),
       requireRegistrationOtp: env.requireRegistrationOtp && hasOtpProvider(),
+      integrations: getIntegrationStatus(),
       accounts,
     });
   } catch (err) {
@@ -88,36 +86,20 @@ router.post('/register/request-otp', async (req, res, next) => {
       expiresAt: Date.now() + RESET_TTL_MS,
     });
 
-    if (env.semaphoreApiKey && phone) {
-      await fetch('https://api.semaphore.co/api/v4/messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          apikey: env.semaphoreApiKey,
-          number: phone,
-          message: `Your BUKTRAMCO EV Taxi verification code is ${code}. Valid for 10 minutes.`,
-        }),
-      });
-    } else if (env.resendApiKey) {
-      await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${env.resendApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: 'BUKTRAMCO Verification <no-reply@buktramco.ph>',
-          to: [normalizedEmail],
-          subject: 'BUKTRAMCO Account Verification Code',
-          text: `Your BUKTRAMCO EV Taxi verification code is ${code}. Valid for 10 minutes.`,
-        }),
-      });
-    }
+    const delivery = hasOtpProvider() && !env.isTestRun
+      ? await sendVerificationCode({
+        email: normalizedEmail,
+        phone,
+        code,
+        purpose: 'registration',
+      })
+      : { delivered: false, channel: 'test-code' };
 
     return res.json({
       ok: true,
       otpProviderConfigured: hasOtpProvider(),
       otpRequired: true,
+      delivery: delivery.channel,
       ...(env.allowDemoSwitch ? { testOtpCode: code } : {}),
       message: '6-digit OTP sent. Enter the code below to complete registration.',
     });
@@ -300,11 +282,15 @@ router.post('/forgot-password/request', async (req, res, next) => {
     const user = state.users.find(
       u => u.email.toLowerCase() === normalizedEmail && u.isActive !== false
     );
+    const emailConfigured = hasEmailOtpProvider();
     if (!user) {
       return res.json({
         ok: true,
         expiresInMinutes: 10,
-        message: 'If that email exists in BUKTRAMCO, a 6-digit verification code has been issued.',
+        delivery: emailConfigured && !env.allowDemoSwitch ? 'email' : env.allowDemoSwitch ? 'test-code' : 'admin-assisted',
+        message: emailConfigured
+          ? 'If that email exists in BUKTRAMCO, a 6-digit password reset code has been sent.'
+          : 'If that email exists in BUKTRAMCO, your recovery request has been logged for Administrator review.',
       });
     }
 
@@ -317,6 +303,21 @@ router.post('/forgot-password/request', async (req, res, next) => {
     await updateState(s => {
       pushAudit(s, user, 'auth.password_reset_requested', 'user', user.id, { email: user.email });
     });
+
+    if (emailConfigured && !env.allowDemoSwitch) {
+      await sendVerificationCode({
+        email: user.email,
+        code,
+        purpose: 'password_reset',
+        fullName: user.fullName,
+      });
+      return res.json({
+        ok: true,
+        expiresInMinutes: 10,
+        delivery: 'email',
+        message: 'A 6-digit verification code has been emailed to your registered address (expires in 10 minutes).',
+      });
+    }
 
     return res.json({
       ok: true,

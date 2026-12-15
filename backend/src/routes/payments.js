@@ -119,11 +119,34 @@ router.post('/:id/reconcile', requireAuth, requirePermission('payments.reconcile
   }
 });
 
+function timingSafeEqualHex(aHex, bHex) {
+  const a = Buffer.from(String(aHex || '').trim(), 'utf8');
+  const b = Buffer.from(String(bHex || '').trim(), 'utf8');
+  return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function verifyGatewaySignature(headers, body, secret) {
+  const payload = JSON.stringify(body || {});
+  const directSig = String(headers['x-webhook-signature'] || '');
+  if (directSig) {
+    const expected = crypto.createHmac('sha256', secret).update(payload).digest('hex');
+    return timingSafeEqualHex(directSig, expected);
+  }
+  const paymongoSig = String(headers['paymongo-signature'] || '');
+  if (paymongoSig) {
+    const parts = Object.fromEntries(paymongoSig.split(',').map(kv => kv.trim().split('=')));
+    if (parts.t && (parts.li || parts.te)) {
+      const signed = crypto.createHmac('sha256', secret).update(`${parts.t}.${payload}`).digest('hex');
+      return timingSafeEqualHex(parts.li || parts.te, signed);
+    }
+  }
+  return false;
+}
+
 // Phase II Optional Expansion (Slide 8): PayMongo / Maya Checkout signed webhook endpoint
 router.post('/webhooks/gateway', async (req, res, next) => {
   try {
     const provider = String(req.headers['x-gateway-provider'] || req.body?.provider || 'paymongo').toLowerCase();
-    const signature = String(req.headers['x-webhook-signature'] || '');
     const secret = provider === 'maya' ? env.mayaWebhookSecret : env.paymongoWebhookSecret;
 
     if (!secret) {
@@ -132,24 +155,27 @@ router.post('/webhooks/gateway', async (req, res, next) => {
       });
     }
 
-    const expected = crypto.createHmac('sha256', secret).update(JSON.stringify(req.body || {})).digest('hex');
-    if (!signature || signature !== expected) {
+    if (!verifyGatewaySignature(req.headers, req.body, secret)) {
       return res.status(401).json({ error: 'Invalid signed webhook signature.' });
     }
 
-    const { paymentId, eventId } = req.body || {};
+    const { paymentId, tripId, eventId } = req.body || {};
     const result = await updateState(s => {
       if (!s.governance.phase2Approved) {
         return { status: 403, error: 'Phase II gateway settlement is pending cooperative board approval.' };
       }
-      const tx = s.ledger.find(item => item.id === paymentId);
+      const tx = s.ledger.find(item => item.id === paymentId || (tripId && item.trip === tripId));
       if (!tx) return { status: 404, error: 'Payment transaction not found.' };
+      if (tx.gatewayEventId && eventId && tx.gatewayEventId === eventId) {
+        return { payment: tx, duplicate: true };
+      }
       tx.status = 'reconciled';
       tx.paymentPhase = 'phase2_gateway';
       tx.gatewayProvider = provider;
       tx.gatewayEventId = eventId || `EVT-${Date.now()}`;
       tx.verifiedBy = `${provider} webhook`;
       pushAudit(s, { id: 'WEBHOOK', fullName: `${provider} Webhook`, role: 'system', organizationId: tx.organizationId }, 'payment.webhook_reconcile', 'payment', tx.id, { provider, eventId: tx.gatewayEventId });
+      pushNotification(s, 'success', `Phase II ${provider.toUpperCase()} webhook reconciled ${tx.id} (${tx.trip}).`, tx.organizationId, 'finance');
       return { payment: tx };
     });
 

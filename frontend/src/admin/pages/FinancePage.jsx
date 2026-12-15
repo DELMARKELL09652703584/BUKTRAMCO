@@ -22,7 +22,7 @@ import { cn, downloadCsv, peso } from '@/lib/utils.js';
  */
 export default function FinancePage({ embedded = false, initialTab = 'ledger' }) {
   const {
-    currentUser, adminProfile, ledger, remittances, refunds, chargingExpenses, fleet, governance,
+    currentUser, adminProfile, ledger, remittances, refunds, chargingExpenses, fleet, governance, integrations,
     reconcileTransaction, verifyRemittance, issueRefund, recordChargingExpense, pushToast,
   } = useApp();
 
@@ -494,6 +494,12 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
               <CardContent className="space-y-2 text-[13px] font-medium text-[#2c4b66]">
                 <div>• Active Provider: <strong className="uppercase">{governance.phase2Provider || 'none'}</strong></div>
                 <div>• Board Approval: <strong>{governance.phase2Approved ? 'Approved' : 'Pending'}</strong></div>
+                <div>
+                  • Webhook Secrets:{' '}
+                  <strong>
+                    PayMongo ({integrations?.paymongoWebhookConfigured ? 'Ready' : 'Not Set'}) · Maya ({integrations?.mayaWebhookConfigured ? 'Ready' : 'Not Set'})
+                  </strong>
+                </div>
                 <div className="rounded-xl border border-sky-200 bg-white p-3 text-xs text-[#3f5e7a]">
                   Gateway API webhooks (PayMongo / Maya) are configured under <strong>System &amp; Backups</strong>. Finance Officers audit all settled payouts here.
                 </div>

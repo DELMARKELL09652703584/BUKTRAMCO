@@ -100,6 +100,16 @@ export function AppProvider({ children }) {
   const [wsConnected, setWsConnected] = useState(false);
   const [wsStats, setWsStats] = useState({ enabled: true, connectedClients: 0 });
   const [cacheStats, setCacheStats] = useState({ mode: 'in-memory-ttl-cache', redisConfigured: false, activeKeys: 0 });
+  const [integrations, setIntegrations] = useState({
+    supabaseConfigured: false,
+    emailOtpConfigured: false,
+    smsOtpConfigured: false,
+    requireRegistrationOtp: false,
+    paymongoWebhookConfigured: false,
+    mayaWebhookConfigured: false,
+    fcmConfigured: false,
+    keepAlivePath: '/api/health',
+  });
   const [loading, setLoading] = useState(true);
   const [apiConnected, setApiConnected] = useState(true);
 
@@ -171,6 +181,7 @@ export function AppProvider({ children }) {
     setStorageMode(data.storageMode || 'local-json');
     if (data.wsStats) setWsStats(data.wsStats);
     if (data.cacheStats) setCacheStats(data.cacheStats);
+    if (data.integrations) setIntegrations(data.integrations);
     if (data.user) setCurrentUser(data.user);
     setFleet(data.fleet || []);
     setDrivers(data.drivers || []);
@@ -240,6 +251,7 @@ export function AppProvider({ children }) {
       try {
         const health = await apiRequest('/api/health', { token: '' });
         if (active && health?.storageMode) setStorageMode(health.storageMode);
+        if (active && health?.integrations) setIntegrations(health.integrations);
       } catch {
         // Keep login screen visible even while API wakes up
       }
@@ -257,6 +269,9 @@ export function AppProvider({ children }) {
           }
           if (active && typeof demoInfo?.otpProviderConfigured === 'boolean') {
             setOtpProviderConfigured(demoInfo.otpProviderConfigured);
+          }
+          if (active && demoInfo?.integrations) {
+            setIntegrations(demoInfo.integrations);
           }
         } catch {
           // Ignore if health/demo-accounts is waking up
@@ -1260,6 +1275,7 @@ export function AppProvider({ children }) {
     wsConnected,
     wsStats,
     cacheStats,
+    integrations,
     loading,
     apiConnected,
     fleet,

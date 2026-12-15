@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, CheckCircle2, KeyRound, Mail, ShieldCheck } from 'lucide-react';
 import { useApp } from '@/app/context.jsx';
 import { Button } from '@/components/ui/button.jsx';
-import { Input } from '@/components/ui/input.jsx';
+import { Input, PasswordInput } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
 
 /**
@@ -17,6 +17,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [pilotCode, setPilotCode] = useState('');
+  const [deliveryMode, setDeliveryMode] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -29,8 +30,9 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
     try {
       const res = await requestPasswordReset(email);
       setPilotCode(res?.resetCode || '');
+      setDeliveryMode(res?.delivery || '');
       setInfoMessage(res?.message || 'Verification code generated.');
-      setStep('reset');
+      setStep(res?.delivery === 'admin-assisted' ? 'assisted' : 'reset');
     } catch (err) {
       setErrorMessage(err.message);
     } finally {
@@ -73,7 +75,10 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
           <h3 className="mt-1 text-base font-extrabold text-[#102924]">Reset Password</h3>
           <p className="mt-0.5 text-[11.5px] text-[#5c7d73]">
             {step === 'request' && 'Enter your registered BUKTRAMCO email to receive a 6-digit verification code.'}
-            {step === 'reset' && 'Enter your 6-digit verification code and choose a new password.'}
+            {step === 'assisted' && 'Recovery request logged. Contact your BUKTRAMCO System Admin to reset your password or enter a code if issued.'}
+            {step === 'reset' && (deliveryMode === 'email'
+              ? 'Check your registered email inbox for your 6-digit code and enter a new password.'
+              : 'Enter your 6-digit verification code and choose a new password.')}
             {step === 'done' && 'Your password has been updated securely.'}
           </p>
         </div>
@@ -138,6 +143,22 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
         </form>
       )}
 
+      {step === 'assisted' && (
+        <div className="space-y-2.5 pt-1">
+          <Button type="button" onClick={onBackToLogin} className="h-10.5 w-full rounded-xl font-bold">
+            Return to Sign In
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setStep('reset')}
+            className="h-10 w-full rounded-xl border-[#cfe0d9] text-xs font-bold text-[#184a3a]"
+          >
+            I Already Have a 6-Digit Recovery Code
+          </Button>
+        </div>
+      )}
+
       {step === 'reset' && (
         <form onSubmit={handleResetSubmit} className="space-y-3">
           <div className="space-y-1">
@@ -155,9 +176,8 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
           </div>
           <div className="space-y-1">
             <Label htmlFor="reset-new-pass" className="text-xs font-bold text-[#1d4239]">New Password (min. 6 chars)</Label>
-            <Input
+            <PasswordInput
               id="reset-new-pass"
-              type="password"
               minLength={6}
               value={newPassword}
               onChange={e => setNewPassword(e.target.value)}
@@ -167,9 +187,8 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
           </div>
           <div className="space-y-1">
             <Label htmlFor="reset-confirm-pass" className="text-xs font-bold text-[#1d4239]">Confirm New Password</Label>
-            <Input
+            <PasswordInput
               id="reset-confirm-pass"
-              type="password"
               minLength={6}
               value={confirmPassword}
               onChange={e => setConfirmPassword(e.target.value)}

@@ -12,7 +12,7 @@ jobs:
     steps:
       - name: Ping BUKTRAMCO API health endpoint
         run: |
-          STATUS=$(curl -s -o /tmp/health.json -w "%{http_code}" https://buktramco-api.onrender.com/api/health)
+          STATUS=$(curl -s --max-time 65 --retry 2 --retry-delay 5 -o /tmp/health.json -w "%{http_code}" https://buktramco-api.onrender.com/api/health)
           echo "HTTP Status: $STATUS"
           cat /tmp/health.json
           test "$STATUS" = "200"
