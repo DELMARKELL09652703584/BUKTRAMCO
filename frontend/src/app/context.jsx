@@ -11,7 +11,7 @@ const AppCtx = createContext(null);
 export function useApp() { return useContext(AppCtx); }
 
 const SURFACE_WORKSPACES = {
-  admin: ['admin-client'],
+  admin: ['admin-client', 'dispatch'],
   dispatch: ['dispatch'],
   mobile: ['user', 'driver'],
 };
@@ -265,7 +265,9 @@ export function AppProvider({ children }) {
         const token = getStoredToken();
         const mobileAuthed = hasPortalAuthFlag('user') || hasPortalAuthFlag('driver');
         const webPortalKey = appSurface === 'dispatch' ? 'dispatch' : 'admin-client';
-        const webAuthed = hasPortalAuthFlag(webPortalKey);
+        const webAuthed = appSurface === 'admin'
+          ? (hasPortalAuthFlag('admin-client') || hasPortalAuthFlag('dispatch'))
+          : hasPortalAuthFlag('dispatch');
 
         if (appSurface === 'mobile' && (!mobileAuthed || !token)) {
           await clearToLoginGate('user');

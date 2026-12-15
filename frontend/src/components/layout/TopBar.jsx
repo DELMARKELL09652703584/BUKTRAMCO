@@ -43,7 +43,7 @@ export default function TopBar() {
   const isWebAuthed = !isMobileSurface && webPortalAuthenticated;
   const tabs = isMobileSurface
     ? (!isMobileAuthed ? mobileDefaultTabs : workspace === 'driver' ? driverTabs : passengerTabs)
-    : appSurface === 'dispatch'
+    : (appSurface === 'dispatch' || workspace === 'dispatch')
       ? dispatchTabs
       : adminTabs;
 
@@ -56,7 +56,7 @@ export default function TopBar() {
     e.preventDefault();
     setAuthError('');
     try {
-      const expected = appSurface === 'dispatch' ? ['dispatch'] : ['admin-client'];
+      const expected = appSurface === 'dispatch' ? ['dispatch'] : ['admin-client', 'dispatch'];
       await loginWithCredentials(email, password, true, expected);
       setEmail('');
       setPassword('');
@@ -86,9 +86,9 @@ export default function TopBar() {
                     : workspace === 'driver'
                       ? (import.meta.env.DEV ? 'DRIVER APP · :5174' : 'DRIVER APP')
                       : (import.meta.env.DEV ? 'PASSENGER APP · :5174' : 'PASSENGER APP'))
-                  : appSurface === 'dispatch'
+                  : (appSurface === 'dispatch' || workspace === 'dispatch')
                     ? (import.meta.env.DEV ? 'DISPATCH PORTAL · :5176' : 'DISPATCH PORTAL')
-                    : (import.meta.env.DEV ? 'ADMIN PORTAL · :5173' : 'ADMIN PORTAL')}
+                    : (import.meta.env.DEV ? 'WEB PORTAL · :5173' : 'WEB PORTAL')}
               </div>
             </div>
 

@@ -31,6 +31,7 @@ function Workspace() {
       }
       : {
         'admin-client': <AdminApp />,
+        dispatch: <DispatcherApp />,
       };
   const surfaceLabel = appSurface === 'mobile'
     ? 'Mobile App :5174'

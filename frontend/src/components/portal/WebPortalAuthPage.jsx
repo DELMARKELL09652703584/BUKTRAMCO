@@ -8,18 +8,18 @@ import { Label } from '@/components/ui/label.jsx';
 
 const PORTAL_META = {
   admin: {
-    badge: 'ADMIN & OPERATIONS PORTAL',
-    title: 'BUKTRAMCO Admin Portal',
-    subtitle: 'Authorized cooperative personnel sign-in for fleet operations, accounting, drivers, and system governance.',
-    expectedWorkspace: 'admin-client',
-    defaultEmail: 'admin@buktramco.ph',
+    badge: 'WEB PLATFORM · PERSONNEL 01–08',
+    title: 'BUKTRAMCO Web Portal',
+    subtitle: 'Authorized staff sign-in for Super Admin, Cooperative Admin, Board, Operations, Finance, Dispatch, Fleet, and Support.',
+    expectedWorkspaces: ['admin-client', 'dispatch'],
+    defaultEmail: 'coopadmin@buktramco.ph',
     icon: Building2,
   },
   dispatch: {
     badge: 'DISPATCH OPERATIONS DESK',
     title: 'BUKTRAMCO Dispatch Desk',
     subtitle: 'Sign in with authorized dispatcher credentials to assign EV taxis and monitor live Bukidnon routes.',
-    expectedWorkspace: 'dispatch',
+    expectedWorkspaces: ['dispatch'],
     defaultEmail: 'dispatch@buktramco.ph',
     icon: Radio,
   },
@@ -45,7 +45,7 @@ export default function WebPortalAuthPage({ surface = 'admin' }) {
     setErrorMessage('');
     setBusy(true);
     try {
-      await loginWithCredentials(email, password, true, [meta.expectedWorkspace]);
+      await loginWithCredentials(email, password, true, meta.expectedWorkspaces);
     } catch (err) {
       setErrorMessage(err.message);
     } finally {
