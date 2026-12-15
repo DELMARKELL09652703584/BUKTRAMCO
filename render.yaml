@@ -38,7 +38,7 @@ services:
 
   # 3. Unified User / Client & Driver Mobile App (:5174 equivalent)
   - type: web
-    name: buktramco-mobile
+    name: buktramco-user-driver
     runtime: static
     buildCommand: npm ci --include=dev && npm run build:mobile
     staticPublishPath: dist-mobile
