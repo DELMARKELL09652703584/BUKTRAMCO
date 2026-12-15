@@ -1,14 +1,17 @@
 import React from 'react';
-import { Search, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Menu, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils.js';
 
 /**
- * Shared two-column portal layout with searchable sticky navigation rail,
- * responsive mobile navigation bar, and elevated page header with quick context.
+ * Clean, responsive two-column SaaS portal layout featuring:
+ * - Searchable sticky desktop navigation rail with clear section headers
+ * - Collapsible mobile/tablet navigation drawer
+ * - Elevated page header with section breadcrumb, clear title, and right action bar
  */
 export default function PortalShell({
   portalEyebrow,
   portalTitle,
+  portalHint,
   groups = [],
   activeId,
   onSelect,
@@ -19,9 +22,9 @@ export default function PortalShell({
   children,
 }) {
   const [navQuery, setNavQuery] = React.useState('');
-  const flatItems = groups.flatMap(g => g.items || []);
-  const normalizedQuery = navQuery.trim().toLowerCase();
+  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
+  const normalizedQuery = navQuery.trim().toLowerCase();
   const filteredGroups = groups
     .map(group => ({
       ...group,
@@ -33,25 +36,46 @@ export default function PortalShell({
     }))
     .filter(group => group.items.length > 0);
 
-  return (
-    <div className="mx-auto flex max-w-[1620px] gap-6 px-4 py-5 sm:px-6">
-      {/* Sticky Desktop Navigation Rail */}
-      <aside className="hidden w-[272px] shrink-0 lg:block">
-        <div className="sticky top-20 rounded-2xl border border-emerald-950/[0.08] bg-white p-3.5 shadow-[0_6px_22px_-6px_rgba(15,42,42,0.07)]">
-          <div className="mb-3 border-b border-[#edf3f0] px-2 pb-3">
-            <div className="text-[10px] font-extrabold tracking-[0.18em] text-[#6b8b82]">{portalEyebrow}</div>
-            <div className="mt-0.5 text-[17px] font-extrabold capitalize tracking-tight text-[#102924]">{portalTitle}</div>
+  let activeGroupLabel = pageEyebrow;
+  for (const g of groups) {
+    if ((g.items || []).some(i => i.id === activeId)) {
+      activeGroupLabel = g.label;
+      break;
+    }
+  }
 
-            {/* Quick Sidebar Filter for First-Time Users */}
-            <div className="mt-3 flex h-9 items-center gap-2 rounded-xl border border-[#dce8e2] bg-[#f7faf9] px-2.5 transition focus-within:border-[#184a3a] focus-within:bg-white">
+  function handleSelect(id) {
+    onSelect(id);
+    setMobileMenuOpen(false);
+  }
+
+  return (
+    <div className="mx-auto flex max-w-[1640px] gap-6 px-4 py-5 sm:px-6 lg:py-6">
+      {/* Desktop Sticky Sidebar */}
+      <aside className="hidden w-[270px] shrink-0 lg:block">
+        <div className="sticky top-[76px] flex max-h-[calc(100vh-96px)] flex-col rounded-2xl border border-emerald-950/[0.08] bg-white shadow-[0_1px_2px_rgba(15,42,36,0.04),0_10px_24px_-12px_rgba(15,42,36,0.1)]">
+          {/* Role & Menu Header */}
+          <div className="border-b border-[#eaf1ee] p-4">
+            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#608077]">
+              {portalEyebrow}
+            </div>
+            <div className="mt-1 text-base font-extrabold tracking-tight text-[#0f2922]">
+              {portalTitle}
+            </div>
+            {portalHint && (
+              <div className="mt-0.5 text-[11.5px] leading-snug text-[#607f76]">{portalHint}</div>
+            )}
+
+            {/* Quick Page Finder */}
+            <div className="mt-3 flex h-9 items-center gap-2 rounded-xl border border-[#d6e5df] bg-[#f7faf9] px-2.5 transition focus-within:border-[#184a3a] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#184a3a]/10">
               <Search size={13} className="shrink-0 text-[#6e8f85]" />
               <input
                 type="text"
                 value={navQuery}
                 onChange={e => setNavQuery(e.target.value)}
-                placeholder="Search pages..."
-                aria-label="Filter navigation pages"
-                className="min-w-0 flex-1 bg-transparent text-xs font-medium text-[#102924] placeholder:text-[#8ea9a0] focus:outline-none"
+                placeholder="Jump to menu item..."
+                aria-label="Filter navigation menu"
+                className="min-w-0 flex-1 bg-transparent text-xs font-medium text-[#102924] placeholder:text-[#88a49b] focus:outline-none"
               />
               {navQuery && (
                 <button
@@ -66,13 +90,14 @@ export default function PortalShell({
             </div>
           </div>
 
-          <div className="max-h-[calc(100vh-230px)] space-y-4 overflow-y-auto pr-0.5">
+          {/* Scrollable Navigation Groups */}
+          <nav aria-label="Admin Portal navigation" className="mobile-scroll flex-1 space-y-5 overflow-y-auto p-3">
             {filteredGroups.length ? filteredGroups.map(group => (
               <div key={group.label}>
-                <div className="px-2.5 pb-1.5 text-[10px] font-extrabold tracking-[0.16em] text-[#7c9990]">
+                <div className="px-2.5 pb-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#6d8c83]">
                   {group.label}
                 </div>
-                <div className="space-y-0.5">
+                <div className="space-y-1">
                   {group.items.map(item => {
                     const Icon = item.icon;
                     const active = activeId === item.id;
@@ -80,16 +105,22 @@ export default function PortalShell({
                       <button
                         type="button"
                         key={item.id}
-                        onClick={() => onSelect(item.id)}
+                        onClick={() => handleSelect(item.id)}
                         aria-current={active ? 'page' : undefined}
                         className={cn(
-                          'group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold transition-all cursor-pointer',
+                          'group flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-all cursor-pointer',
                           active
-                            ? 'bg-gradient-to-r from-[#195340] to-[#133e30] text-white shadow-sm'
-                            : 'text-[#3f645b] hover:bg-[#eff7f3] hover:text-[#144736]',
+                            ? 'bg-[#184a3a] text-white shadow-sm shadow-emerald-950/15'
+                            : 'text-[#31544b] hover:bg-[#eff7f3] hover:text-[#102924]',
                         )}
                       >
-                        <Icon size={15} className={cn('shrink-0', active ? 'text-emerald-200' : 'text-[#5f857a] group-hover:text-[#184a3a]')} />
+                        <Icon
+                          size={15}
+                          className={cn(
+                            'shrink-0 transition-colors',
+                            active ? 'text-emerald-200' : 'text-[#5c8176] group-hover:text-[#184a3a]',
+                          )}
+                        />
                         <span className="flex-1 truncate text-left">{item.label}</span>
                         {item.badge > 0 && (
                           <span
@@ -99,7 +130,7 @@ export default function PortalShell({
                                 ? 'bg-white/20 text-white'
                                 : item.badgeTone === 'amber'
                                   ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-[#e3f3ec] text-[#144736]',
+                                  : 'bg-[#dff2ea] text-[#144736]',
                             )}
                           >
                             {item.badge}
@@ -111,77 +142,90 @@ export default function PortalShell({
                 </div>
               </div>
             )) : (
-              <div className="rounded-xl bg-[#f7faf9] px-3 py-4 text-center text-xs text-[#6d8c83]">
+              <div className="rounded-xl border border-dashed border-[#dce8e2] bg-[#f7faf9] px-3 py-5 text-center text-xs text-[#607f76]">
                 No menu matching &ldquo;{navQuery}&rdquo;
               </div>
             )}
-          </div>
+          </nav>
         </div>
       </aside>
 
       {/* Main Content Workspace */}
       <div className="min-w-0 flex-1 space-y-5">
-        {/* Tablet & Mobile Quick Page Switcher */}
-        <div className="space-y-2 lg:hidden">
-          <div className="flex items-center gap-2">
-            <select
-              aria-label="Jump to Admin section"
-              value={activeId}
-              onChange={e => onSelect(e.target.value)}
-              className="h-10 w-full rounded-xl border border-emerald-950/[0.1] bg-white px-3 text-xs font-extrabold text-[#12332c] shadow-xs"
-            >
-              {groups.map(g => (
-                <optgroup key={g.label} label={g.label}>
-                  {g.items.map(i => (
-                    <option key={i.id} value={i.id}>
-                      {i.label}{i.badge > 0 ? ` (${i.badge})` : ''}
-                    </option>
-                  ))}
-                </optgroup>
+        {/* Clean Mobile / Tablet Menu Drawer Trigger */}
+        <div className="lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(v => !v)}
+            className="flex w-full items-center justify-between gap-3 rounded-2xl border border-emerald-950/[0.08] bg-white px-4 py-3 text-left shadow-xs cursor-pointer"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#eef7f3] text-[#184a3a]">
+                <Menu size={16} />
+              </span>
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#608077]">
+                  Menu · {activeGroupLabel}
+                </div>
+                <div className="truncate text-sm font-extrabold text-[#102924]">{pageTitle}</div>
+              </div>
+            </div>
+            <ChevronDown size={16} className={cn('shrink-0 text-[#5c7d74] transition-transform', mobileMenuOpen && 'rotate-180')} />
+          </button>
+
+          {mobileMenuOpen && (
+            <div className="mt-2 space-y-4 rounded-2xl border border-emerald-950/[0.08] bg-white p-4 shadow-lg">
+              {groups.map(group => (
+                <div key={group.label}>
+                  <div className="mb-1.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#6d8c83]">
+                    {group.label}
+                  </div>
+                  <div className="grid gap-1.5 sm:grid-cols-2">
+                    {group.items.map(item => {
+                      const Icon = item.icon;
+                      const active = activeId === item.id;
+                      return (
+                        <button
+                          type="button"
+                          key={item.id}
+                          onClick={() => handleSelect(item.id)}
+                          className={cn(
+                            'flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer',
+                            active
+                              ? 'bg-[#184a3a] text-white'
+                              : 'bg-[#f6faf8] text-[#2c4f46] hover:bg-[#e8f4ee]',
+                          )}
+                        >
+                          <Icon size={14} />
+                          <span className="flex-1 truncate text-left">{item.label}</span>
+                          {item.badge > 0 && (
+                            <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-extrabold', active ? 'bg-white/20 text-white' : 'bg-[#dff2ea] text-[#144736]')}>
+                              {item.badge}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               ))}
-            </select>
-          </div>
-          <div className="mobile-scroll flex gap-1.5 overflow-x-auto pb-1">
-            {flatItems.map(item => {
-              const Icon = item.icon;
-              const active = activeId === item.id;
-              return (
-                <button
-                  type="button"
-                  key={item.id}
-                  onClick={() => onSelect(item.id)}
-                  className={cn(
-                    'inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer',
-                    active
-                      ? 'bg-[#184a3a] text-white shadow-xs'
-                      : 'border border-emerald-950/[0.08] bg-white text-[#486c63] hover:bg-[#eff7f3]',
-                  )}
-                >
-                  <Icon size={13} />
-                  <span>{item.label}</span>
-                  {item.badge > 0 && (
-                    <span className={cn('rounded-full px-1.5 py-0.2 text-[9.5px] font-extrabold', active ? 'bg-white/20 text-white' : 'bg-[#e3f3ec] text-[#144736]')}>
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+            </div>
+          )}
         </div>
 
-        {/* Clean Elevated Page Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-950/[0.08] bg-white px-5 py-4 shadow-[0_4px_18px_-5px_rgba(15,42,42,0.06)]">
+        {/* Clean Elevated Page Header with Breadcrumb */}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-950/[0.08] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,42,36,0.04),0_8px_22px_-12px_rgba(15,42,36,0.08)] sm:px-6 sm:py-5">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#e8f4ee] px-2.5 py-0.5 text-[10px] font-extrabold tracking-[0.14em] text-[#144736]">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-              {pageEyebrow}
+            <div className="inline-flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-[#5d7d74]">
+              <span className="rounded-md bg-[#eef7f3] px-2 py-0.5 text-[#184a3a]">{activeGroupLabel}</span>
+              <ChevronRight size={12} className="text-[#91aba3]" />
+              <span className="text-[#355a50]">{pageTitle}</span>
             </div>
-            <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#102924] sm:text-[26px]">
+            <h1 className="mt-1.5 text-xl font-extrabold tracking-tight text-[#0f2922] sm:text-2xl">
               {pageTitle}
             </h1>
             {pageSubtitle && (
-              <p className="mt-1 text-xs leading-relaxed text-[#5c7c73] sm:text-[13px]">
+              <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[#58786f]">
                 {pageSubtitle}
               </p>
             )}

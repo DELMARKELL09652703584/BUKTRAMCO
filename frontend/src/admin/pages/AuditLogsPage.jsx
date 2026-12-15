@@ -1,68 +1,100 @@
 import React from 'react';
-import { Search } from 'lucide-react';
+import { Activity } from 'lucide-react';
+import { AdminEmptyState, AdminSearchInput, AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
-import { Input } from '@/components/ui/input.jsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
 
-/**
- * Full immutable platform audit trail with actor & action search.
- */
-export default function AuditLogsPage({ auditLogs }) {
-  const [query, setQuery] = React.useState('');
+function formatAuditDetails(details) {
+  if (!details || typeof details !== 'object') return String(details || '—');
+  const entries = Object.entries(details).filter(([, v]) => v !== null && v !== undefined && v !== '');
+  if (!entries.length) return '—';
+  return entries.map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' · ');
+}
 
-  const filtered = auditLogs.filter(log =>
-    `${log.actorName} ${log.actorRole} ${log.action} ${log.entityId || log.entityType}`
+/**
+ * Full immutable platform audit trail with actor/action search and category filter.
+ */
+export default function AuditLogsPage({ auditLogs = [] }) {
+  const [query, setQuery] = React.useState('');
+  const [category, setCategory] = React.useState('all');
+
+  const filtered = auditLogs.filter(log => {
+    const matchCategory = category === 'all' || String(log.action || '').startsWith(`${category}.`);
+    const matchText = `${log.actorName} ${log.actorRole} ${log.action} ${log.entityId || log.entityType} ${JSON.stringify(log.details || {})}`
       .toLowerCase()
-      .includes(query.trim().toLowerCase()),
-  );
+      .includes(query.trim().toLowerCase());
+    return matchCategory && matchText;
+  });
 
   return (
     <Card className="admin-surface-card">
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#edf3f0] pb-4">
         <div>
-          <CardTitle>Platform audit trail</CardTitle>
-          <CardDescription>Timestamped actions logged across logins, drivers, dispatch, trips, and payments</CardDescription>
+          <CardTitle className="flex items-center gap-2">
+            <Activity size={17} className="text-[#184a3a]" /> Platform Audit Trail ({filtered.length})
+          </CardTitle>
+          <CardDescription>Searchable record of logins, account updates, dispatch assignments, trips, and payment actions.</CardDescription>
         </div>
-        <div className="relative">
-          <Search size={14} className="absolute left-3 top-2.5 text-[#7a968e]" />
-          <Input
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder="Filter by actor or action..."
-            className="h-9 w-56 pl-8 text-xs"
-          />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <AdminSearchInput value={query} onChange={setQuery} placeholder="Search actor, action, or ID..." />
+          <AdminSelect aria-label="Filter by audit category" value={category} onChange={e => setCategory(e.target.value)}>
+            <option value="all">All events</option>
+            <option value="auth">Logins &amp; Security</option>
+            <option value="booking">Bookings &amp; Trips</option>
+            <option value="driver">Drivers</option>
+            <option value="fleet">Vehicles &amp; Fleet</option>
+            <option value="payment">Payments &amp; Ledger</option>
+            <option value="user">Staff Accounts</option>
+          </AdminSelect>
         </div>
       </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Timestamp</TableHead>
-              <TableHead>Actor</TableHead>
-              <TableHead>Action</TableHead>
-              <TableHead>Target</TableHead>
-              <TableHead>Details</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtered.length ? filtered.map(log => (
-              <TableRow key={log.id}>
-                <TableCell className="text-xs whitespace-nowrap tabular-nums">{new Date(log.createdAt).toLocaleString('en-PH')}</TableCell>
-                <TableCell className="text-xs font-bold text-[#12332c]">{log.actorName} <span className="font-medium text-[#6d8c83]">({log.actorRole})</span></TableCell>
-                <TableCell><Badge variant="outline" className="font-mono text-[10px]">{log.action}</Badge></TableCell>
-                <TableCell className="font-mono text-xs font-bold text-[#184a3a]">{log.entityId || log.entityType}</TableCell>
-                <TableCell className="max-w-[280px] truncate text-[11px] text-[#607f76]">{JSON.stringify(log.details)}</TableCell>
-              </TableRow>
-            )) : (
+      <CardContent className="pt-4">
+        {filtered.length ? (
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={5} className="py-8 text-center text-xs font-medium text-[#6d8c83]">
-                  No audit records match &ldquo;{query}&rdquo;.
-                </TableCell>
+                <TableHead>Timestamp</TableHead>
+                <TableHead>Performed By</TableHead>
+                <TableHead>Event Action</TableHead>
+                <TableHead>Target Record</TableHead>
+                <TableHead>Summary</TableHead>
               </TableRow>
-            )}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {filtered.map(log => (
+                <TableRow key={log.id}>
+                  <TableCell className="text-xs whitespace-nowrap text-[#55746c] tabular-nums">
+                    {new Date(log.createdAt).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    <span className="font-bold text-[#102924]">{log.actorName}</span>{' '}
+                    <span className="font-medium text-[#607f76]">({String(log.actorRole || '').replace(/_/g, ' ')})</span>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className="rounded-lg bg-[#f6faf8] font-mono text-[10.5px] font-bold text-[#184a3a]">
+                      {log.action}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="font-mono text-xs font-extrabold text-[#144736]">
+                    {log.entityId || log.entityType}
+                  </TableCell>
+                  <TableCell className="max-w-[300px] truncate text-xs text-[#4d6e65]" title={formatAuditDetails(log.details)}>
+                    {formatAuditDetails(log.details)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <AdminEmptyState
+            icon={Activity}
+            title="No matching audit events"
+            description="Clear the search filter or select All events."
+            actionLabel="Reset filters"
+            onAction={() => { setQuery(''); setCategory('all'); }}
+          />
+        )}
       </CardContent>
     </Card>
   );

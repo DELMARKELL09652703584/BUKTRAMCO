@@ -1,41 +1,53 @@
 import React from 'react';
-import { CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Activity, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import AnnouncementsCard from '@/admin/components/AnnouncementsCard.jsx';
 import { useApp } from '@/app/context.jsx';
 import { Alert, AlertDescription } from '@/components/ui/alert.jsx';
-import { Badge } from '@/components/ui/badge.jsx';
+import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
 import { Switch } from '@/components/ui/switch.jsx';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
 
 /**
- * Cooperative Governance, LTFRB Region X / RA 10173 compliance switches,
- * controlled production roadmap, board action items, and immutable audit log.
+ * Cooperative Notices, LTFRB Region X / RA 10173 compliance controls,
+ * rollout readiness stages, and quick jump to full Audit Trail.
  */
-export default function GovernancePage() {
+export default function GovernancePage({ onOpenAudit }) {
   const { governance, auditLogs, updateGovernance } = useApp();
+
   return (
     <div className="space-y-5">
       <AnnouncementsCard />
+
       <Card className="admin-surface-card">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} className="text-[#184a3a]" /> Governance, Compliance &amp; Continuity</CardTitle>
-          <CardDescription>Operational controls built into the cooperative architecture</CardDescription>
+        <CardHeader className="border-b border-[#edf3f0] pb-4">
+          <CardTitle className="flex items-center gap-2">
+            <ShieldCheck size={17} className="text-[#184a3a]" /> Regulatory &amp; Continuity Controls
+          </CardTitle>
+          <CardDescription>Cooperative operating approvals, offline resilience, and Data Privacy Act settings</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2 rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-4 text-xs">
-            <div className="font-extrabold text-[#12332c]">Regulatory validation (LTFRB Region X)</div>
-            <p className="text-[#607f76]">Authorized vehicles, meter fares, applicable discounts and LTFRB Region X confirmation.</p>
-            <div className="flex items-center justify-between pt-2">
-              <span className="font-bold text-[#144736]">LTFRB Region X authority confirmed</span>
+        <CardContent className="grid gap-4 pt-4 md:grid-cols-2">
+          <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-4 text-xs">
+            <div>
+              <div className="text-[13.5px] font-bold text-[#102924]">Regulatory Validation (LTFRB Region X)</div>
+              <p className="mt-1 leading-relaxed text-[#5d7c73]">
+                Tracks whether cooperative units, calibrated meters, and Region X route permits are validated.
+              </p>
+            </div>
+            <div className="flex items-center justify-between border-t border-[#e5efeb] pt-3">
+              <span className="font-bold text-[#144736]">LTFRB Region X Authority Confirmed</span>
               <Switch checked={Boolean(governance.ltfrbRegionXConfirmed)} onCheckedChange={c => updateGovernance({ ltfrbRegionXConfirmed: c })} />
             </div>
           </div>
-          <div className="space-y-2 rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-4 text-xs">
-            <div className="font-extrabold text-[#12332c]">Connectivity resilience &amp; Privacy (RA 10173)</div>
-            <p className="text-[#607f76]">Offline buffering/sync enabled. Masked contact projection active. DPO: {governance.ra10173DpoContact}</p>
-            <div className="flex items-center justify-between pt-2">
-              <span className="font-bold text-[#144736]">Manual dispatch fallback enabled</span>
+
+          <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-4 text-xs">
+            <div>
+              <div className="text-[13.5px] font-bold text-[#102924]">Continuity &amp; Data Privacy (RA 10173)</div>
+              <p className="mt-1 leading-relaxed text-[#5d7c73]">
+                Phone numbers are masked automatically across portals. DPO Contact: <strong className="text-[#184a3a]">{governance.ra10173DpoContact}</strong>
+              </p>
+            </div>
+            <div className="flex items-center justify-between border-t border-[#e5efeb] pt-3">
+              <span className="font-bold text-[#144736]">Manual Dispatch Fallback Enabled</span>
               <Switch checked={Boolean(governance.manualDispatchFallback)} onCheckedChange={c => updateGovernance({ manualDispatchFallback: c })} />
             </div>
           </div>
@@ -44,10 +56,11 @@ export default function GovernancePage() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="admin-surface-card">
-          <CardHeader>
-            <CardTitle>Operations &amp; Fleet Rollout Phases</CardTitle>
+          <CardHeader className="border-b border-[#edf3f0] pb-4">
+            <CardTitle>Operations &amp; Fleet Rollout Stages</CardTitle>
+            <CardDescription>Standard cooperative deployment milestones across Bukidnon</CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-2.5 sm:grid-cols-5">
+          <CardContent className="grid gap-2.5 pt-4 sm:grid-cols-5">
             {[
               ['STAGE 01', 'Fleet Setup', 'EVs & permits'],
               ['STAGE 02', 'Onboarding', 'Drivers & logins'],
@@ -55,28 +68,36 @@ export default function GovernancePage() {
               ['STAGE 04', 'Audit & Review', 'SLAs & ledger'],
               ['STAGE 05', 'Expansion', 'Additional routes'],
             ].map(([wk, title, sub]) => (
-              <div key={title} className="rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3 text-center">
-                <div className="text-[9.5px] font-extrabold text-[#184a3a]">{wk}</div>
-                <div className="mt-1 text-xs font-extrabold text-[#12332c]">{title}</div>
-                <div className="mt-0.5 text-[10px] text-[#6d8c83]">{sub}</div>
+              <div key={title} className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-3 text-center">
+                <div className="text-[10px] font-extrabold text-[#184a3a]">{wk}</div>
+                <div className="mt-1 text-xs font-extrabold text-[#102924]">{title}</div>
+                <div className="mt-0.5 text-[10.5px] text-[#607f76]">{sub}</div>
               </div>
             ))}
           </CardContent>
         </Card>
 
         <Card className="admin-surface-card">
-          <CardHeader>
-            <CardTitle>Cooperative Operations Checklist</CardTitle>
+          <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 border-b border-[#edf3f0] pb-4">
+            <div>
+              <CardTitle>Cooperative Readiness Checklist</CardTitle>
+              <CardDescription>Daily compliance and operational verification steps</CardDescription>
+            </div>
+            {onOpenAudit && (
+              <Button type="button" size="sm" variant="outline" onClick={onOpenAudit} className="h-8 gap-1 rounded-xl border-[#cfe0d9] text-xs font-bold text-[#184a3a]">
+                <Activity size={12} /> Audit Trail ({auditLogs?.length || 0}) <ArrowRight size={11} />
+              </Button>
+            )}
           </CardHeader>
-          <CardContent className="space-y-2 text-xs font-medium text-[#2c5449]">
+          <CardContent className="space-y-2.5 pt-4 text-xs font-semibold text-[#244e43]">
             {[
-              '01 Assign designated Transport Manager for fare & dispatch approvals',
+              '01 Assign designated Operations Manager for fare & dispatch oversight',
               '02 Validate LTFRB Region X franchises and unit calibration records',
               '03 Provision verified operator, dispatcher, and driver login accounts',
-              '04 Audit daily Cash & QR Ph remittances before expansion',
+              '04 Audit daily Cash & QR Ph remittances before route expansion',
             ].map(item => (
-              <div key={item} className="flex items-start gap-2 rounded-xl bg-[#f7fbf9] px-3 py-2.5">
-                <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-emerald-600" />
+              <div key={item} className="flex items-start gap-2.5 rounded-xl bg-[#f6faf8] px-3.5 py-2.5">
+                <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-emerald-600" />
                 <span>{item}</span>
               </div>
             ))}
@@ -84,40 +105,9 @@ export default function GovernancePage() {
         </Card>
       </div>
 
-      <Card className="admin-surface-card">
-        <CardHeader>
-          <CardTitle>Recent System Governance Audit Trail</CardTitle>
-          <CardDescription>Server-recorded actions across auth, dispatch Range Guard, trips, payments, and governance</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Time</TableHead>
-                <TableHead>Actor</TableHead>
-                <TableHead>Action</TableHead>
-                <TableHead>Entity</TableHead>
-                <TableHead>Details</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {auditLogs.slice(0, 15).map(log => (
-                <TableRow key={log.id}>
-                  <TableCell className="text-xs whitespace-nowrap tabular-nums">{new Date(log.createdAt).toLocaleTimeString('en-PH')}</TableCell>
-                  <TableCell className="text-xs font-bold text-[#12332c]">{log.actorName} <span className="font-medium text-[#6d8c83]">({log.actorRole})</span></TableCell>
-                  <TableCell><Badge variant="outline" className="font-mono text-[10px]">{log.action}</Badge></TableCell>
-                  <TableCell className="font-mono text-xs font-bold text-[#184a3a]">{log.entityId || log.entityType}</TableCell>
-                  <TableCell className="max-w-[260px] truncate text-[11px] text-[#607f76]">{JSON.stringify(log.details)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      <Alert className="rounded-2xl">
-        <AlertDescription className="text-xs">
-          Board authorization items and regulatory validations shown here track cooperative governance readiness; they do not substitute for signed MOA or LTFRB Region X approval.
+      <Alert className="rounded-2xl border-[#d6e7df] bg-white">
+        <AlertDescription className="text-xs text-[#244b41]">
+          Compliance toggles track internal cooperative governance readiness; official LTFRB Region X permits and board MOAs must still be retained on file.
         </AlertDescription>
       </Alert>
     </div>

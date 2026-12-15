@@ -115,8 +115,8 @@ export default function CorridorFleetMap({
   };
 
   return (
-    <Card>
-      <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+    <Card className="admin-surface-card flex flex-col">
+      <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0 border-b border-[#edf3f0] pb-4">
         <div>
           <CardTitle>{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
@@ -132,8 +132,8 @@ export default function CorridorFleetMap({
           </Badge>
         )}
       </CardHeader>
-      <CardContent>
-        <div className={cn('relative overflow-hidden rounded-xl border border-emerald-950/[0.08] bg-[#e6efe9]', tall ? 'h-[440px]' : 'h-[260px]')}>
+      <CardContent className="flex-1 pt-4">
+        <div className={cn('relative overflow-hidden rounded-xl border border-emerald-950/[0.08] bg-[#e6efe9]', tall ? 'h-[480px]' : 'h-[270px]')}>
           <div ref={mapElRef} className="h-full w-full" />
 
           {/* Re-center Button */}

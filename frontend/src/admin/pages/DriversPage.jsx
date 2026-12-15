@@ -1,18 +1,20 @@
 import React from 'react';
-import { KeyRound, Search, UserPlus } from 'lucide-react';
+import { CheckCircle2, KeyRound, ShieldAlert, UserPlus, Users, Wifi } from 'lucide-react';
 import { AddDriverModal, DriverAccountModal } from '@/admin/components/AdminModals.jsx';
+import { AdminEmptyState, AdminSearchInput, AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
 import { hasPermission } from '@/app/permissions.js';
+import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
-import { Input } from '@/components/ui/input.jsx';
 import { Switch } from '@/components/ui/switch.jsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
 import { peso } from '@/lib/utils.js';
 
 /**
- * Cooperative Driver Roster management page with EV unit assignment and shift availability toggle.
+ * Cooperative Driver Roster management page with summary KPI strip,
+ * Driver App credential provisioning, EV unit assignment, and shift status toggles.
  */
 export default function DriversPage() {
   const { currentUser, drivers, users, fleet, createDriver, provisionDriverAccount, updateDriver, updateDriverAvailability } = useApp();
@@ -30,12 +32,22 @@ export default function DriversPage() {
   const [credPassword, setCredPassword] = React.useState('');
   const [query, setQuery] = React.useState('');
 
+  const driverAccountMap = React.useMemo(() => {
+    const map = new Map();
+    (users || []).filter(u => u.role === 'driver' && u.driverId).forEach(u => map.set(u.driverId, u));
+    return map;
+  }, [users]);
+
   const filteredDrivers = drivers.filter(d => {
-    const linked = (users || []).find(u => u.role === 'driver' && u.driverId === d.id);
+    const linked = driverAccountMap.get(d.id);
     return `${d.name} ${d.id} ${d.licenseNo} ${d.unit || ''} ${linked?.email || ''}`
       .toLowerCase()
       .includes(query.trim().toLowerCase());
   });
+
+  const onlineCount = drivers.filter(d => d.online).length;
+  const assignedEvCount = drivers.filter(d => Boolean(d.unit)).length;
+  const missingLoginCount = drivers.filter(d => !driverAccountMap.has(d.id)).length;
 
   async function handleAdd(e) {
     e.preventDefault();
@@ -74,128 +86,157 @@ export default function DriversPage() {
   }
 
   return (
-    <Card className="admin-surface-card">
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-        <div>
-          <CardTitle>Driver Management &amp; Roster</CardTitle>
-          <CardDescription>Provision driver accounts, login credentials, EV unit assignments, shift status, and collections</CardDescription>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-2.5 text-[#7a968e]" />
-            <Input
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Search drivers or unit..."
-              className="h-9 w-52 pl-8 text-xs"
-            />
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <PortalStatCard icon={Users} label="Registered Drivers" value={drivers.length} note="Cooperative driver roster" tone="emerald" />
+        <PortalStatCard icon={Wifi} label="Online on Shift" value={onlineCount} note={`${drivers.length - onlineCount} currently offline`} tone="sky" />
+        <PortalStatCard icon={CheckCircle2} label="EV Assigned" value={`${assignedEvCount} / ${drivers.length}`} note="Linked to cooperative EV unit" tone="emerald" />
+        <PortalStatCard
+          icon={ShieldAlert}
+          label="Missing App Login"
+          value={missingLoginCount}
+          note={missingLoginCount > 0 ? 'Set login credentials below' : 'All drivers have app logins'}
+          tone={missingLoginCount > 0 ? 'amber' : 'emerald'}
+        />
+      </div>
+
+      <Card className="admin-surface-card">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#edf3f0] pb-4">
+          <div>
+            <CardTitle>Driver Roster &amp; Mobile Logins ({filteredDrivers.length})</CardTitle>
+            <CardDescription>Create driver profiles, set or reset their Driver App login, assign EVs, and monitor today&apos;s shift earnings.</CardDescription>
           </div>
-          {canManageDrivers && <Button size="sm" onClick={() => setAddOpen(true)}><UserPlus size={14} /> Add driver &amp; account</Button>}
-        </div>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Driver</TableHead>
-              <TableHead>Driver App Login</TableHead>
-              <TableHead>License / Masked Phone</TableHead>
-              <TableHead>Assigned EV</TableHead>
-              <TableHead>Trips Today</TableHead>
-              <TableHead>Earnings</TableHead>
-              <TableHead>Shift Online</TableHead>
-              <TableHead>Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredDrivers.length ? filteredDrivers.map(d => {
-              const linkedUser = (users || []).find(u => u.role === 'driver' && u.driverId === d.id);
-              return (
-                <TableRow key={d.id}>
-                  <TableCell>
-                    <div className="font-extrabold text-[#12332c]">{d.name}</div>
-                    <div className="text-[10.5px] font-medium text-[#6d8c83]">{d.id}</div>
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    {linkedUser ? (
-                      <div className="font-semibold text-[#144736]">{linkedUser.email}</div>
-                    ) : (
-                      <div className="font-medium text-amber-700">No login account</div>
-                    )}
-                    {canManageDrivers && (
-                      <button
-                        type="button"
-                        onClick={() => openCredentialsModal(d, linkedUser)}
-                        className="mt-1 inline-flex items-center gap-1 rounded-md border border-[#d6e5df] bg-[#f7fbf9] px-2 py-0.5 text-[10.5px] font-bold text-[#184a3a] hover:bg-[#e5f2ec] cursor-pointer"
-                      >
-                        <KeyRound size={11} />
-                        <span>{linkedUser ? 'Reset login' : 'Set login'}</span>
-                      </button>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    <div className="font-semibold">{d.licenseNo}</div>
-                    <div className="text-[10.5px] text-[#6d8c83]">{d.phoneMasked}</div>
-                  </TableCell>
-                  <TableCell>
-                    <select
-                      aria-label={`Vehicle for ${d.name}`}
-                      value={d.unit || ''}
-                      disabled={!canManageDrivers}
-                      onChange={e => updateDriver(d.id, { unit: e.target.value || null })}
-                      className="h-8.5 rounded-lg border border-input bg-white px-2.5 text-xs font-extrabold text-[#144736] disabled:opacity-65"
-                    >
-                      <option value="">Unassigned</option>
-                      {fleet.map(v => <option key={v.id} value={v.id}>{v.id}</option>)}
-                    </select>
-                  </TableCell>
-                  <TableCell className="font-bold tabular-nums">{d.tripsToday}</TableCell>
-                  <TableCell className="font-extrabold text-[#144736] tabular-nums">{peso(d.earnings)}</TableCell>
-                  <TableCell>
-                    <Switch checked={Boolean(d.online)} disabled={!canManageDrivers} onCheckedChange={checked => updateDriverAvailability(d.id, checked)} />
-                  </TableCell>
-                  <TableCell><StatusBadge status={d.status} /></TableCell>
-                </TableRow>
-              );
-            }) : (
-              <TableRow>
-                <TableCell colSpan={8} className="py-8 text-center text-xs font-medium text-[#6d8c83]">
-                  No drivers match &ldquo;{query}&rdquo;.
-                </TableCell>
-              </TableRow>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <AdminSearchInput value={query} onChange={setQuery} placeholder="Search drivers, ID, or unit..." />
+            {canManageDrivers && (
+              <Button size="sm" onClick={() => setAddOpen(true)} className="h-9.5 rounded-xl font-bold">
+                <UserPlus size={14} /> Add Driver &amp; Login
+              </Button>
             )}
-          </TableBody>
-        </Table>
-      </CardContent>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-4">
+          {filteredDrivers.length ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Driver</TableHead>
+                  <TableHead>Driver App Login</TableHead>
+                  <TableHead>License &amp; Contact</TableHead>
+                  <TableHead>Assigned EV</TableHead>
+                  <TableHead>Shift Trips &amp; Earnings</TableHead>
+                  <TableHead>Shift Online</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredDrivers.map(d => {
+                  const linkedUser = driverAccountMap.get(d.id);
+                  return (
+                    <TableRow key={d.id}>
+                      <TableCell>
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold text-white"
+                            style={{ backgroundColor: d.avatarColor || '#184a3a' }}
+                          >
+                            {d.name?.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
+                          </span>
+                          <div>
+                            <div className="font-bold text-[#102924]">{d.name}</div>
+                            <div className="text-[11px] font-medium text-[#607f76]">{d.id}</div>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {linkedUser ? (
+                          <div className="font-semibold text-[#144736]">{linkedUser.email}</div>
+                        ) : (
+                          <div className="font-semibold text-amber-700">No login set yet</div>
+                        )}
+                        {canManageDrivers && (
+                          <button
+                            type="button"
+                            onClick={() => openCredentialsModal(d, linkedUser)}
+                            className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-[#d0e2da] bg-[#f7fbf9] px-2.5 py-1 text-[11px] font-bold text-[#184a3a] transition hover:bg-[#e5f2ec] cursor-pointer"
+                          >
+                            <KeyRound size={11} />
+                            <span>{linkedUser ? 'Reset login' : 'Create login'}</span>
+                          </button>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        <div className="font-semibold text-[#183b32]">{d.licenseNo}</div>
+                        <div className="mt-0.5 text-[11px] text-[#607f76]">{d.phoneMasked}</div>
+                      </TableCell>
+                      <TableCell>
+                        <AdminSelect
+                          aria-label={`Vehicle for ${d.name}`}
+                          value={d.unit || ''}
+                          disabled={!canManageDrivers}
+                          onChange={e => updateDriver(d.id, { unit: e.target.value || null })}
+                          className="h-9 w-36 font-bold"
+                        >
+                          <option value="">Unassigned</option>
+                          {fleet.map(v => <option key={v.id} value={v.id}>{v.id} ({v.model})</option>)}
+                        </AdminSelect>
+                      </TableCell>
+                      <TableCell className="tabular-nums">
+                        <div className="font-extrabold text-[#144736]">{peso(d.earnings)}</div>
+                        <div className="text-[11px] font-medium text-[#5d7c73]">{d.tripsToday} trip{d.tripsToday === 1 ? '' : 's'} today</div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Switch checked={Boolean(d.online)} disabled={!canManageDrivers} onCheckedChange={checked => updateDriverAvailability(d.id, checked)} />
+                          <span className="text-xs font-semibold text-[#47685e]">{d.online ? 'Online' : 'Offline'}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell><StatusBadge status={d.status} /></TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          ) : (
+            <AdminEmptyState
+              icon={Users}
+              title="No drivers match your search"
+              description="Try another name, license number, or clear the search box."
+              actionLabel="Clear search"
+              onAction={() => setQuery('')}
+            />
+          )}
+        </CardContent>
 
-      <AddDriverModal
-        open={addOpen}
-        onOpenChange={setAddOpen}
-        name={name}
-        setName={setName}
-        email={email}
-        setEmail={setEmail}
-        password={password}
-        setPassword={setPassword}
-        licenseNo={licenseNo}
-        setLicenseNo={setLicenseNo}
-        phone={phone}
-        setPhone={setPhone}
-        unit={unit}
-        setUnit={setUnit}
-        fleet={fleet}
-        onSubmit={handleAdd}
-      />
+        <AddDriverModal
+          open={addOpen}
+          onOpenChange={setAddOpen}
+          name={name}
+          setName={setName}
+          email={email}
+          setEmail={setEmail}
+          password={password}
+          setPassword={setPassword}
+          licenseNo={licenseNo}
+          setLicenseNo={setLicenseNo}
+          phone={phone}
+          setPhone={setPhone}
+          unit={unit}
+          setUnit={setUnit}
+          fleet={fleet}
+          onSubmit={handleAdd}
+        />
 
-      <DriverAccountModal
-        driver={credDriver}
-        onClose={() => setCredDriver(null)}
-        email={credEmail}
-        setEmail={setCredEmail}
-        password={credPassword}
-        setPassword={setCredPassword}
-        onSubmit={handleSaveCredentials}
-      />
-    </Card>
+        <DriverAccountModal
+          driver={credDriver}
+          onClose={() => setCredDriver(null)}
+          email={credEmail}
+          setEmail={setCredEmail}
+          password={credPassword}
+          setPassword={setCredPassword}
+          onSubmit={handleSaveCredentials}
+        />
+      </Card>
+    </div>
   );
 }

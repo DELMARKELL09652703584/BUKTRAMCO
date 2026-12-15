@@ -1,5 +1,6 @@
 import React from 'react';
 import { Banknote, BatteryCharging, CheckCircle2, CreditCard, Download, Receipt, RotateCcw, ShieldCheck, Wallet } from 'lucide-react';
+import { AdminEmptyState, AdminSearchInput } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
 import { hasPermission } from '@/app/permissions.js';
 import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
@@ -16,7 +17,7 @@ import { cn, downloadCsv, peso } from '@/lib/utils.js';
 
 /**
  * Payment Ledger Verification, Authorized Refunds, Charging Utility Expenses,
- * Driver Remittances, and Gateway Settlement status (Finance Officer authority).
+ * Driver Remittances, and Gateway Settlement status.
  */
 export default function FinancePage({ embedded = false, initialTab = 'ledger' }) {
   const {
@@ -29,6 +30,8 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
   const canVerifyRemittance = hasPermission(role, 'remittances.verify.own');
   const canExport = hasPermission(role, 'reports.export.own');
 
+  const [activeTab, setActiveTab] = React.useState(initialTab);
+  const [ledgerQuery, setLedgerQuery] = React.useState('');
   const [receiptRefs, setReceiptRefs] = React.useState({});
   const [refundTarget, setRefundTarget] = React.useState(null);
   const [refundAmount, setRefundAmount] = React.useState('');
@@ -48,6 +51,12 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
   const totalChargingExpensesPhp = (chargingExpenses || []).reduce((sum, e) => sum + Number(e.amountPhp || 0), 0);
   const reconciliationRate = ledger.length ? Math.round((reconciled.length / ledger.length) * 100) : 100;
   const pendingRemittances = remittances.filter(r => r.status === 'submitted');
+
+  const filteredLedger = ledger.filter(item =>
+    `${item.id} ${item.trip} ${item.driver} ${item.method} ${item.receiptRef || ''}`
+      .toLowerCase()
+      .includes(ledgerQuery.trim().toLowerCase()),
+  );
 
   function exportLedger() {
     const columns = ['transaction_id', 'trip_id', 'driver', 'meter_fare_php', 'authorized_discount_php', 'amount_php', 'method', 'receipt_ref', 'status'];
@@ -94,95 +103,154 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
 
   return (
     <div className={cn(embedded ? 'space-y-5' : 'mx-auto max-w-[1480px] space-y-5 px-4 py-6 sm:px-6')}>
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-950/[0.08] bg-white px-5 py-4 shadow-xs">
-        <div>
-          <div className="text-[10px] font-extrabold tracking-[0.18em] text-[#6b8b82]">FINANCE &amp; COLLECTIONS · BUKTRAMCO</div>
-          <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#102924] sm:text-2xl">Payment, Refunds &amp; Remittance Ledger</h2>
-          <p className="mt-0.5 text-xs text-[#607f76] sm:text-sm">
-            Cash &amp; QR Ph reconciliation, driver shift remittances, authorized refunds, charging expenses, and gateway settlement monitoring.
-          </p>
+      {!embedded && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-950/[0.08] bg-white px-6 py-5 shadow-xs">
+          <div>
+            <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#5e7f76]">Finance &amp; Collections · BUKTRAMCO</div>
+            <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#0f2922] sm:text-2xl">Payment, Refunds &amp; Remittance Ledger</h2>
+            <p className="mt-0.5 text-[13px] text-[#5c7c73]">
+              Verify Cash &amp; QR Ph receipts, approve driver remittances, issue refunds, and record EV charging bills.
+            </p>
+          </div>
+          {canExport && (
+            <Button variant="outline" size="sm" onClick={exportLedger} className="h-9.5 rounded-xl font-bold">
+              <Download size={14} /> Export Ledger CSV
+            </Button>
+          )}
         </div>
-        {canExport && (
-          <Button variant="outline" size="sm" onClick={exportLedger} className="h-9 rounded-xl font-bold">
-            <Download size={14} /> Export ledger CSV
-          </Button>
-        )}
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <PortalStatCard
+          icon={Wallet}
+          label="Reconciled Fares"
+          value={peso(reconciledTotal)}
+          note={`${reconciliationRate}% receipts verified`}
+          tone="emerald"
+          onClick={() => setActiveTab('ledger')}
+          actionLabel="Ledger"
+        />
+        <PortalStatCard
+          icon={CreditCard}
+          label="Awaiting QR Check"
+          value={String(pending.length)}
+          note="Pending verification"
+          tone="amber"
+          onClick={() => setActiveTab('ledger')}
+          actionLabel="Review"
+        />
+        <PortalStatCard
+          icon={Receipt}
+          label="Pending Remittances"
+          value={String(pendingRemittances.length)}
+          note="Driver cash turn-ins"
+          tone="sky"
+          onClick={() => setActiveTab('remittances')}
+          actionLabel="Verify"
+        />
+        <PortalStatCard
+          icon={BatteryCharging}
+          label="Refunds & Charging Out"
+          value={peso(totalRefundsPhp + totalChargingExpensesPhp)}
+          note={`Refunds: ${peso(totalRefundsPhp)} · Energy: ${peso(totalChargingExpensesPhp)}`}
+          tone="rose"
+          onClick={() => setActiveTab('expenses')}
+          actionLabel="View"
+        />
       </div>
 
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        <PortalStatCard icon={Wallet} label="Reconciled total" value={peso(reconciledTotal)} note={`${reconciliationRate}% verified`} tone="emerald" />
-        <PortalStatCard icon={CreditCard} label="Awaiting QR check" value={String(pending.length)} note="Pending merchant verification" tone="amber" />
-        <PortalStatCard icon={Receipt} label="Pending remittances" value={String(pendingRemittances.length)} note="Driver cash turn-ins awaiting FO" tone="sky" />
-        <PortalStatCard icon={BatteryCharging} label="Refunds & Charging Out" value={peso(totalRefundsPhp + totalChargingExpensesPhp)} note={`Refunds: ${peso(totalRefundsPhp)} · Energy: ${peso(totalChargingExpensesPhp)}`} tone="rose" />
-      </div>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <TabsList className="flex-wrap">
+            <TabsTrigger value="ledger"><Wallet size={14} /> Trip Payment Ledger</TabsTrigger>
+            <TabsTrigger value="remittances"><CheckCircle2 size={14} /> Driver Remittances ({remittances.length})</TabsTrigger>
+            <TabsTrigger value="expenses"><RotateCcw size={14} /> Refunds &amp; Charging ({(refunds || []).length + (chargingExpenses || []).length})</TabsTrigger>
+            <TabsTrigger value="architecture"><CreditCard size={14} /> Gateway Status</TabsTrigger>
+          </TabsList>
 
-      <Tabs defaultValue={initialTab} className="space-y-4">
-        <TabsList className="flex-wrap">
-          <TabsTrigger value="ledger"><Wallet size={14} /> Trip Payment Ledger</TabsTrigger>
-          <TabsTrigger value="remittances"><CheckCircle2 size={14} /> Driver Remittances ({remittances.length})</TabsTrigger>
-          <TabsTrigger value="expenses"><RotateCcw size={14} /> Refunds &amp; Charging Expenses ({(refunds || []).length + (chargingExpenses || []).length})</TabsTrigger>
-          <TabsTrigger value="architecture"><CreditCard size={14} /> Gateway Settlements</TabsTrigger>
-        </TabsList>
+          {embedded && canExport && (
+            <Button variant="outline" size="sm" onClick={exportLedger} className="h-9 rounded-xl border-[#cfe0d9] font-bold text-[#184a3a]">
+              <Download size={14} /> Export Ledger CSV
+            </Button>
+          )}
+        </div>
 
         <TabsContent value="ledger">
           <Card className="admin-surface-card">
-            <CardHeader className="border-b border-[#edf3f0] pb-4">
-              <CardTitle>Trip payment ledger</CardTitle>
-              <CardDescription>Verify QR Ph receipts or authorize trip refunds where documented.</CardDescription>
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#edf3f0] pb-4">
+              <div>
+                <CardTitle>Trip Payment Ledger ({filteredLedger.length})</CardTitle>
+                <CardDescription>Verify QR Ph merchant receipts or authorize documented fare refunds.</CardDescription>
+              </div>
+              <AdminSearchInput value={ledgerQuery} onChange={setLedgerQuery} placeholder="Search trip, driver, or receipt..." />
             </CardHeader>
-            <CardContent className="divide-y divide-[#edf3f0] p-0">
-              {ledger.map(item => (
-                <article key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-[#f9fcfb]">
-                  <div className="flex min-w-[220px] flex-1 items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef7f2] text-[#184a3a]">
-                      {String(item.method || '').toLowerCase().includes('qr') ? <CreditCard size={18} /> : <Banknote size={18} />}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-sm font-extrabold text-[#12332c]">
-                        {item.id} · {item.trip} <span className="font-semibold text-[#607f76]">· {item.driver}</span>
-                      </div>
-                      <div className="mt-0.5 text-[11px] font-medium text-[#6d8c83]">
-                        {item.method} · {item.time} {item.receiptRef ? `· Ref: ${item.receiptRef}` : ''}
-                      </div>
-                      {(item.discount || 0) > 0 && (
-                        <div className="mt-0.5 text-[10.5px] font-semibold text-[#5b7b72]">
-                          Meter {peso(item.meterFare)} · authorized discount {peso(item.discount)}
+            <CardContent className="p-0">
+              {filteredLedger.length ? (
+                <div className="divide-y divide-[#edf3f0]">
+                  {filteredLedger.map(item => (
+                    <article key={item.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#f9fcfb]">
+                      <div className="flex min-w-[240px] flex-1 items-center gap-3.5">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef7f2] text-[#184a3a]">
+                          {String(item.method || '').toLowerCase().includes('qr') ? <CreditCard size={18} /> : <Banknote size={18} />}
                         </div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3 text-right">
-                    <div>
-                      <div className="text-sm font-extrabold text-[#144736] tabular-nums">{peso(item.amount)}</div>
-                      <StatusBadge status={item.status} className="mt-1 px-2 py-0.5 text-[9.5px]" />
-                    </div>
-                    {canReconcile && item.status === 'pending-verify' && (
-                      <div className="flex items-center gap-2">
-                        <Input
-                          placeholder="Receipt ref"
-                          value={receiptRefs[item.id] ?? item.receiptRef ?? ''}
-                          onChange={e => setReceiptRefs(prev => ({ ...prev, [item.id]: e.target.value }))}
-                          className="h-8.5 w-36 text-xs"
-                        />
-                        <Button size="sm" onClick={() => reconcileTransaction(item.id, receiptRefs[item.id])} className="h-8.5 rounded-xl text-xs font-bold">
-                          Verify receipt
-                        </Button>
+                        <div className="min-w-0">
+                          <div className="text-[13.5px] font-bold text-[#102924]">
+                            {item.id} · {item.trip} <span className="font-semibold text-[#5d7c73]">· {item.driver}</span>
+                          </div>
+                          <div className="mt-0.5 text-xs font-medium text-[#64827a]">
+                            {item.method} · {item.time} {item.receiptRef ? `· Ref: ${item.receiptRef}` : ''}
+                          </div>
+                          {(item.discount || 0) > 0 && (
+                            <div className="mt-0.5 text-[11px] font-semibold text-[#55746c]">
+                              Meter {peso(item.meterFare)} · authorized discount {peso(item.discount)}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    )}
-                    {canReconcile && item.status === 'reconciled' && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => { setRefundTarget(item); setRefundAmount(String(item.amount)); setRefundReason(''); }}
-                        className="h-8 rounded-xl border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-50"
-                      >
-                        <RotateCcw size={12} className="mr-1" /> Refund
-                      </Button>
-                    )}
-                  </div>
-                </article>
-              ))}
+                      <div className="flex flex-wrap items-center gap-3 text-right">
+                        <div>
+                          <div className="text-[15px] font-extrabold text-[#144736] tabular-nums">{peso(item.amount)}</div>
+                          <StatusBadge status={item.status} className="mt-1 px-2 py-0.5 text-[10px]" />
+                        </div>
+                        {canReconcile && item.status === 'pending-verify' && (
+                          <div className="flex items-center gap-2">
+                            <Input
+                              placeholder="Receipt ref"
+                              value={receiptRefs[item.id] ?? item.receiptRef ?? ''}
+                              onChange={e => setReceiptRefs(prev => ({ ...prev, [item.id]: e.target.value }))}
+                              className="h-9 w-36 text-xs"
+                            />
+                            <Button size="sm" onClick={() => reconcileTransaction(item.id, receiptRefs[item.id])} className="h-9 rounded-xl text-xs font-bold">
+                              Verify Receipt
+                            </Button>
+                          </div>
+                        )}
+                        {canReconcile && item.status === 'reconciled' && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => { setRefundTarget(item); setRefundAmount(String(item.amount)); setRefundReason(''); }}
+                            className="h-8.5 rounded-xl border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-50"
+                          >
+                            <RotateCcw size={12} className="mr-1" /> Issue Refund
+                          </Button>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-6">
+                  <AdminEmptyState
+                    icon={Wallet}
+                    title="No ledger entries match"
+                    description="Clear your search box or wait for completed trip settlements."
+                    actionLabel={ledgerQuery ? 'Clear search' : undefined}
+                    onAction={ledgerQuery ? () => setLedgerQuery('') : undefined}
+                  />
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -190,35 +258,43 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
         <TabsContent value="remittances">
           <Card className="admin-surface-card">
             <CardHeader className="border-b border-[#edf3f0] pb-4">
-              <CardTitle>Driver cash &amp; boundary remittances</CardTitle>
-              <CardDescription>Confirm physical cash deposits and shift collection summaries turned in by drivers.</CardDescription>
+              <CardTitle>Driver Cash &amp; Shift Remittances</CardTitle>
+              <CardDescription>Verify physical cash deposits and shift collection summaries turned in by drivers.</CardDescription>
             </CardHeader>
-            <CardContent className="divide-y divide-[#edf3f0] p-0">
-              {remittances.length ? remittances.map(r => (
-                <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-[#f9fcfb]">
-                  <div>
-                    <div className="text-sm font-extrabold text-[#12332c]">
-                      {r.id} · {r.driverName} <span className="font-medium text-[#6d8c83]">({r.shiftDate})</span>
+            <CardContent className="p-0">
+              {remittances.length ? (
+                <div className="divide-y divide-[#edf3f0]">
+                  {remittances.map(r => (
+                    <div key={r.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#f9fcfb]">
+                      <div>
+                        <div className="text-[13.5px] font-bold text-[#102924]">
+                          {r.id} · {r.driverName} <span className="font-medium text-[#607f76]">({r.shiftDate})</span>
+                        </div>
+                        <div className="mt-1 text-xs text-[#58786f] tabular-nums">
+                          Cash: {peso(r.cashCollectedPhp)} · QR Ph: {peso(r.qrCollectedPhp)} · Deposit Ref: <strong className="text-[#102924]">{r.referenceNo}</strong>
+                        </div>
+                        {r.notes && <div className="mt-0.5 text-[11.5px] text-[#6e8d84]">{r.notes}</div>}
+                      </div>
+                      <div className="flex items-center gap-2.5">
+                        <div className="mr-1 text-right">
+                          <div className="text-[15px] font-extrabold text-[#144736] tabular-nums">{peso(r.remittedAmountPhp)}</div>
+                          <StatusBadge status={r.status} className="mt-0.5 px-2 py-0.5 text-[10px]" />
+                        </div>
+                        {canVerifyRemittance && r.status === 'submitted' && (
+                          <>
+                            <Button size="sm" onClick={() => verifyRemittance(r.id, 'verified')} className="h-8.5 rounded-xl text-xs font-bold">Approve</Button>
+                            <Button size="sm" variant="outline" onClick={() => verifyRemittance(r.id, 'flagged')} className="h-8.5 rounded-xl border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-50">Flag</Button>
+                          </>
+                        )}
+                      </div>
                     </div>
-                    <div className="mt-1 text-xs text-[#5d7c73] tabular-nums">
-                      Cash: {peso(r.cashCollectedPhp)} · QR Ph: {peso(r.qrCollectedPhp)} · Deposit Ref: <strong className="text-[#12332c]">{r.referenceNo}</strong>
-                    </div>
-                    {r.notes && <div className="mt-0.5 text-[11px] text-[#78928a]">{r.notes}</div>}
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <div className="mr-1 text-right">
-                      <div className="text-sm font-extrabold text-[#144736] tabular-nums">{peso(r.remittedAmountPhp)}</div>
-                      <StatusBadge status={r.status} className="mt-0.5 px-2 py-0.5 text-[9px]" />
-                    </div>
-                    {canVerifyRemittance && r.status === 'submitted' && (
-                      <>
-                        <Button size="sm" onClick={() => verifyRemittance(r.id, 'verified')} className="h-8 rounded-xl text-xs font-bold">Verify</Button>
-                        <Button size="sm" variant="outline" onClick={() => verifyRemittance(r.id, 'flagged')} className="h-8 rounded-xl border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-50">Flag</Button>
-                      </>
-                    )}
-                  </div>
+                  ))}
                 </div>
-              )) : <p className="p-8 text-center text-sm text-muted-foreground">No driver remittances submitted yet.</p>}
+              ) : (
+                <div className="p-6">
+                  <AdminEmptyState icon={Receipt} title="No remittances submitted" description="Driver shift cash turn-ins will appear here for Finance verification." />
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -230,48 +306,79 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                 <CardTitle>Authorized Refunds Log</CardTitle>
                 <CardDescription>Approved fare adjustments and passenger refunds recorded by Finance</CardDescription>
               </CardHeader>
-              <CardContent className="divide-y divide-[#edf3f0] p-0">
-                {(refunds || []).length ? refunds.map(r => (
-                  <div key={r.id} className="flex items-center justify-between gap-3 px-5 py-3.5 text-xs">
-                    <div>
-                      <div className="font-extrabold text-[#12332c]">{r.id} · {r.tripId} ({r.paymentId})</div>
-                      <div className="mt-0.5 text-[#5b7b72]">{r.reason}</div>
-                      <div className="mt-0.5 text-[10.5px] text-[#78928a]">By {r.refundedBy}</div>
-                    </div>
-                    <Badge variant="destructive" className="font-extrabold tabular-nums">-{peso(r.amountPhp)}</Badge>
+              <CardContent className="p-0">
+                {(refunds || []).length ? (
+                  <div className="divide-y divide-[#edf3f0]">
+                    {refunds.map(r => (
+                      <div key={r.id} className="flex items-center justify-between gap-3 px-6 py-4 text-xs">
+                        <div>
+                          <div className="text-[13px] font-bold text-[#102924]">{r.id} · {r.tripId} ({r.paymentId})</div>
+                          <div className="mt-0.5 text-[#58786f]">{r.reason}</div>
+                          <div className="mt-0.5 text-[11px] text-[#6d8c83]">Authorized by {r.refundedBy}</div>
+                        </div>
+                        <Badge variant="destructive" className="font-extrabold tabular-nums">-{peso(r.amountPhp)}</Badge>
+                      </div>
+                    ))}
                   </div>
-                )) : <p className="p-8 text-center text-xs text-muted-foreground">No refunds issued.</p>}
+                ) : (
+                  <div className="p-6">
+                    <AdminEmptyState icon={RotateCcw} title="No refunds issued" description="Use Issue Refund in the Trip Payment Ledger tab if a fare adjustment is needed." />
+                  </div>
+                )}
               </CardContent>
             </Card>
 
             <Card className="admin-surface-card">
               <CardHeader className="border-b border-[#edf3f0] pb-4">
                 <CardTitle>EV Charging Utility Expenses</CardTitle>
-                <CardDescription>Track fleet electricity charging receipts and utility payouts</CardDescription>
+                <CardDescription>Record fleet electricity charging receipts and depot utility bills</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4 pt-4">
                 {canReconcile && (
-                  <form onSubmit={handleAddChargingExpense} className="grid grid-cols-2 gap-2.5 rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3 text-xs">
-                    <Input value={expVehicleId} onChange={e => setExpVehicleId(e.target.value)} placeholder="Vehicle ID (EV-01)" className="h-8.5 bg-white text-xs font-bold" required />
-                    <Input value={expStationName} onChange={e => setExpStationName(e.target.value)} placeholder="Charging Hub" className="h-8.5 bg-white text-xs" required />
-                    <Input type="number" step="0.1" min="0" value={expKwh} onChange={e => setExpKwh(e.target.value)} placeholder="Energy (kWh)" className="h-8.5 bg-white text-xs tabular-nums" />
-                    <Input type="number" min="0" value={expAmount} onChange={e => setExpAmount(e.target.value)} placeholder="Amount (₱)" className="h-8.5 bg-white text-xs font-bold tabular-nums" required />
-                    <Input value={expRef} onChange={e => setExpRef(e.target.value)} placeholder="OR / Receipt Ref" className="h-8.5 bg-white text-xs" />
-                    <Input value={expNotes} onChange={e => setExpNotes(e.target.value)} placeholder="Notes" className="h-8.5 bg-white text-xs" />
-                    <Button type="submit" size="sm" className="col-span-2 h-8.5 rounded-xl text-xs font-bold">Record Charging Expense</Button>
+                  <form onSubmit={handleAddChargingExpense} className="admin-toolbar-well grid grid-cols-2 gap-3 p-3.5 text-xs">
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-bold text-[#4a6a61]">EV Unit ID</Label>
+                      <Input value={expVehicleId} onChange={e => setExpVehicleId(e.target.value)} placeholder="EV-01" className="h-9 bg-white text-xs font-bold" required />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-bold text-[#4a6a61]">Charging Hub</Label>
+                      <Input value={expStationName} onChange={e => setExpStationName(e.target.value)} placeholder="Valencia Charging Hub" className="h-9 bg-white text-xs" required />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-bold text-[#4a6a61]">Energy (kWh)</Label>
+                      <Input type="number" step="0.1" min="0" value={expKwh} onChange={e => setExpKwh(e.target.value)} placeholder="0.0" className="h-9 bg-white text-xs tabular-nums" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-bold text-[#4a6a61]">Amount (₱)</Label>
+                      <Input type="number" min="0" value={expAmount} onChange={e => setExpAmount(e.target.value)} placeholder="0" className="h-9 bg-white text-xs font-bold tabular-nums" required />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-bold text-[#4a6a61]">OR / Receipt Ref</Label>
+                      <Input value={expRef} onChange={e => setExpRef(e.target.value)} placeholder="Optional ref no." className="h-9 bg-white text-xs" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-bold text-[#4a6a61]">Notes</Label>
+                      <Input value={expNotes} onChange={e => setExpNotes(e.target.value)} placeholder="Shift top-up details" className="h-9 bg-white text-xs" />
+                    </div>
+                    <Button type="submit" size="sm" className="col-span-2 h-9.5 rounded-xl text-xs font-bold">Record Charging Expense</Button>
                   </form>
                 )}
-                <div className="divide-y divide-[#edf3f0]">
-                  {(chargingExpenses || []).map(exp => (
-                    <div key={exp.id} className="flex items-center justify-between gap-2 py-2.5 text-xs">
-                      <div>
-                        <div className="font-extrabold text-[#12332c]">{exp.vehicleId} @ {exp.stationName}</div>
-                        <div className="text-[10.5px] text-[#6d8c83]">{exp.energyKwh} kWh · Ref: {exp.referenceNo || 'N/A'} · {exp.notes}</div>
+
+                {(chargingExpenses || []).length ? (
+                  <div className="divide-y divide-[#edf3f0]">
+                    {chargingExpenses.map(exp => (
+                      <div key={exp.id} className="flex items-center justify-between gap-3 py-3 text-xs">
+                        <div>
+                          <div className="text-[13px] font-bold text-[#102924]">{exp.vehicleId} @ {exp.stationName}</div>
+                          <div className="mt-0.5 text-[11.5px] text-[#607f76]">{exp.energyKwh} kWh · Ref: {exp.referenceNo || 'N/A'} {exp.notes ? `· ${exp.notes}` : ''}</div>
+                        </div>
+                        <span className="text-[13.5px] font-extrabold text-[#144736] tabular-nums">{peso(exp.amountPhp)}</span>
                       </div>
-                      <span className="font-extrabold text-[#144736] tabular-nums">{peso(exp.amountPhp)}</span>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                ) : (
+                  <AdminEmptyState icon={BatteryCharging} title="No charging expenses logged" description="Log EV hub electricity receipts using the form above." />
+                )}
               </CardContent>
             </Card>
           </div>
@@ -286,35 +393,35 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                   <Badge variant="success">Active</Badge>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-2 text-xs font-medium text-[#2a544a]">
-                <div>• Cash and authorized in-cab QR Ph</div>
-                <div>• Driver verifies actual merchant receipt before trip completion</div>
-                <div>• Unified trip ledger &amp; Finance Officer reconciliation</div>
+              <CardContent className="space-y-2 text-[13px] font-medium text-[#244e43]">
+                <div>• Cash and in-cab QR Ph merchant payments</div>
+                <div>• Driver verifies payment receipt before trip completion</div>
+                <div>• Unified ledger &amp; Finance Officer cash turn-in verification</div>
               </CardContent>
             </Card>
 
             <Card className="border-sky-200 bg-[#f5f8ff]">
               <CardHeader>
                 <div className="flex items-center justify-between">
-                  <CardTitle>Phase II | Gateway Settlement Monitoring</CardTitle>
+                  <CardTitle>Phase II | Automated Gateway Settlements</CardTitle>
                   <Badge variant={governance.phase2Approved ? 'success' : 'outline'}>
                     {governance.phase2Approved ? 'Enabled' : 'Pending Technical Setup'}
                   </Badge>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-2 text-xs font-medium text-[#2c4b66]">
+              <CardContent className="space-y-2 text-[13px] font-medium text-[#2c4b66]">
                 <div>• Active Provider: <strong className="uppercase">{governance.phase2Provider || 'none'}</strong></div>
                 <div>• Board Approval: <strong>{governance.phase2Approved ? 'Approved' : 'Pending'}</strong></div>
-                <div className="rounded-xl border border-sky-200 bg-white p-2.5 text-[11px] text-[#3f5e7a]">
-                  Technical gateway credentials &amp; webhooks (`PayMongo` / `Maya`) are managed under <strong>Super Admin → Backup &amp; System</strong>. Finance monitors settled gateway payouts here.
+                <div className="rounded-xl border border-sky-200 bg-white p-3 text-xs text-[#3f5e7a]">
+                  Gateway API webhooks (PayMongo / Maya) are configured under <strong>System &amp; Backups</strong>. Finance Officers audit all settled payouts here.
                 </div>
               </CardContent>
             </Card>
           </div>
-          <Alert className="mt-4 rounded-2xl">
+          <Alert className="mt-4 rounded-2xl border-[#d6e7df] bg-white">
             <ShieldCheck className="h-4 w-4 text-[#184a3a]" />
-            <AlertDescription className="text-xs">
-              Final fare follows the authorized meter. Super Admin configures payment gateways; Finance Officers reconcile collections, remittances, refunds, and charging utility costs.
+            <AlertDescription className="text-xs text-[#244b41]">
+              Final fare follows the authorized meter. Super Admins configure gateway integrations; Finance Officers reconcile trip payments, remittances, refunds, and charging bills.
             </AlertDescription>
           </Alert>
         </TabsContent>

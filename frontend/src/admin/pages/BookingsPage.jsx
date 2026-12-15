@@ -1,18 +1,19 @@
 import React from 'react';
 import { CalendarClock, CheckCircle2, Clock, Sparkles, XCircle } from 'lucide-react';
 import { BookingAuditModal } from '@/admin/components/AdminModals.jsx';
+import { AdminEmptyState, AdminSearchInput, AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
 import { hasPermission } from '@/app/permissions.js';
 import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
-import { Input } from '@/components/ui/input.jsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
 import { peso } from '@/lib/utils.js';
 
 /**
- * Centralized Booking & Trip monitoring page reusable by Admin and Super Admin.
+ * Centralized Booking & Trip monitoring page with clickable KPI stage filters,
+ * unified search/filter bar, readable columns, and audit timeline inspection.
  */
 export default function BookingsPage() {
   const { currentUser, bookings, bookingStatusHistory, bookingSchedules, autoMatchBooking, cancelBooking } = useApp();
@@ -24,8 +25,14 @@ export default function BookingsPage() {
 
   const filtered = bookings.filter(b => {
     const matchChannel = channelFilter === 'all' || b.channel === channelFilter;
-    const matchStatus = statusFilter === 'all' || b.status === statusFilter;
-    const matchText = `${b.id} ${b.passenger} ${b.pickup} ${b.dropoff} ${b.driver || ''} ${b.unit || ''}`.toLowerCase().includes(query.toLowerCase());
+    const matchStatus = statusFilter === 'all'
+      || (statusFilter === 'group_confirmed' && ['accepted', 'confirmed'].includes(b.status))
+      || (statusFilter === 'group_active' && ['driver-en-route', 'arrived', 'in-progress'].includes(b.status))
+      || (statusFilter === 'group_closed' && ['declined', 'cancelled'].includes(b.status))
+      || b.status === statusFilter;
+    const matchText = `${b.id} ${b.passenger} ${b.pickup} ${b.dropoff} ${b.driver || ''} ${b.unit || ''}`
+      .toLowerCase()
+      .includes(query.trim().toLowerCase());
     return matchChannel && matchStatus && matchText;
   });
 
@@ -41,127 +48,163 @@ export default function BookingsPage() {
     ? bookingSchedules.find(s => s.bookingId === inspectBooking.id)
     : null;
 
+  const toggleGroupFilter = key => setStatusFilter(prev => (prev === key ? 'all' : key));
+
   return (
     <div className="space-y-5">
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        <PortalStatCard icon={Clock} label="Pending Driver Response" value={pendingCount} tone="amber" />
-        <PortalStatCard icon={CheckCircle2} label="Accepted / Confirmed" value={confirmedCount} tone="emerald" />
-        <PortalStatCard icon={CalendarClock} label="En Route / Arrived / In Progress" value={activeCount} tone="sky" />
-        <PortalStatCard icon={XCircle} label="Declined / Cancelled" value={declinedCancelledCount} tone="rose" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <PortalStatCard
+          icon={Clock}
+          label="Pending Driver Response"
+          value={pendingCount}
+          note="Click to filter pending"
+          tone="amber"
+          active={statusFilter === 'pending'}
+          onClick={() => toggleGroupFilter('pending')}
+        />
+        <PortalStatCard
+          icon={CheckCircle2}
+          label="Accepted / Confirmed"
+          value={confirmedCount}
+          note="Ready for pickup"
+          tone="emerald"
+          active={statusFilter === 'group_confirmed'}
+          onClick={() => toggleGroupFilter('group_confirmed')}
+        />
+        <PortalStatCard
+          icon={CalendarClock}
+          label="En Route & In Progress"
+          value={activeCount}
+          note="Active rides on road"
+          tone="sky"
+          active={statusFilter === 'group_active'}
+          onClick={() => toggleGroupFilter('group_active')}
+        />
+        <PortalStatCard
+          icon={XCircle}
+          label="Declined / Cancelled"
+          value={declinedCancelledCount}
+          note="Closed without trip"
+          tone="rose"
+          active={statusFilter === 'group_closed'}
+          onClick={() => toggleGroupFilter('group_closed')}
+        />
       </div>
 
       <Card className="admin-surface-card">
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#edf3f0] pb-4">
           <div>
-            <CardTitle>Centralized Booking Process Monitoring</CardTitle>
-            <CardDescription>Full booking visibility: passenger, selected driver, vehicle, pickup, destination, schedule, status, driver response, payment &amp; timestamp</CardDescription>
+            <CardTitle>Booking Queue &amp; Trip History ({filtered.length})</CardTitle>
+            <CardDescription>Track passenger requests, assigned EVs, route progress, fares, and booking timelines.</CardDescription>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search ID, passenger, driver..." className="h-9 w-48 text-xs" />
-            <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="h-9 rounded-xl border border-input bg-white px-2.5 text-xs font-bold text-[#184a3a]">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <AdminSearchInput
+              value={query}
+              onChange={setQuery}
+              placeholder="Search ID, passenger, route..."
+            />
+            <AdminSelect aria-label="Filter by status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
               <option value="all">All statuses</option>
               <option value="pending">Pending</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="declined">Declined</option>
-              <option value="driver-en-route">Driver En Route</option>
-              <option value="arrived">Arrived</option>
-              <option value="in-progress">In Progress</option>
+              <option value="group_confirmed">Accepted / Confirmed</option>
+              <option value="group_active">En Route / In Progress</option>
               <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
-            </select>
-            <select value={channelFilter} onChange={e => setChannelFilter(e.target.value)} className="h-9 rounded-xl border border-input bg-white px-2.5 text-xs font-bold text-[#184a3a]">
+              <option value="group_closed">Declined / Cancelled</option>
+            </AdminSelect>
+            <AdminSelect aria-label="Filter by channel" value={channelFilter} onChange={e => setChannelFilter(e.target.value)}>
               <option value="all">All channels</option>
               <option value="app">App booking</option>
               <option value="hotline">Hotline</option>
               <option value="street-hail">Street hail</option>
-            </select>
+            </AdminSelect>
           </div>
         </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Passenger</TableHead>
-                <TableHead>Selected Driver</TableHead>
-                <TableHead>Vehicle</TableHead>
-                <TableHead>Pickup</TableHead>
-                <TableHead>Destination</TableHead>
-                <TableHead>Schedule</TableHead>
-                <TableHead>Booking Status</TableHead>
-                <TableHead>Driver Response</TableHead>
-                <TableHead>Payment</TableHead>
-                <TableHead>Created At</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.length ? filtered.map(b => (
-                <TableRow key={b.id}>
-                  <TableCell>
-                    <div className="font-extrabold text-[#12332c]">{b.passenger}</div>
-                    <div className="text-[10.5px] font-medium text-[#6d8c83]">{b.id} · {b.channel}</div>
-                  </TableCell>
-                  <TableCell className="text-xs font-bold text-[#1f423b]">{b.driver || 'Unassigned'}</TableCell>
-                  <TableCell className="text-xs">
-                    {b.unit ? (
-                      <>
-                        <strong className="text-[#144736]">{b.unit}</strong>
-                        <div className="text-[10px] text-[#6d8c83]">{b.vehiclePlate || b.vehicleModel || ''}</div>
-                      </>
-                    ) : '—'}
-                  </TableCell>
-                  <TableCell className="max-w-[140px] truncate text-xs">{b.pickup}</TableCell>
-                  <TableCell className="max-w-[140px] truncate text-xs">{b.dropoff}</TableCell>
-                  <TableCell className="text-xs whitespace-nowrap">
-                    {b.scheduledAtIso ? (
-                      <span className="font-bold text-indigo-700">{new Date(b.scheduledAtIso).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                    ) : 'Now'}
-                  </TableCell>
-                  <TableCell><StatusBadge status={b.status} /></TableCell>
-                  <TableCell>
-                    <StatusBadge status={b.driverResponse || 'pending'} className="px-2 py-0.5 text-[10px]" />
-                  </TableCell>
-                  <TableCell className="text-xs font-bold tabular-nums">
-                    {b.payment}
-                    <div className="text-[10.5px] font-extrabold text-[#144736]">{peso(b.fare)}</div>
-                  </TableCell>
-                  <TableCell className="text-[11px] whitespace-nowrap text-[#6d8c83] tabular-nums">
-                    {b.requestedAtIso ? new Date(b.requestedAtIso).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : b.requestedAt}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      <Button size="sm" variant="outline" onClick={() => setInspectBooking(b)} className="h-7 rounded-lg px-2.5 text-[10.5px] font-bold">
-                        History
-                      </Button>
-                      {canDispatch && ['pending', 'declined'].includes(b.status) && (
-                        <Button size="sm" variant="secondary" onClick={() => autoMatchBooking(b.id)} title="Auto-match best EV" className="h-7 rounded-lg px-2 text-[10px]">
-                          <Sparkles size={11} />
-                        </Button>
-                      )}
-                      {canDispatch && ['pending', 'accepted', 'confirmed', 'declined'].includes(b.status) && (
-                        <Button size="sm" variant="ghost" onClick={() => cancelBooking(b.id, 'Cancelled by admin')} title="Cancel booking" className="h-7 rounded-lg px-2 text-[10px] text-rose-700 hover:bg-rose-50">
-                          <XCircle size={12} />
-                        </Button>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )) : (
+        <CardContent className="pt-4">
+          {filtered.length ? (
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={11} className="py-10 text-center text-xs font-medium text-[#6d8c83]">
-                    No bookings match your current filter.{' '}
-                    <button
-                      type="button"
-                      onClick={() => { setQuery(''); setStatusFilter('all'); setChannelFilter('all'); }}
-                      className="font-extrabold text-[#184a3a] underline-offset-4 hover:underline cursor-pointer"
-                    >
-                      Clear filters
-                    </button>
-                  </TableCell>
+                  <TableHead>Passenger</TableHead>
+                  <TableHead>Driver &amp; EV Unit</TableHead>
+                  <TableHead>Route &amp; Schedule</TableHead>
+                  <TableHead>Status &amp; Response</TableHead>
+                  <TableHead>Fare &amp; Payment</TableHead>
+                  <TableHead>Requested</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              )}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {filtered.map(b => (
+                  <TableRow key={b.id}>
+                    <TableCell>
+                      <div className="font-bold text-[#102924]">{b.passenger}</div>
+                      <div className="mt-0.5 text-[11.5px] font-medium text-[#5d7c73]">
+                        {b.id} · <span className="capitalize">{b.channel}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-xs">
+                      <div className="font-bold text-[#1a3e35]">{b.driver || 'Unassigned'}</div>
+                      <div className="mt-0.5 text-[11.5px] text-[#5d7c73]">
+                        {b.unit ? `${b.unit}${b.vehiclePlate ? ` · ${b.vehiclePlate}` : ''}` : 'No EV assigned'}
+                      </div>
+                    </TableCell>
+                    <TableCell className="max-w-[230px] text-xs">
+                      <div className="truncate font-semibold text-[#183b32]" title={`${b.pickup} → ${b.dropoff}`}>
+                        {b.pickup} → {b.dropoff}
+                      </div>
+                      <div className="mt-0.5 text-[11.5px] font-medium text-indigo-700">
+                        {b.scheduledAtIso
+                          ? `Scheduled: ${new Date(b.scheduledAtIso).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+                          : 'Immediate pickup'}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col items-start gap-1">
+                        <StatusBadge status={b.status} />
+                        <span className="text-[11px] font-medium text-[#5f7e75]">
+                          Driver: {b.driverResponse || 'pending'}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="tabular-nums">
+                      <div className="text-[13px] font-extrabold text-[#144736]">{peso(b.fare)}</div>
+                      <div className="text-[11.5px] font-medium text-[#5d7c73]">{b.payment}</div>
+                    </TableCell>
+                    <TableCell className="text-xs whitespace-nowrap text-[#5b7a72] tabular-nums">
+                      {b.requestedAtIso
+                        ? new Date(b.requestedAtIso).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                        : b.requestedAt}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <Button size="sm" variant="outline" onClick={() => setInspectBooking(b)} className="h-8 rounded-lg px-2.5 text-xs font-bold">
+                          Timeline
+                        </Button>
+                        {canDispatch && ['pending', 'declined'].includes(b.status) && (
+                          <Button size="sm" variant="secondary" onClick={() => autoMatchBooking(b.id)} title="Auto-match best EV" className="h-8 rounded-lg px-2.5 text-xs font-bold">
+                            <Sparkles size={12} /> Match
+                          </Button>
+                        )}
+                        {canDispatch && ['pending', 'accepted', 'confirmed', 'declined'].includes(b.status) && (
+                          <Button size="sm" variant="ghost" onClick={() => cancelBooking(b.id, 'Cancelled by admin')} title="Cancel booking" className="h-8 rounded-lg px-2 text-rose-700 hover:bg-rose-50">
+                            <XCircle size={14} />
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <AdminEmptyState
+              icon={CalendarClock}
+              title="No matching bookings"
+              description="Try clearing your search or status filter to see all cooperative trips."
+              actionLabel="Reset filters"
+              onAction={() => { setQuery(''); setStatusFilter('all'); setChannelFilter('all'); }}
+            />
+          )}
         </CardContent>
       </Card>
 

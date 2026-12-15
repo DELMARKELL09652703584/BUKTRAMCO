@@ -1,8 +1,9 @@
 import React from 'react';
 import {
-  Bell, BellOff, Building2, Car, CloudOff, Database, Lock, LogOut, Radio, RefreshCw, User, Zap,
+  Bell, BellOff, ChevronDown, CloudOff, KeyRound, LogOut, RefreshCw, User, Zap,
 } from 'lucide-react';
 import { useApp } from '@/app/context.jsx';
+import { formatRoleLabel } from '@/app/permissions.js';
 import ChangePasswordCard from '@/components/mobile/ChangePasswordCard.jsx';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
@@ -11,25 +12,12 @@ import { Input } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
 import { cn } from '@/lib/utils.js';
 
-const adminTabs = [
-  { id: 'admin-client', label: 'Admin Portal', icon: Building2 },
-];
-
-const dispatchTabs = [
-  { id: 'dispatch', label: 'Dispatch', icon: Radio },
-];
-
-const mobileDefaultTabs = [
-  { id: 'mobile', label: 'Mobile App', icon: User },
-];
-
-const passengerTabs = [
-  { id: 'user', label: 'Passenger App', icon: User },
-];
-
-const driverTabs = [
-  { id: 'driver', label: 'Driver App', icon: Car },
-];
+function getInitials(name = '') {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'AD';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 export default function TopBar() {
   const {
@@ -41,11 +29,15 @@ export default function TopBar() {
   const isMobileSurface = appSurface === 'mobile';
   const isMobileAuthed = passengerAuthenticated || driverAuthenticated;
   const isWebAuthed = !isMobileSurface && webPortalAuthenticated;
-  const tabs = isMobileSurface
-    ? (!isMobileAuthed ? mobileDefaultTabs : workspace === 'driver' ? driverTabs : passengerTabs)
+  const portalLabel = isMobileSurface
+    ? (!isMobileAuthed
+      ? 'Mobile App'
+      : workspace === 'driver'
+        ? 'Driver App'
+        : 'Passenger App')
     : (appSurface === 'dispatch' || workspace === 'dispatch')
-      ? dispatchTabs
-      : adminTabs;
+      ? 'Dispatch Operations Portal'
+      : 'Admin & Operations Portal';
 
   const [authOpen, setAuthOpen] = React.useState(false);
   const [email, setEmail] = React.useState('');
@@ -69,121 +61,117 @@ export default function TopBar() {
   return (
     <>
       <header className={cn(
-        'sticky top-0 z-40 border-b border-emerald-950/[0.08] bg-white/95 shadow-[0_1px_8px_-2px_rgba(15,42,42,0.06)] backdrop-blur-md',
+        'sticky top-0 z-40 border-b border-emerald-950/[0.08] bg-white/95 shadow-[0_1px_10px_-3px_rgba(15,42,36,0.06)] backdrop-blur-md',
         isMobileSurface && 'hidden sm:block',
       )}>
-        <div className="mx-auto flex max-w-[1640px] flex-nowrap items-center justify-between gap-2 px-3 py-2 sm:flex-wrap sm:gap-3 sm:px-6 sm:py-2.5">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#195340] to-[#0f3328] text-white shadow-sm shadow-emerald-950/20 sm:h-10 sm:w-10 sm:rounded-xl">
-              <Zap size={16} fill="currentColor" className="sm:h-[19px] sm:w-[19px]" />
+        <div className="mx-auto flex max-w-[1640px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#195340] to-[#0f3328] text-white shadow-sm shadow-emerald-950/20 sm:h-10 sm:w-10">
+              <Zap size={18} fill="currentColor" />
             </div>
             <div className="min-w-0 leading-tight">
-              <div className="truncate text-[13px] font-extrabold tracking-[0.14em] text-[#102924] sm:text-[15px]">BUKTRAMCO</div>
-              <div className="truncate text-[9px] font-bold tracking-[0.16em] text-[#5c7c73] sm:text-[10px] sm:tracking-[0.18em]">
-                {isMobileSurface
-                  ? (!isMobileAuthed
-                    ? (import.meta.env.DEV ? 'MOBILE APP · :5174' : 'MOBILE APP')
-                    : workspace === 'driver'
-                      ? (import.meta.env.DEV ? 'DRIVER APP · :5174' : 'DRIVER APP')
-                      : (import.meta.env.DEV ? 'PASSENGER APP · :5174' : 'PASSENGER APP'))
-                  : (appSurface === 'dispatch' || workspace === 'dispatch')
-                    ? (import.meta.env.DEV ? 'DISPATCH PORTAL · :5176' : 'DISPATCH PORTAL')
-                    : (import.meta.env.DEV ? 'WEB PORTAL · :5173' : 'WEB PORTAL')}
+              <div className="flex items-center gap-2">
+                <span className="truncate text-sm font-extrabold tracking-[0.12em] text-[#0f2922] sm:text-[15px]">
+                  BUKTRAMCO
+                </span>
+                <span className="hidden rounded-full border border-[#d6e5df] bg-[#f4f9f6] px-2.5 py-0.5 text-[10.5px] font-bold text-[#2b574b] md:inline-flex items-center gap-1.5">
+                  <span className={cn('h-1.5 w-1.5 rounded-full', wsConnected ? 'animate-pulse bg-emerald-600' : 'bg-amber-500')} />
+                  {storageMode === 'supabase' ? 'Cloud DB' : 'Local DB'} · {wsConnected ? 'Live' : 'Syncing'}
+                </span>
               </div>
+              <div className="truncate text-[11px] font-semibold text-[#5b7a72]">{portalLabel}</div>
             </div>
 
-            <Badge variant="outline" className="ml-2 hidden gap-1.5 border-[#d6e5df] bg-[#f7faf9] px-2.5 py-1 text-[10px] font-bold tracking-[0.1em] text-[#456a60] md:inline-flex">
-              <Database size={11} />
-              {storageMode === 'supabase' ? 'SUPABASE LIVE' : 'LIVE DATABASE'}
-            </Badge>
-
-            <Badge variant={wsConnected ? 'success' : 'outline'} className="hidden gap-1.5 text-[10px] font-bold lg:inline-flex">
-              <span className={cn('h-1.5 w-1.5 rounded-full', wsConnected ? 'animate-pulse bg-emerald-600' : 'bg-slate-400')} />
-              {wsConnected ? 'WS LIVE' : 'WS SYNC'}
-            </Badge>
-
             {isOffline && (
-              <Badge variant="warning" className="gap-1 text-[10px]">
+              <Badge variant="warning" className="gap-1 text-[10.5px]">
                 <CloudOff size={11} /> <span className="hidden sm:inline">Offline</span> ({offlineQueue.length})
               </Badge>
             )}
 
             {offlineQueue.length > 0 && !isOffline && (
-              <Button size="sm" variant="secondary" onClick={syncOfflineQueue} className="h-7 px-2.5 text-[10px] font-bold">
-                <RefreshCw size={11} /> Sync ({offlineQueue.length})
+              <Button size="sm" variant="secondary" onClick={syncOfflineQueue} className="h-8 px-2.5 text-[11px] font-bold">
+                <RefreshCw size={12} /> Sync ({offlineQueue.length})
               </Button>
             )}
           </div>
 
-          <div className="flex shrink-0 items-center justify-end gap-1.5 sm:flex-wrap sm:gap-2">
-            {isWebAuthed && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => toggleSoundAlerts(!soundAlertsEnabled)}
-                title={soundAlertsEnabled ? 'Sound alerts enabled' : 'Sound alerts muted'}
-                className="h-8 gap-1.5 rounded-xl border-emerald-950/15 px-2.5 text-[11px] font-bold text-[#184a3a] sm:h-9"
-              >
-                {soundAlertsEnabled ? <Bell size={13} className="text-emerald-600" /> : <BellOff size={13} className="text-slate-400" />}
-                <span className="hidden md:inline">{soundAlertsEnabled ? 'Alerts On' : 'Muted'}</span>
-              </Button>
-            )}
-
-            {tabs.map(t => {
-              const Icon = t.icon;
-              return (
-                <div
-                  key={t.id}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#184a3a] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-xs sm:px-3 sm:py-2 sm:text-xs"
-                >
-                  <Icon size={13} className="sm:h-3.5 sm:w-3.5" />
-                  <span className="hidden sm:inline">{t.label}</span>
-                </div>
-              );
-            })}
-
+          <div className="flex shrink-0 items-center justify-end gap-2">
             {isWebAuthed && (
               <>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => toggleSoundAlerts(!soundAlertsEnabled)}
+                  title={soundAlertsEnabled ? 'Sound alerts enabled' : 'Sound alerts muted'}
+                  className="h-9 gap-1.5 rounded-xl border-[#d5e5de] bg-white px-3 text-xs font-bold text-[#184a3a] hover:bg-[#f2f8f5]"
+                >
+                  {soundAlertsEnabled ? <Bell size={14} className="text-emerald-600" /> : <BellOff size={14} className="text-slate-400" />}
+                  <span className="hidden lg:inline">{soundAlertsEnabled ? 'Alerts On' : 'Muted'}</span>
+                </Button>
+
                 <Dialog open={authOpen} onOpenChange={setAuthOpen}>
                   <DialogTrigger asChild>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 gap-1.5 rounded-xl border-[#184a3a] bg-[#184a3a] px-2.5 text-[11px] font-bold text-white hover:bg-[#12382c] hover:text-white sm:h-9 sm:gap-2 sm:px-3 sm:text-xs"
+                    <button
+                      type="button"
+                      className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#cfe0d9] bg-[#f6faf8] px-2.5 pr-3 text-left transition hover:border-[#184a3a]/35 hover:bg-[#ecf5f1] cursor-pointer"
                     >
-                      <Lock size={12} className="sm:h-[13px] sm:w-[13px]" />
-                      <span className="max-w-[84px] truncate sm:max-w-[110px]">{currentUser?.fullName?.split(' ')[0] || 'Account'}</span>
-                      <span className="hidden rounded-md bg-white/20 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-white sm:inline">
-                        {currentUser?.role?.replace('_', ' ') || 'staff'}
+                      <span className="flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-lg bg-[#184a3a] text-[10.5px] font-extrabold text-white">
+                        {getInitials(currentUser?.fullName)}
                       </span>
-                    </Button>
+                      <span className="hidden min-w-0 sm:block">
+                        <span className="block max-w-[130px] truncate text-xs font-bold leading-none text-[#102924]">
+                          {currentUser?.fullName || 'Account'}
+                        </span>
+                        <span className="mt-0.5 block text-[10px] font-semibold leading-none text-[#587970]">
+                          {formatRoleLabel(currentUser?.role)}
+                        </span>
+                      </span>
+                      <ChevronDown size={13} className="text-[#5e7f76]" />
+                    </button>
                   </DialogTrigger>
                   <DialogContent>
                     <DialogHeader>
-                      <DialogTitle>Operator Account &amp; Security</DialogTitle>
+                      <DialogTitle className="flex items-center gap-2">
+                        <User size={18} className="text-[#184a3a]" />
+                        Operator Account &amp; Security
+                      </DialogTitle>
                       <DialogDescription>
-                        Update your current password or sign in as another authorized operator.
+                        View your signed-in role, update your password, or switch to another operator account.
                       </DialogDescription>
                     </DialogHeader>
 
-                    <div className="rounded-xl border border-border bg-[#f7fbf9] p-3.5 text-xs text-[#456a62]">
-                      <div><span className="font-bold text-[#12332c]">Signed in:</span> {currentUser?.fullName} ({currentUser?.role?.replace('_', ' ')})</div>
-                      <div className="mt-1"><span className="font-bold text-[#12332c]">Email:</span> {currentUser?.email}</div>
-                      <div className="mt-1"><span className="font-bold text-[#12332c]">Organization:</span> {currentUser?.organizationId}</div>
+                    <div className="rounded-xl border border-[#dce8e2] bg-[#f7fbf9] p-4 text-xs text-[#456a62]">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <div className="text-sm font-extrabold text-[#102924]">{currentUser?.fullName}</div>
+                          <div className="mt-0.5 font-medium text-[#5c7d74]">{currentUser?.email}</div>
+                        </div>
+                        <Badge variant="success" className="font-bold">
+                          {formatRoleLabel(currentUser?.role)}
+                        </Badge>
+                      </div>
+                      <div className="mt-2 border-t border-[#e4efea] pt-2 text-[11px] font-semibold text-[#607f76]">
+                        Organization ID: <span className="text-[#12332c]">{currentUser?.organizationId}</span>
+                      </div>
                     </div>
 
                     <ChangePasswordCard />
 
                     <form onSubmit={handleLogin} className="space-y-3 border-t border-border pt-3">
-                      <div className="text-xs font-extrabold text-[#12332c]">Switch Operator Account</div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="login-email">Work Email</Label>
-                        <Input id="login-email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="operator@buktramco.ph" required />
+                      <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#12332c]">
+                        <KeyRound size={13} className="text-[#184a3a]" />
+                        Switch Operator Account
                       </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="login-pass">Password</Label>
-                        <Input id="login-pass" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter password" required />
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1">
+                          <Label htmlFor="login-email">Work Email</Label>
+                          <Input id="login-email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="staff@buktramco.ph" required />
+                        </div>
+                        <div className="space-y-1">
+                          <Label htmlFor="login-pass">Password</Label>
+                          <Input id="login-pass" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter password" required />
+                        </div>
                       </div>
                       {authError && <p className="text-xs font-semibold text-rose-600">{authError}</p>}
                       <div className="flex justify-between gap-2 pt-1">
@@ -210,11 +198,11 @@ export default function TopBar() {
                   size="sm"
                   variant="outline"
                   onClick={logoutWebPortal}
-                  title="Sign out and lock portal"
-                  className="h-8 gap-1 rounded-xl border-rose-200/80 px-2.5 text-[11px] font-bold text-rose-700 hover:bg-rose-50 sm:h-9"
+                  title="Sign out of Admin Portal"
+                  className="h-9 gap-1.5 rounded-xl border-rose-200 bg-white px-3 text-xs font-bold text-rose-700 hover:bg-rose-50"
                 >
                   <LogOut size={13} />
-                  <span className="hidden xl:inline">Sign Out</span>
+                  <span className="hidden md:inline">Sign Out</span>
                 </Button>
               </>
             )}
@@ -222,7 +210,7 @@ export default function TopBar() {
         </div>
       </header>
 
-      {/* Toasts (kept outside header so alerts still display on phones when mobile TopBar is hidden) */}
+      {/* Toasts */}
       <div
         aria-live="polite"
         className={cn(

@@ -50,7 +50,7 @@ export default function AdminApp({ initialTab = null }) {
   const {
     currentUser, strictAuthMode, adminProfile, stats, activity, fleet, drivers, bookings,
     ledger, remittances, supportTickets, chargingStations, notifications, pilotMetrics, organizations, auditLogs,
-    storageMode, wsConnected, reconcileTransaction, createOrganization, pushToast,
+    reconcileTransaction, createOrganization, pushToast,
   } = useApp();
 
   const portalRole = strictAuthMode && currentUser?.role ? currentUser.role : (currentUser?.role || adminProfile || 'super_admin');
@@ -130,8 +130,6 @@ export default function AdminApp({ initialTab = null }) {
         activeBookingsCount={stats.activeBookings}
         pendingRemittancesCount={pendingRemittancesCount}
         openSupportCount={openSupportCount}
-        storageMode={storageMode}
-        wsConnected={wsConnected}
         hasPerm={hasPermission}
         activeTab={activeTab}
         onSelectTab={setTab}
@@ -149,6 +147,7 @@ export default function AdminApp({ initialTab = null }) {
 
         {activeTab === 'overview' && (
           <AdminOverviewPage
+            role={role}
             stats={stats}
             pilotMetrics={pilotMetrics}
             activity={activity}
@@ -157,7 +156,9 @@ export default function AdminApp({ initialTab = null }) {
             bookings={bookings}
             notifications={notifications}
             ledger={ledger}
-            pendingCount={pendingLedgerCount + pendingRemittancesCount}
+            pendingLedgerCount={pendingLedgerCount}
+            pendingRemittancesCount={pendingRemittancesCount}
+            openSupportCount={openSupportCount}
             canViewPayments={canViewPayments}
             canReconcilePayments={canReconcilePayments}
             onNavigate={setTab}
@@ -180,8 +181,8 @@ export default function AdminApp({ initialTab = null }) {
           />
         )}
         {activeTab === 'support' && <SupportTicketsPage />}
-        {activeTab === 'users' && <UsersManagementPage title="User & Personnel Accounts" />}
-        {activeTab === 'dispatchers' && <UsersManagementPage filterRole="dispatch" title="Dispatcher Management" />}
+        {activeTab === 'users' && <UsersManagementPage title="Staff & User Accounts" />}
+        {activeTab === 'dispatchers' && <UsersManagementPage filterRole="dispatch" title="Dispatch Team Management" />}
         {activeTab === 'organizations' && (
           <OrganizationsPage
             query={orgQuery}
@@ -191,7 +192,7 @@ export default function AdminApp({ initialTab = null }) {
           />
         )}
         {activeTab === 'access' && <RolesPermissionsPage />}
-        {activeTab === 'governance' && <GovernancePage />}
+        {activeTab === 'governance' && <GovernancePage onOpenAudit={() => setTab('audit')} />}
         {activeTab === 'audit' && <AuditLogsPage auditLogs={auditLogs} />}
         {activeTab === 'settings' && <SystemBackupPage />}
       </AdminLayout>

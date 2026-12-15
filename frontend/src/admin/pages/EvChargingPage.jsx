@@ -1,16 +1,19 @@
 import React from 'react';
 import { BatteryCharging, Wrench } from 'lucide-react';
+import { AdminEmptyState, AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
 import { hasPermission } from '@/app/permissions.js';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
 import { Input } from '@/components/ui/input.jsx';
+import { Label } from '@/components/ui/label.jsx';
 import { Progress } from '@/components/ui/progress.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
 
 /**
- * EV Charging Hubs, Charging Sessions, and Vehicle Downtime management page (Slide 7).
+ * EV Charging Hubs, Charging Sessions, and Vehicle Downtime management page
+ * with clear labeled forms and clean empty states.
  */
 export default function EvChargingPage() {
   const {
@@ -18,9 +21,10 @@ export default function EvChargingPage() {
     startChargingSession, completeChargingSession, logDowntime, resolveDowntime,
   } = useApp();
   const canManageEv = hasPermission(currentUser?.role, 'ev.manage.own') || hasPermission(currentUser?.role, 'charging.manage.own');
-  const [vehicleId, setVehicleId] = React.useState('EV-02');
-  const [stationId, setStationId] = React.useState('CHG-01');
-  const [dtVehicleId, setDtVehicleId] = React.useState('EV-01');
+  const eligibleVehicles = fleet.filter(v => !v.tripId && v.status !== 'charging');
+  const [vehicleId, setVehicleId] = React.useState(eligibleVehicles[0]?.id || 'EV-02');
+  const [stationId, setStationId] = React.useState(chargingStations[0]?.id || 'CHG-01');
+  const [dtVehicleId, setDtVehicleId] = React.useState(fleet[0]?.id || 'EV-01');
   const [dtReason, setDtReason] = React.useState('maintenance');
   const [dtNotes, setDtNotes] = React.useState('');
   const [dtCost, setDtCost] = React.useState('');
@@ -28,22 +32,23 @@ export default function EvChargingPage() {
 
   return (
     <div className="space-y-5">
+      {/* Charging Hubs Status Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {chargingStations.map(st => {
           const pct = st.totalBays ? Math.round((st.availableBays / st.totalBays) * 100) : 0;
           return (
             <Card key={st.id} className="admin-surface-card">
-              <CardContent className="p-4">
+              <CardContent className="p-5">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="text-sm font-extrabold text-[#12332c]">{st.name}</div>
-                  <StatusBadge status={st.status} className="shrink-0 px-2 py-0.5 text-[9.5px]" />
+                  <div className="text-[14px] font-bold text-[#102924]">{st.name}</div>
+                  <StatusBadge status={st.status} className="shrink-0 px-2 py-0.5 text-[10px]" />
                 </div>
-                <div className="mt-1 text-xs font-medium text-[#607f76]">{st.municipality} · {st.chargerType} ({st.powerKw} kW)</div>
-                <div className="mt-3 flex items-center justify-between text-xs font-extrabold text-[#144736] tabular-nums">
-                  <span>{st.availableBays} / {st.totalBays} bays free</span>
+                <div className="mt-1 text-xs font-medium text-[#5d7c73]">{st.municipality} · {st.chargerType} ({st.powerKw} kW)</div>
+                <div className="mt-3.5 flex items-center justify-between text-xs font-extrabold text-[#144736] tabular-nums">
+                  <span>{st.availableBays} / {st.totalBays} bays available</span>
                   <span>{pct}%</span>
                 </div>
-                <Progress value={pct} className="mt-1.5 h-1.5" />
+                <Progress value={pct} className="mt-1.5 h-2" />
               </CardContent>
             </Card>
           );
@@ -51,50 +56,79 @@ export default function EvChargingPage() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
+        {/* Charging Sessions Panel */}
         <Card className="admin-surface-card">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><BatteryCharging size={18} className="text-[#184a3a]" /> Charging Sessions &amp; Bay Queue</CardTitle>
-            <CardDescription>Coordinate EV charging stops and update battery state</CardDescription>
+          <CardHeader className="border-b border-[#edf3f0] pb-4">
+            <CardTitle className="flex items-center gap-2">
+              <BatteryCharging size={17} className="text-[#184a3a]" /> Charging Sessions &amp; Bay Queue
+            </CardTitle>
+            <CardDescription>Send an idle EV unit to a charging bay and update charge completion</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 pt-4">
             {canManageEv && (
-              <div className="flex flex-wrap gap-2 rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3">
-                <select value={vehicleId} onChange={e => setVehicleId(e.target.value)} className="h-9 rounded-lg border border-input bg-white px-2.5 text-xs font-semibold">
-                  {fleet.filter(v => !v.tripId && v.status !== 'charging').map(v => <option key={v.id} value={v.id}>{v.id} ({v.battery}%)</option>)}
-                </select>
-                <select value={stationId} onChange={e => setStationId(e.target.value)} className="h-9 flex-1 rounded-lg border border-input bg-white px-2.5 text-xs font-semibold">
-                  {chargingStations.filter(s => s.status !== 'maintenance').map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
-                <Button size="sm" onClick={() => startChargingSession({ vehicleId, stationId })}>Start charge</Button>
+              <div className="admin-toolbar-well grid gap-3 p-3.5 sm:grid-cols-[1fr_1.4fr_auto] sm:items-end">
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-bold text-[#4a6a61]">Select EV Unit</Label>
+                  <AdminSelect value={vehicleId} onChange={e => setVehicleId(e.target.value)} className="w-full">
+                    {eligibleVehicles.length ? eligibleVehicles.map(v => (
+                      <option key={v.id} value={v.id}>{v.id} ({v.battery}%)</option>
+                    )) : <option value="">No idle EVs</option>}
+                  </AdminSelect>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-bold text-[#4a6a61]">Charging Hub</Label>
+                  <AdminSelect value={stationId} onChange={e => setStationId(e.target.value)} className="w-full">
+                    {chargingStations.filter(s => s.status !== 'maintenance').map(s => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </AdminSelect>
+                </div>
+                <Button size="sm" disabled={!eligibleVehicles.length} onClick={() => startChargingSession({ vehicleId, stationId })} className="h-9.5 rounded-xl font-bold">
+                  Start Charge
+                </Button>
               </div>
             )}
-            <div className="divide-y divide-[#edf3f0]">
-              {chargingSessions.map(cs => (
-                <div key={cs.id} className="flex items-center justify-between gap-2 py-2.5 text-xs">
-                  <div>
-                    <div className="font-extrabold text-[#12332c]">{cs.vehicleId} @ {cs.stationName}</div>
-                    <div className="text-[#607f76] tabular-nums">Start: {cs.startBatteryPct}% {cs.endBatteryPct ? `→ End: ${cs.endBatteryPct}%` : ''}</div>
+
+            {chargingSessions.length ? (
+              <div className="divide-y divide-[#edf3f0]">
+                {chargingSessions.map(cs => (
+                  <div key={cs.id} className="flex items-center justify-between gap-2 py-3 text-xs">
+                    <div>
+                      <div className="text-[13px] font-bold text-[#102924]">{cs.vehicleId} @ {cs.stationName}</div>
+                      <div className="mt-0.5 text-[#5d7c73] tabular-nums">
+                        Start: {cs.startBatteryPct}% {cs.endBatteryPct ? `→ End: ${cs.endBatteryPct}%` : ''}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <StatusBadge status={cs.status} className="px-2 py-0.5 text-[10px]" />
+                      {canManageEv && cs.status === 'charging' && (
+                        <Button size="sm" variant="outline" onClick={() => completeChargingSession(cs.id, { endBatteryPct: 90 })} className="h-8 rounded-lg text-xs font-bold">
+                          Mark Done (90%)
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <StatusBadge status={cs.status} className="px-2 py-0.5 text-[9.5px]" />
-                    {canManageEv && cs.status === 'charging' && (
-                      <Button size="sm" variant="outline" onClick={() => completeChargingSession(cs.id, { endBatteryPct: 90 })} className="h-7 text-[11px]">
-                        Finish (90%)
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <AdminEmptyState
+                icon={BatteryCharging}
+                title="No charging sessions yet"
+                description="Select an idle EV unit and charging hub above to log a charge session."
+              />
+            )}
           </CardContent>
         </Card>
 
+        {/* Vehicle Maintenance & Downtime Logs */}
         <Card className="admin-surface-card">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Wrench size={18} className="text-[#184a3a]" /> Vehicle Maintenance &amp; Downtime Logs</CardTitle>
-            <CardDescription>Track charging holds, maintenance, and LTFRB inspections</CardDescription>
+          <CardHeader className="border-b border-[#edf3f0] pb-4">
+            <CardTitle className="flex items-center gap-2">
+              <Wrench size={17} className="text-[#184a3a]" /> Vehicle Maintenance &amp; Downtime Logs
+            </CardTitle>
+            <CardDescription>Put an EV unit on service hold and record repair shop expenses</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 pt-4">
             {canManageEv && (
               <form
                 onSubmit={e => {
@@ -111,39 +145,67 @@ export default function EvChargingPage() {
                   setDtCost('');
                   setDtProvider('');
                 }}
-                className="flex flex-wrap gap-2 rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3"
+                className="admin-toolbar-well space-y-3 p-3.5"
               >
-                <select value={dtVehicleId} onChange={e => setDtVehicleId(e.target.value)} className="h-9 rounded-lg border border-input bg-white px-2.5 text-xs font-semibold">
-                  {fleet.map(v => <option key={v.id} value={v.id}>{v.id}</option>)}
-                </select>
-                <select value={dtReason} onChange={e => setDtReason(e.target.value)} className="h-9 rounded-lg border border-input bg-white px-2.5 text-xs font-semibold">
-                  <option value="maintenance">Maintenance</option>
-                  <option value="inspection">Inspection</option>
-                  <option value="low-battery">Low battery</option>
-                </select>
-                <Input value={dtNotes} onChange={e => setDtNotes(e.target.value)} placeholder="Service or downtime details..." className="h-9 min-w-[160px] flex-1 text-xs" />
-                <Input value={dtProvider} onChange={e => setDtProvider(e.target.value)} placeholder="Shop / provider" className="h-9 w-28 text-xs" />
-                <Input type="number" min="0" value={dtCost} onChange={e => setDtCost(e.target.value)} placeholder="Cost ₱" className="h-9 w-24 text-xs tabular-nums" />
-                <Button type="submit" size="sm">Log</Button>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-bold text-[#4a6a61]">EV Unit</Label>
+                    <AdminSelect value={dtVehicleId} onChange={e => setDtVehicleId(e.target.value)} className="w-full">
+                      {fleet.map(v => <option key={v.id} value={v.id}>{v.id} ({v.model})</option>)}
+                    </AdminSelect>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-bold text-[#4a6a61]">Hold Reason</Label>
+                    <AdminSelect value={dtReason} onChange={e => setDtReason(e.target.value)} className="w-full">
+                      <option value="maintenance">Maintenance</option>
+                      <option value="inspection">LTFRB / LTO Inspection</option>
+                      <option value="low-battery">Low Battery</option>
+                    </AdminSelect>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-bold text-[#4a6a61]">Work Description</Label>
+                  <Input value={dtNotes} onChange={e => setDtNotes(e.target.value)} placeholder="Describe maintenance or repair needed..." className="h-9.5 bg-white text-xs" required />
+                </div>
+                <div className="grid grid-cols-[1fr_120px_auto] items-end gap-2.5">
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-bold text-[#4a6a61]">Shop / Provider</Label>
+                    <Input value={dtProvider} onChange={e => setDtProvider(e.target.value)} placeholder="e.g. Depot Bay 1" className="h-9.5 bg-white text-xs" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-bold text-[#4a6a61]">Cost (₱)</Label>
+                    <Input type="number" min="0" value={dtCost} onChange={e => setDtCost(e.target.value)} placeholder="0" className="h-9.5 bg-white text-xs tabular-nums" />
+                  </div>
+                  <Button type="submit" size="sm" className="h-9.5 rounded-xl font-bold">Log Hold</Button>
+                </div>
               </form>
             )}
-            <div className="divide-y divide-[#edf3f0]">
-              {downtimeRecords.map(dt => (
-                <div key={dt.id} className="flex items-center justify-between gap-2 py-2.5 text-xs">
-                  <div>
-                    <div className="font-extrabold text-[#12332c]">{dt.vehicleId} · <span className="capitalize">{dt.reason}</span></div>
-                    <div className="text-[#607f76]">{dt.notes}</div>
+
+            {downtimeRecords.length ? (
+              <div className="divide-y divide-[#edf3f0]">
+                {downtimeRecords.map(dt => (
+                  <div key={dt.id} className="flex items-center justify-between gap-3 py-3 text-xs">
+                    <div>
+                      <div className="text-[13px] font-bold text-[#102924]">{dt.vehicleId} · <span className="capitalize">{dt.reason}</span></div>
+                      <div className="mt-0.5 text-[#5d7c73]">{dt.notes}</div>
+                    </div>
+                    {dt.resolvedAt ? (
+                      <Badge variant="success" className="text-[10.5px] font-bold">Resolved</Badge>
+                    ) : canManageEv ? (
+                      <Button size="sm" variant="outline" onClick={() => resolveDowntime(dt.id)} className="h-8 rounded-lg text-xs font-bold">Mark Resolved</Button>
+                    ) : (
+                      <Badge variant="warning" className="text-[10.5px] font-bold">Open Hold</Badge>
+                    )}
                   </div>
-                  {dt.resolvedAt ? (
-                    <Badge variant="success" className="text-[9.5px]">Resolved</Badge>
-                  ) : canManageEv ? (
-                    <Button size="sm" variant="outline" onClick={() => resolveDowntime(dt.id)} className="h-7 text-[11px]">Resolve</Button>
-                  ) : (
-                    <Badge variant="warning" className="text-[9.5px]">Open Hold</Badge>
-                  )}
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <AdminEmptyState
+                icon={Wrench}
+                title="No maintenance holds logged"
+                description="All EV units are clear of open service holds."
+              />
+            )}
           </CardContent>
         </Card>
       </div>

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { LifeBuoy, MessageSquarePlus, Search } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, LifeBuoy, MessageSquarePlus } from 'lucide-react';
+import { AdminEmptyState, AdminSearchInput, AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
 import { hasPermission } from '@/app/permissions.js';
 import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
@@ -16,8 +17,8 @@ const CATEGORIES = ['General', 'Complaint', 'Lost & Found', 'Fare Dispute', 'Inc
 const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
 
 /**
- * Customer Support & Incident Tickets console shared by Customer Support Officer (CS - A),
- * Operations Manager (OM - A), Cooperative Admin (CA - V), and Dispatch (DP - L).
+ * Customer Support & Incident Tickets console with clickable triage KPIs,
+ * unified search & status filters, and quick resolution modal.
  */
 export default function SupportTicketsPage({ embedded = false }) {
   const { currentUser, supportTickets, bookings, createSupportTicket, updateSupportTicket } = useApp();
@@ -39,7 +40,11 @@ export default function SupportTicketsPage({ embedded = false }) {
   const [editResolution, setEditResolution] = useState('');
 
   const visible = useMemo(() => (supportTickets || []).filter(t => {
-    if (statusFilter !== 'all' && t.status !== statusFilter) return false;
+    if (statusFilter === 'group_resolved') {
+      if (!['resolved', 'closed'].includes(t.status)) return false;
+    } else if (statusFilter !== 'all' && t.status !== statusFilter) {
+      return false;
+    }
     const text = `${t.id} ${t.requesterName} ${t.category} ${t.subject} ${t.bookingId || ''}`.toLowerCase();
     return text.includes(query.trim().toLowerCase());
   }), [supportTickets, statusFilter, query]);
@@ -50,6 +55,8 @@ export default function SupportTicketsPage({ embedded = false }) {
     escalated: (supportTickets || []).filter(t => t.status === 'escalated').length,
     resolved: (supportTickets || []).filter(t => ['resolved', 'closed'].includes(t.status)).length,
   }), [supportTickets]);
+
+  const toggleStatusCard = key => setStatusFilter(prev => (prev === key ? 'all' : key));
 
   async function handleCreate(e) {
     e.preventDefault();
@@ -81,97 +88,129 @@ export default function SupportTicketsPage({ embedded = false }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {!embedded && (
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          <PortalStatCard label="Open Requests" value={counts.open} note="Needs initial triage" tone="amber" />
-          <PortalStatCard label="In Review" value={counts.inReview} note="Currently handled by staff" tone="sky" />
-          <PortalStatCard label="Escalated" value={counts.escalated} note="Forwarded to Operations Manager" tone="rose" />
-          <PortalStatCard label="Resolved / Closed" value={counts.resolved} note="Completed cases" tone="emerald" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <PortalStatCard
+            icon={Clock}
+            label="Open Requests"
+            value={counts.open}
+            note="Needs initial triage"
+            tone="amber"
+            active={statusFilter === 'open'}
+            onClick={() => toggleStatusCard('open')}
+          />
+          <PortalStatCard
+            icon={LifeBuoy}
+            label="In Review"
+            value={counts.inReview}
+            note="Handled by support team"
+            tone="sky"
+            active={statusFilter === 'in-review'}
+            onClick={() => toggleStatusCard('in-review')}
+          />
+          <PortalStatCard
+            icon={AlertTriangle}
+            label="Escalated"
+            value={counts.escalated}
+            note="Forwarded to Operations"
+            tone="rose"
+            active={statusFilter === 'escalated'}
+            onClick={() => toggleStatusCard('escalated')}
+          />
+          <PortalStatCard
+            icon={CheckCircle2}
+            label="Resolved / Closed"
+            value={counts.resolved}
+            note="Completed support cases"
+            tone="emerald"
+            active={statusFilter === 'group_resolved'}
+            onClick={() => toggleStatusCard('group_resolved')}
+          />
         </div>
       )}
 
       <Card className="admin-surface-card">
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#edf3f0] pb-4">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <LifeBuoy size={18} className="text-[#184a3a]" />
-              Customer Support &amp; Incident Tickets
+              <LifeBuoy size={17} className="text-[#184a3a]" />
+              Support &amp; Incident Tickets ({visible.length})
             </CardTitle>
             <CardDescription>
               {canManage
-                ? 'Manage passenger & driver complaints, lost items, fare disputes, and incident resolutions.'
-                : 'View-only inspection of cooperative customer support tickets and resolutions.'}
+                ? 'Track and resolve passenger or driver complaints, lost items, fare disputes, and emergency alerts.'
+                : 'Read-only view of cooperative customer support cases and resolutions.'}
             </CardDescription>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search size={14} className="absolute left-3 top-2.5 text-[#7a968e]" />
-              <Input
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder="Search tickets..."
-                className="h-9 w-48 pl-8 text-xs"
-              />
-            </div>
-            <select
-              value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value)}
-              className="h-9 rounded-xl border border-input bg-white px-3 text-xs font-bold text-[#184a3a]"
-            >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <AdminSearchInput value={query} onChange={setQuery} placeholder="Search ticket, name, or trip..." />
+            <AdminSelect aria-label="Filter ticket status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
               <option value="all">All Statuses</option>
               {STATUS_OPTIONS.map(s => (
-                <option key={s} value={s}>{s.replace('-', ' ')}</option>
+                <option key={s} value={s} className="capitalize">{s.replace('-', ' ')}</option>
               ))}
-            </select>
+            </AdminSelect>
             {canManage && (
-              <Button size="sm" onClick={() => setNewOpen(true)} className="h-9 rounded-xl font-bold">
+              <Button size="sm" onClick={() => setNewOpen(true)} className="h-9.5 rounded-xl font-bold">
                 <MessageSquarePlus size={14} /> Log Ticket
               </Button>
             )}
           </div>
         </CardHeader>
 
-        <CardContent className="divide-y divide-[#edf3f0]">
+        <CardContent className="p-0">
           {visible.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">No support tickets match the current filter.</p>
-          ) : visible.map(t => (
-            <div key={t.id} className="flex flex-wrap items-start justify-between gap-4 py-4">
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-extrabold text-[#12332c]">{t.id}</span>
-                  <StatusBadge status={t.status} />
-                  <Badge variant={t.priority === 'urgent' || t.priority === 'high' ? 'warning' : 'outline'} className="text-[10px] font-bold uppercase">
-                    {t.priority}
-                  </Badge>
-                  <span className="rounded-md bg-[#f1f6f4] px-2 py-0.5 text-[10.5px] font-bold text-[#3f6459]">
-                    {t.category}
-                  </span>
-                  {t.bookingId && (
-                    <span className="rounded-md bg-sky-50 px-2 py-0.5 font-mono text-[10.5px] font-bold text-sky-700">
-                      {t.bookingId}
-                    </span>
+            <div className="p-6">
+              <AdminEmptyState
+                icon={LifeBuoy}
+                title="No support tickets found"
+                description="Adjust your search or status filter to view all logged support inquiries."
+                actionLabel="Reset filters"
+                onAction={() => { setQuery(''); setStatusFilter('all'); }}
+              />
+            </div>
+          ) : (
+            <div className="divide-y divide-[#edf3f0]">
+              {visible.map(t => (
+                <div key={t.id} className="flex flex-wrap items-start justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#f9fcfb]">
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-md bg-[#eef6f2] px-2 py-0.5 font-mono text-xs font-extrabold text-[#144736]">{t.id}</span>
+                      <StatusBadge status={t.status} />
+                      <Badge variant={t.priority === 'urgent' || t.priority === 'high' ? 'warning' : 'outline'} className="text-[10.5px] font-bold uppercase">
+                        {t.priority}
+                      </Badge>
+                      <span className="rounded-md bg-[#f1f6f4] px-2 py-0.5 text-[11px] font-bold text-[#355a50]">
+                        {t.category}
+                      </span>
+                      {t.bookingId && (
+                        <span className="rounded-md bg-sky-50 px-2 py-0.5 font-mono text-[11px] font-bold text-sky-700">
+                          {t.bookingId}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[14px] font-bold text-[#102924]">{t.subject}</div>
+                    <p className="text-[13px] leading-relaxed text-[#47685e]">{t.description}</p>
+                    <div className="text-xs font-medium text-[#607f76]">
+                      Submitted by <strong className="text-[#143930]">{t.requesterName}</strong> ({t.requesterRole}) · Assigned to{' '}
+                      <span className="font-bold capitalize text-[#184a3a]">{String(t.assignedToRole || 'customer_support').replace(/_/g, ' ')}</span>
+                    </div>
+                    {t.resolutionNote && (
+                      <div className="rounded-xl border border-emerald-200/80 bg-[#f2faf5] px-3.5 py-2.5 text-xs text-[#1d4c3e]">
+                        <strong>Resolution:</strong> {t.resolutionNote} {t.resolvedBy ? `— ${t.resolvedBy}` : ''}
+                      </div>
+                    )}
+                  </div>
+                  {canManage && (
+                    <Button type="button" size="sm" variant="outline" onClick={() => openEdit(t)} className="h-8.5 rounded-xl border-[#cfe0d9] text-xs font-bold text-[#184a3a]">
+                      Update / Resolve
+                    </Button>
                   )}
                 </div>
-                <div className="text-sm font-extrabold text-[#102924]">{t.subject}</div>
-                <p className="text-xs leading-relaxed text-[#4f7067]">{t.description}</p>
-                <div className="text-[11px] font-medium text-[#6d8c83]">
-                  Submitted by <strong>{t.requesterName}</strong> ({t.requesterRole}) · Assigned to{' '}
-                  <span className="font-bold text-[#184a3a]">{String(t.assignedToRole || 'customer_support').replace('_', ' ')}</span>
-                </div>
-                {t.resolutionNote && (
-                  <div className="rounded-xl border border-emerald-200/80 bg-[#f2faf5] px-3 py-2 text-xs text-[#1d4c3e]">
-                    <strong>Resolution:</strong> {t.resolutionNote} {t.resolvedBy ? `— ${t.resolvedBy}` : ''}
-                  </div>
-                )}
-              </div>
-              {canManage && (
-                <Button type="button" size="sm" variant="outline" onClick={() => openEdit(t)} className="h-8 rounded-xl text-xs font-bold">
-                  Update / Resolve
-                </Button>
-              )}
+              ))}
             </div>
-          ))}
+          )}
         </CardContent>
       </Card>
 
@@ -185,15 +224,15 @@ export default function SupportTicketsPage({ embedded = false }) {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label>Category</Label>
-                <select value={category} onChange={e => setCategory(e.target.value)} className="h-9 w-full rounded-xl border border-input bg-white px-2.5 text-xs font-bold">
+                <AdminSelect value={category} onChange={e => setCategory(e.target.value)} className="w-full">
                   {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
+                </AdminSelect>
               </div>
               <div className="space-y-1">
                 <Label>Priority</Label>
-                <select value={priority} onChange={e => setPriority(e.target.value)} className="h-9 w-full rounded-xl border border-input bg-white px-2.5 text-xs font-bold">
+                <AdminSelect value={priority} onChange={e => setPriority(e.target.value)} className="w-full capitalize">
                   {PRIORITIES.map(p => <option key={p} value={p}>{p}</option>)}
-                </select>
+                </AdminSelect>
               </div>
             </div>
             <div className="space-y-1">
@@ -221,7 +260,7 @@ export default function SupportTicketsPage({ embedded = false }) {
                 value={description}
                 onChange={e => setDescription(e.target.value)}
                 placeholder="Describe what happened..."
-                className="w-full rounded-xl border border-input bg-white p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-950/15"
+                className="w-full rounded-xl border border-input bg-white p-3 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-950/15"
                 required
               />
             </div>
@@ -243,17 +282,17 @@ export default function SupportTicketsPage({ embedded = false }) {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label>Status</Label>
-                <select value={editStatus} onChange={e => setEditStatus(e.target.value)} className="h-9 w-full rounded-xl border border-input bg-white px-2.5 text-xs font-bold">
+                <AdminSelect value={editStatus} onChange={e => setEditStatus(e.target.value)} className="w-full capitalize">
                   {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s.replace('-', ' ')}</option>)}
-                </select>
+                </AdminSelect>
               </div>
               <div className="space-y-1">
-                <Label>Escalate / Assign Team</Label>
-                <select value={editAssignee} onChange={e => setEditAssignee(e.target.value)} className="h-9 w-full rounded-xl border border-input bg-white px-2.5 text-xs font-bold">
+                <Label>Assign Team</Label>
+                <AdminSelect value={editAssignee} onChange={e => setEditAssignee(e.target.value)} className="w-full">
                   <option value="customer_support">Customer Support</option>
                   <option value="operations_manager">Operations Manager</option>
                   <option value="dispatch">Dispatch</option>
-                </select>
+                </AdminSelect>
               </div>
             </div>
             <div className="space-y-1">
@@ -263,7 +302,7 @@ export default function SupportTicketsPage({ embedded = false }) {
                 value={editResolution}
                 onChange={e => setEditResolution(e.target.value)}
                 placeholder="Notes shared with requester and management..."
-                className="w-full rounded-xl border border-input bg-white p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-950/15"
+                className="w-full rounded-xl border border-input bg-white p-3 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-950/15"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Database, Download } from 'lucide-react';
+import { Download } from 'lucide-react';
 import {
   ADMIN_NAV_TEMPLATE,
   ADMIN_TAB_SUBTITLES,
@@ -7,8 +7,18 @@ import {
 } from '@/admin/adminNav.js';
 import { formatRoleLabel } from '@/app/permissions.js';
 import PortalShell from '@/components/portal/PortalShell.jsx';
-import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
+
+const ROLE_HINTS = {
+  super_admin: 'Technical infrastructure, tenants, gateways & licensing',
+  cooperative_admin: 'Full cooperative operations, staff accounts & oversight',
+  executive_management: 'Read-only board view across fleet, trips & finances',
+  operations_manager: 'Daily fleet dispatch, drivers, EVs & support',
+  finance: 'Cash & QR Ph ledger, driver remittances & refunds',
+  fleet_officer: 'EV units, charging hubs, odometer & repairs',
+  customer_support: 'Passenger & driver support tickets & inquiries',
+  dispatch: 'Live booking queue, matching & corridor monitoring',
+};
 
 /**
  * Unified BUKTRAMCO Web Admin Portal layout filtering sidebar groups dynamically
@@ -20,8 +30,6 @@ export default function AdminLayout({
   activeBookingsCount,
   pendingRemittancesCount = 0,
   openSupportCount = 0,
-  storageMode,
-  wsConnected,
   hasPerm,
   activeTab,
   onSelectTab,
@@ -49,27 +57,20 @@ export default function AdminLayout({
 
   return (
     <PortalShell
-      portalEyebrow="BUKTRAMCO WEB PORTAL"
+      portalEyebrow="SIGNED IN ROLE"
       portalTitle={formatRoleLabel(role)}
+      portalHint={ROLE_HINTS[role] || 'Authorized cooperative portal'}
       groups={visibleGroups}
       activeId={activeTab}
       onSelect={onSelectTab}
-      pageEyebrow={role === 'executive_management' ? 'EXECUTIVE READ-ONLY OVERSIGHT' : 'COOPERATIVE OPERATIONS'}
+      pageEyebrow={role === 'executive_management' ? 'Executive Read-Only' : 'Admin Portal'}
       pageTitle={activeTitle}
       pageSubtitle={activeSubtitle}
-      headerRight={(
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className="hidden gap-2 rounded-xl border-[#d3e4dd] bg-[#f7faf9] px-3 py-1.5 text-xs font-bold text-[#19453a] md:inline-flex">
-            <Database size={13} className="text-[#1f7a5c]" />
-            {storageMode === 'supabase' ? 'Supabase Live' : 'Live API'} · {wsConnected ? 'WS Active' : 'WS Sync'}
-          </Badge>
-          {canExportReports && (
-            <Button variant="outline" size="sm" onClick={onExportSummary} className="h-9 rounded-xl font-bold">
-              <Download size={14} /> Export CSV
-            </Button>
-          )}
-        </div>
-      )}
+      headerRight={canExportReports ? (
+        <Button variant="outline" size="sm" onClick={onExportSummary} className="h-9.5 gap-1.5 rounded-xl border-[#cfe0d9] font-bold text-[#184a3a]">
+          <Download size={14} /> Export Operations CSV
+        </Button>
+      ) : null}
     >
       {children}
     </PortalShell>
