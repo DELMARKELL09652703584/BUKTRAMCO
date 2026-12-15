@@ -102,7 +102,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
       {pilotCode && step === 'reset' && (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           <div>
-            <span className="font-bold">Pilot Verification Code:</span>{' '}
+            <span className="font-bold">Verification Code:</span>{' '}
             <code className="rounded bg-white px-1.5 py-0.5 font-extrabold tracking-widest text-[#12332c]">{pilotCode}</code>
           </div>
           <button

@@ -165,14 +165,23 @@ router.patch('/users/:id', requireAuth, async (req, res, next) => {
     if (!roleHasPermission(req.user.role, 'platform.users.manage') && !roleHasPermission(req.user.role, 'drivers.manage.own')) {
       return res.status(403).json({ error: 'Not authorized to update users.' });
     }
-    const { role, isActive, fullName } = req.body || {};
+    const { role, isActive, fullName, password } = req.body || {};
+    if (password !== undefined && String(password).length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    }
     const result = await updateState(s => {
       const user = s.users.find(u => u.id === req.params.id);
       if (!user) return { status: 404, error: 'User not found.' };
-      if (role && ROLE_PERMISSIONS[role]) user.role = role;
+      if (role && ROLE_PERMISSIONS[role]) {
+        if (role === 'super_admin' && req.user.role !== 'super_admin') {
+          return { status: 403, error: 'Only Super Admin can assign Super Admin role.' };
+        }
+        user.role = role;
+      }
       if (isActive !== undefined) user.isActive = Boolean(isActive);
       if (fullName?.trim()) user.fullName = fullName.trim();
-      pushAudit(s, req.user, 'user.update', 'user', user.id, { role: user.role, isActive: user.isActive });
+      if (password !== undefined) user.passwordHash = hashPassword(String(password));
+      pushAudit(s, req.user, 'user.update', 'user', user.id, { role: user.role, isActive: user.isActive, passwordReset: Boolean(password) });
       const { passwordHash: _p, ...safe } = user;
       return { user: safe };
     });

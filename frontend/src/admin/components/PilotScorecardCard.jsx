@@ -11,9 +11,9 @@ export default function PilotScorecardCard({ pilotMetrics }) {
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0 border-b border-[#edf3f0] pb-4">
         <div>
           <CardTitle>Service Performance Benchmarks &amp; SLAs</CardTitle>
-          <CardDescription>{pilotMetrics?.pilotScope || 'Valencia City and Malaybalay City · EV Taxi Cooperative Operations'}</CardDescription>
+          <CardDescription>{pilotMetrics?.pilotScope || 'Valencia City & Malaybalay City · EV Taxi Cooperative Operations'}</CardDescription>
         </div>
-        <Badge variant="warning" className="font-bold">Live Operational Targets</Badge>
+        <Badge variant="success" className="font-bold">Live SLA Targets</Badge>
       </CardHeader>
       <CardContent className="pt-4">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

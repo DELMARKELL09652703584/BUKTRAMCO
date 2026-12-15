@@ -87,7 +87,7 @@ export default function UserAccountPage({
                 {currentUser?.email} · {currentUser?.phoneMasked || '+63 917 *** 9001'}
               </div>
               <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[9.5px] font-bold">
-                <Sparkles size={10} /> Verified Pilot Rider
+                <Sparkles size={10} /> Verified BUKTRAMCO Rider
               </div>
             </div>
             {onLogout && (
@@ -122,7 +122,7 @@ export default function UserAccountPage({
           <NotificationAlertsCard />
 
           <div className="rounded-2xl border border-emerald-950/[0.07] bg-white p-4 text-xs shadow-xs">
-            <div className="font-extrabold text-[#12332c]">Pilot Service Coverage</div>
+            <div className="font-extrabold text-[#12332c]">Service Coverage Area</div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {serviceAreas.map(area => (
                 <span key={area.id} className="inline-flex items-center gap-1.5 rounded-xl border border-[#dfeae5] bg-[#f8fbfa] px-2.5 py-1 text-[10.5px] font-semibold text-[#214a40]">

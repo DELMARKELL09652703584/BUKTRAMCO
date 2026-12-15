@@ -23,7 +23,7 @@ export default function DispatchReportsPage({
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#edf3f0] pb-4">
         <div>
           <CardTitle>Dispatch Operational Reports</CardTitle>
-          <CardDescription>Channel mix, pilot SLA metrics, and complete dispatch log export</CardDescription>
+          <CardDescription>Channel mix, operational SLA metrics, and complete dispatch log export</CardDescription>
         </div>
         <Button variant="outline" size="sm" onClick={onExportCsv} className="rounded-xl font-bold">
           <Download size={14} /> Export Dispatch CSV

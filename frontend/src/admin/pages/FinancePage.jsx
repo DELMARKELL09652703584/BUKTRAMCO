@@ -173,7 +173,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
             <Card className="border-emerald-200 bg-[#f3fbf7]">
               <CardHeader>
                 <div className="flex items-center justify-between">
-                  <CardTitle>Phase I | Initial pilot (Active)</CardTitle>
+                  <CardTitle>Phase I | Direct Settlement (Active)</CardTitle>
                   <Badge variant="success">Active</Badge>
                 </div>
               </CardHeader>

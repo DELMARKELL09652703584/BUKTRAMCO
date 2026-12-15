@@ -237,10 +237,10 @@ router.post('/forgot-password/request', async (req, res, next) => {
     return res.json({
       ok: true,
       expiresInMinutes: 10,
-      ...(env.allowDemoSwitch ? { resetCode: code, delivery: 'pilot-code' } : { delivery: 'admin-assisted' }),
+      ...(env.allowDemoSwitch ? { resetCode: code, delivery: 'test-code' } : { delivery: 'admin-assisted' }),
       message: env.allowDemoSwitch
-        ? '6-digit verification code generated for pilot password recovery (expires in 10 minutes).'
-        : 'Verification code issued. Contact BUKTRAMCO Admin or check your dispatch recovery channel.',
+        ? '6-digit verification code generated for automated verification (expires in 10 minutes).'
+        : 'Password recovery request logged. Contact your BUKTRAMCO System Administrator to verify or reset your credentials.',
     });
   } catch (err) {
     next(err);

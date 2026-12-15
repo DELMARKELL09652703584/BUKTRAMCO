@@ -21,7 +21,7 @@ export default function ServiceAreasPage() {
       <Card className="admin-surface-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><MapPin size={18} className="text-[#184a3a]" /> Service Coverage &amp; Fare Tariffs</CardTitle>
-          <CardDescription>Initial pilot: Valencia City &amp; Malaybalay City. Edit flagdown/per-km tariffs and confirm LTFRB Region X authority.</CardDescription>
+          <CardDescription>Active Service Corridor: Valencia City &amp; Malaybalay City. Edit flagdown/per-km tariffs and confirm LTFRB Region X authority.</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>

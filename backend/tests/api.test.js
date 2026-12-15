@@ -359,4 +359,23 @@ test('Admin provisions Driver profile + login credentials and newly created Driv
   });
   assert.equal(recoveredLogin.status, 200);
   assert.equal(recoveredLogin.data.user.driverId, created.data.driver.id);
+
+  // Super Admin resets any user password directly via /api/admin/users/:id
+  const saAuth = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'techadmin@buktramco.ph', password: 'buktramco2026' },
+  });
+  assert.equal(saAuth.status, 200);
+  const adminResetRes = await api(`/api/admin/users/${created.data.account.id}`, {
+    method: 'PATCH',
+    token: saAuth.data.token,
+    body: { password: 'adminSetPass2026' },
+  });
+  assert.equal(adminResetRes.status, 200);
+
+  const loginAfterAdminReset = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'carlo.new@buktramco.ph', password: 'adminSetPass2026' },
+  });
+  assert.equal(loginAfterAdminReset.status, 200);
 });

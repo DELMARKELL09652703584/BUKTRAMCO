@@ -130,7 +130,7 @@ export function statusTone(status) {
 }
 
 export function statusLabel(status) {
-  if (status === 'pilot_active') return 'Pilot active';
+  if (status === 'pilot_active') return 'Active';
   if (status === 'planned_authority_pending') return 'Authority pending';
   if (status === 'driver-en-route') return 'Driver En Route';
   if (status === 'in-progress') return 'In Progress';

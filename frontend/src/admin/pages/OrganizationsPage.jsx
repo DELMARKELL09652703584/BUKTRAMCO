@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input.jsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
 
 function OrganizationStatusBadge({ status }) {
-  const variant = status === 'Pilot active' ? 'success' : status === 'Setup sample' ? 'warning' : 'outline';
+  const variant = status === 'Pilot active' || status === 'Active' ? 'success' : status === 'Setup sample' ? 'warning' : 'outline';
   return <Badge variant={variant} className="text-[10px] font-bold">{status}</Badge>;
 }
 

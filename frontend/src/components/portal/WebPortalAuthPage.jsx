@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Building2, Lock, Mail, Radio, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { ArrowRight, Building2, Lock, Mail, Radio, ShieldCheck, Zap } from 'lucide-react';
 import { useApp } from '@/app/context.jsx';
 import ForgotPasswordPanel from '@/components/mobile/ForgotPasswordPanel.jsx';
 import { Button } from '@/components/ui/button.jsx';
@@ -8,37 +8,29 @@ import { Label } from '@/components/ui/label.jsx';
 
 const PORTAL_META = {
   admin: {
-    badge: 'ADMIN & COOPERATIVE GOVERNANCE',
+    badge: 'ADMIN & OPERATIONS PORTAL',
     title: 'BUKTRAMCO Admin Portal',
-    subtitle: 'Sign in to manage fleet governance, cooperative finances, drivers, and system audits.',
+    subtitle: 'Authorized cooperative personnel sign-in for fleet operations, accounting, drivers, and system governance.',
     expectedWorkspace: 'admin-client',
-    defaultEmail: 'techadmin@buktramco.ph',
+    defaultEmail: 'admin@buktramco.ph',
     icon: Building2,
-    demoRoles: [
-      { label: 'Super Admin', role: 'super_admin' },
-      { label: 'Management', role: 'management' },
-      { label: 'Finance', role: 'finance' },
-    ],
   },
   dispatch: {
-    badge: 'LIVE OPERATIONS DISPATCH',
+    badge: 'DISPATCH OPERATIONS DESK',
     title: 'BUKTRAMCO Dispatch Desk',
-    subtitle: 'Sign in with dispatcher credentials to assign EV taxis and monitor live Bukidnon routes.',
+    subtitle: 'Sign in with authorized dispatcher credentials to assign EV taxis and monitor live Bukidnon routes.',
     expectedWorkspace: 'dispatch',
     defaultEmail: 'dispatch@buktramco.ph',
     icon: Radio,
-    demoRoles: [
-      { label: 'Dispatch Operator', role: 'dispatch' },
-    ],
   },
 };
 
 /**
- * Security Login Gate for Admin and Dispatch Web Portals.
- * Only displays quick demo preset buttons when backend ALLOW_DEMO_SWITCH=true.
+ * Production Login Gate for BUKTRAMCO Admin and Dispatch Web Portals.
+ * Enforces email/password authentication with Role-Based Access Control.
  */
 export default function WebPortalAuthPage({ surface = 'admin' }) {
-  const { allowDemoSwitch, loginWithCredentials, loginDemoRole, storageMode } = useApp();
+  const { loginWithCredentials, storageMode } = useApp();
   const meta = surface === 'dispatch' ? PORTAL_META.dispatch : PORTAL_META.admin;
   const PortalIcon = meta.icon;
 
@@ -54,18 +46,6 @@ export default function WebPortalAuthPage({ surface = 'admin' }) {
     setBusy(true);
     try {
       await loginWithCredentials(email, password, true, [meta.expectedWorkspace]);
-    } catch (err) {
-      setErrorMessage(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleDemoEnter(role) {
-    setErrorMessage('');
-    setBusy(true);
-    try {
-      await loginDemoRole(role, meta.expectedWorkspace);
     } catch (err) {
       setErrorMessage(err.message);
     } finally {
@@ -145,7 +125,7 @@ export default function WebPortalAuthPage({ surface = 'admin' }) {
                   type="password"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  placeholder="Enter operator password"
+                  placeholder="Enter your password"
                   autoComplete="current-password"
                   className="h-11 rounded-xl pl-10"
                   required
@@ -158,38 +138,18 @@ export default function WebPortalAuthPage({ surface = 'admin' }) {
               disabled={busy}
               className="h-11 w-full gap-2 rounded-xl bg-gradient-to-r from-[#195340] to-[#113b2d] text-xs font-extrabold shadow-md shadow-emerald-950/20 hover:brightness-105"
             >
-              <span>{busy ? 'Authenticating...' : 'Sign In to Web Portal'}</span>
+              <span>{busy ? 'Authenticating...' : 'Sign In'}</span>
               <ArrowRight size={15} />
             </Button>
 
-            {allowDemoSwitch && (
-              <div className="space-y-2 border-t border-emerald-950/[0.07] pt-3.5">
-                <div className="flex items-center justify-between text-[10.5px] font-bold text-[#5d7e74]">
-                  <span className="inline-flex items-center gap-1">
-                    <Sparkles size={11} className="text-emerald-600" />
-                    Quick Pilot Demo Unlock
-                  </span>
-                  <span className="rounded bg-[#eef5f2] px-1.5 py-0.5 text-[9.5px] uppercase">{storageMode}</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {meta.demoRoles.map(d => (
-                    <button
-                      type="button"
-                      key={d.role}
-                      disabled={busy}
-                      onClick={() => handleDemoEnter(d.role)}
-                      className="rounded-xl border border-emerald-950/10 bg-[#f6faf8] px-3 py-1.5 text-[11px] font-bold text-[#184a3a] transition hover:border-[#184a3a]/30 hover:bg-[#e8f4ee] cursor-pointer"
-                    >
-                      {d.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="flex items-center justify-center gap-1.5 pt-1 text-[10.5px] text-[#5e7e75]">
-              <ShieldCheck size={12} className="text-[#184a3a]" />
-              <span>Protected with JWT RBAC &amp; Audit Logging</span>
+            <div className="flex items-center justify-between border-t border-emerald-950/[0.06] pt-3 text-[10.5px] text-[#5e7e75]">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck size={12} className="text-[#184a3a]" />
+                Secured with RBAC &amp; Audit Logging
+              </span>
+              <span className="rounded bg-[#eef5f2] px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-[#466a5f]">
+                {storageMode === 'supabase' ? 'CLOUD DB' : 'LIVE API'}
+              </span>
             </div>
           </form>
         )}

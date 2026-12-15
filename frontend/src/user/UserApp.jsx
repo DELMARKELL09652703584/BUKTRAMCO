@@ -141,7 +141,7 @@ export default function UserApp() {
 
   function useCurrentLocation() {
     if (!navigator.geolocation) {
-      setLocationStatus('Location unavailable. Select a pilot landmark on the map or below.');
+      setLocationStatus('Location unavailable. Select a service stop on the map or below.');
       return;
     }
     setLocationStatus('Requesting browser location permission...');

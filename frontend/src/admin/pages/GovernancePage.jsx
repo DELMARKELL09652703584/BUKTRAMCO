@@ -43,15 +43,15 @@ export default function GovernancePage() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="admin-surface-card">
           <CardHeader>
-            <CardTitle>Controlled Deployment Roadmap (~12+ weeks)</CardTitle>
+            <CardTitle>Operations &amp; Fleet Rollout Phases</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2.5 sm:grid-cols-5">
             {[
-              ['WKS 1–2', 'Discovery', 'Rules & data'],
-              ['WKS 3–6', 'Engineering', 'Apps & API'],
-              ['WK 7', 'Testing', 'UAT & training'],
-              ['WK 8+', 'Live pilot', '30 days'],
-              ['AFTER', 'Decision', 'Roll out'],
+              ['STAGE 01', 'Fleet Setup', 'EVs & permits'],
+              ['STAGE 02', 'Onboarding', 'Drivers & logins'],
+              ['STAGE 03', 'Corridor Live', 'Valencia ↔ Malaybalay'],
+              ['STAGE 04', 'Audit & Review', 'SLAs & ledger'],
+              ['STAGE 05', 'Expansion', 'Additional routes'],
             ].map(([wk, title, sub]) => (
               <div key={title} className="rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3 text-center">
                 <div className="text-[9.5px] font-extrabold text-[#184a3a]">{wk}</div>
@@ -64,14 +64,14 @@ export default function GovernancePage() {
 
         <Card className="admin-surface-card">
           <CardHeader>
-            <CardTitle>Cooperative Rollout Action Items</CardTitle>
+            <CardTitle>Cooperative Operations Checklist</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-xs font-medium text-[#2c5449]">
             {[
-              '01 Designate a cooperative project representative (validate workflows, fares & regulatory rules)',
-              '02 Agree on pilot scope and commercial model (3–5 units, personnel, responsibilities)',
-              '03 Approve Statement of Work and pilot MOA (deliverables, acceptance criteria, data rights)',
-              '04 Review pilot results before expansion',
+              '01 Assign designated Transport Manager for fare & dispatch approvals',
+              '02 Validate LTFRB Region X franchises and unit calibration records',
+              '03 Provision verified operator, dispatcher, and driver login accounts',
+              '04 Audit daily Cash & QR Ph remittances before expansion',
             ].map(item => (
               <div key={item} className="flex items-start gap-2 rounded-xl bg-[#f7fbf9] px-3 py-2.5">
                 <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-emerald-600" />

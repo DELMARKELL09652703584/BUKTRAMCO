@@ -1,18 +1,21 @@
 import React from 'react';
-import { UserPlus } from 'lucide-react';
+import { KeyRound, UserPlus } from 'lucide-react';
 import { CreateUserModal } from '@/admin/components/AdminModals.jsx';
 import { useApp } from '@/app/context.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog.jsx';
+import { Input } from '@/components/ui/input.jsx';
+import { Label } from '@/components/ui/label.jsx';
 import { Switch } from '@/components/ui/switch.jsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
 
 /**
  * RBAC User & Dispatcher account management page supporting role filtering,
- * role reassignment, active account toggles, and new account provisioning.
+ * role reassignment, password resets, active toggles, and account provisioning.
  */
 export default function UsersManagementPage({ filterRole = null, title = 'User & Dispatcher Management' }) {
-  const { users, drivers, createUser, updateUser } = useApp();
+  const { users, drivers, createUser, updateUser, pushToast } = useApp();
   const [roleFilter, setRoleFilter] = React.useState(filterRole || 'all');
   const [addOpen, setAddOpen] = React.useState(false);
   const [fullName, setFullName] = React.useState('');
@@ -21,6 +24,9 @@ export default function UsersManagementPage({ filterRole = null, title = 'User &
   const [role, setRole] = React.useState(filterRole || 'dispatch');
   const [phone, setPhone] = React.useState('');
   const [driverId, setDriverId] = React.useState('');
+
+  const [resetTarget, setResetTarget] = React.useState(null);
+  const [newUserPassword, setNewUserPassword] = React.useState('');
 
   const effectiveFilter = filterRole || roleFilter;
   const visible = users.filter(u => effectiveFilter === 'all' || u.role === effectiveFilter);
@@ -41,6 +47,21 @@ export default function UsersManagementPage({ filterRole = null, title = 'User &
       setPassword('');
       setPhone('');
       setAddOpen(false);
+    }
+  }
+
+  async function handlePasswordReset(e) {
+    e.preventDefault();
+    if (!resetTarget) return;
+    if (newUserPassword.length < 6) {
+      pushToast('Password must be at least 6 characters.', 'error');
+      return;
+    }
+    const updated = await updateUser(resetTarget.id, { password: newUserPassword });
+    if (updated) {
+      pushToast(`Password updated for ${resetTarget.fullName}.`);
+      setNewUserPassword('');
+      setResetTarget(null);
     }
   }
 
@@ -75,6 +96,7 @@ export default function UsersManagementPage({ filterRole = null, title = 'User &
               <TableHead>Role</TableHead>
               <TableHead>Phone (Masked)</TableHead>
               <TableHead>Active</TableHead>
+              <TableHead className="text-right">Security</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -100,6 +122,18 @@ export default function UsersManagementPage({ filterRole = null, title = 'User &
                 <TableCell>
                   <Switch checked={u.isActive !== false} onCheckedChange={checked => updateUser(u.id, { isActive: checked })} />
                 </TableCell>
+                <TableCell className="text-right">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => { setResetTarget(u); setNewUserPassword(''); }}
+                    className="h-8 gap-1 rounded-lg text-[11px] font-bold"
+                  >
+                    <KeyRound size={12} />
+                    Reset Password
+                  </Button>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -124,6 +158,35 @@ export default function UsersManagementPage({ filterRole = null, title = 'User &
         setPhone={setPhone}
         onSubmit={handleCreate}
       />
+
+      <Dialog open={Boolean(resetTarget)} onOpenChange={open => { if (!open) setResetTarget(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Set New Account Password</DialogTitle>
+            <DialogDescription>
+              Update sign-in password for <strong>{resetTarget?.fullName}</strong> ({resetTarget?.email}).
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handlePasswordReset} className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-reset-user-pass">New Password (min. 6 characters)</Label>
+              <Input
+                id="admin-reset-user-pass"
+                type="password"
+                minLength={6}
+                value={newUserPassword}
+                onChange={e => setNewUserPassword(e.target.value)}
+                placeholder="Enter new password"
+                required
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setResetTarget(null)}>Cancel</Button>
+              <Button type="submit">Update Password</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

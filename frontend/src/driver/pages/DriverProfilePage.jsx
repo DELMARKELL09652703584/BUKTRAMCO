@@ -103,7 +103,7 @@ export default function DriverProfilePage({
       <Alert className="rounded-2xl">
         <AlertTriangle className="h-4 w-4 text-amber-600" />
         <AlertDescription className="text-[11px]">
-          Phase 1 pilot: driver-entered battery telemetry and manual hub charging logs.
+          Standard Operations: driver-submitted battery telemetry and manual hub charging logs.
         </AlertDescription>
       </Alert>
     </div>

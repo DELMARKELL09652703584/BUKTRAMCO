@@ -26,13 +26,6 @@ function initialWorkspaceForSurface(surface) {
   return 'admin-client';
 }
 
-function roleForSurfaceWorkspace(targetWorkspace, adminProfile = 'super_admin') {
-  if (targetWorkspace === 'dispatch') return 'dispatch';
-  if (targetWorkspace === 'user') return 'passenger';
-  if (targetWorkspace === 'driver') return 'driver';
-  return adminProfile || 'super_admin';
-}
-
 function pathForWorkspace(targetWorkspace) {
   if (targetWorkspace === 'dispatch') return '/dispatch';
   if (targetWorkspace === 'admin-client') return '/admin';
@@ -94,7 +87,7 @@ export function AppProvider({ children }) {
   const [workspace, setWorkspaceState] = useState(() => initialWorkspaceForSurface(appSurface));
   const [adminProfile, setAdminProfileState] = useState('super_admin');
   const [strictAuthMode, setStrictAuthMode] = useState(hasStrictAuthFlag);
-  const [allowDemoSwitch, setAllowDemoSwitch] = useState(true);
+  const [allowDemoSwitch, setAllowDemoSwitch] = useState(false);
   const [passengerAuthenticated, setPassengerAuthenticated] = useState(() => hasPortalAuthFlag('user'));
   const [driverAuthenticated, setDriverAuthenticated] = useState(() => hasPortalAuthFlag('driver'));
   const [webPortalAuthenticated, setWebPortalAuthenticated] = useState(
@@ -461,55 +454,22 @@ export function AppProvider({ children }) {
     }
   }, [browserOffline, syncOfflineQueue]);
 
-  const switchWorkspace = useCallback(async (targetWorkspace, options = {}) => {
+  const switchWorkspace = useCallback(async (targetWorkspace) => {
     const allowedSpaces = SURFACE_WORKSPACES[appSurface];
     const safeWorkspace = allowedSpaces.includes(targetWorkspace) ? targetWorkspace : allowedSpaces[0];
     setWorkspaceState(safeWorkspace);
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', pathForWorkspace(safeWorkspace));
     }
-    if (strictAuthMode) return;
-
-    const targetRole = roleForSurfaceWorkspace(safeWorkspace, options.profile || adminProfile);
-
-    try {
-      const payload = options.driverId ? { driverId: options.driverId } : { role: targetRole };
-      const res = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: payload, token: '' });
-      setStoredToken(res.token);
-      setCurrentUser(res.user);
-      if (['management', 'dispatch', 'finance'].includes(targetRole)) {
-        setAdminProfileState(targetRole);
-      }
-      await refreshBootstrap(res.token);
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
-  }, [adminProfile, appSurface, pushToast, refreshBootstrap, strictAuthMode]);
+  }, [appSurface]);
 
   const switchAdminProfile = useCallback(async (nextProfile) => {
     setAdminProfileState(nextProfile);
-    if (strictAuthMode) return;
-    try {
-      const res = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { role: nextProfile }, token: '' });
-      setStoredToken(res.token);
-      setCurrentUser(res.user);
-      await refreshBootstrap(res.token);
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
-  }, [pushToast, refreshBootstrap, strictAuthMode]);
+  }, []);
 
-  const switchDriverAccount = useCallback(async (driverId) => {
-    try {
-      const res = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { driverId }, token: '' });
-      setStoredToken(res.token);
-      setCurrentUser(res.user);
-      await refreshBootstrap(res.token);
-      pushToast(`Signed in as ${res.user.fullName}.`);
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
-  }, [pushToast, refreshBootstrap]);
+  const switchDriverAccount = useCallback(async () => {
+    pushToast('Sign out and sign in with the target driver credentials.', 'error');
+  }, [pushToast]);
 
   const loginWithCredentials = useCallback(async (email, password, lockStrict = true, expectedWorkspaces = null) => {
     const res = await apiRequest('/api/auth/login', { method: 'POST', body: { email, password }, token: '' });
@@ -1123,7 +1083,7 @@ export function AppProvider({ children }) {
       setOfflineQueue([]);
       setActiveTripId(null);
       await refreshBootstrap();
-      pushToast('Demo data reset to initial pilot baseline.');
+      pushToast('System records reset to baseline.');
     } catch (err) {
       pushToast(err.message, 'error');
     }
