@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, EyeOff, LogIn, ShieldCheck, Sparkles, UserPlus, Zap } from 'lucide-react';
+import { Eye, EyeOff, LogIn, ShieldCheck, UserPlus, Zap } from 'lucide-react';
 import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Input } from '@/components/ui/input.jsx';
@@ -18,7 +18,6 @@ export default function UserAuthPage({
   loginPass,
   setLoginPass,
   onLogin,
-  onDemoLogin,
   regName,
   setRegName,
   regEmail,
@@ -136,22 +135,6 @@ export default function UserAuthPage({
             <p className="rounded-xl bg-[#f4f8f6] px-3 py-2 text-[10.5px] leading-relaxed text-[#4d6e64]">
               <strong>Drivers:</strong> Sign in directly using the email and password created for you by BUKTRAMCO Admin.
             </p>
-
-            <div className="flex items-center gap-2 pt-0.5 text-[10px] font-semibold text-[#78928a]">
-              <span className="h-px flex-1 bg-[#e3ece8]" />
-              <span>OR DEMO PREVIEW</span>
-              <span className="h-px flex-1 bg-[#e3ece8]" />
-            </div>
-
-            <Button
-              type="button"
-              variant="outline"
-              disabled={submitting}
-              onClick={onDemoLogin}
-              className="h-10 w-full rounded-xl border-[#d4e4dd] bg-[#f7fbf9] text-xs font-bold text-[#144736] hover:bg-[#e8f4ee]"
-            >
-              <Sparkles size={14} /> Continue as Demo Rider (Alex)
-            </Button>
           </form>
         ) : (
           <form onSubmit={onRegister} className="space-y-2.5 rounded-2xl border border-emerald-950/[0.08] bg-white p-4 shadow-xs">

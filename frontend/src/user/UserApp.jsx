@@ -28,7 +28,7 @@ export default function UserApp() {
   const {
     currentUser, passengerAuthenticated, bookings, drivers, bookingSchedules, rangePolicy, fleet, serviceAreas, governance, notifications, ledger,
     createBooking, selectBookingDriver, cancelBooking, submitFeedback, setActiveTripId, loginWithCredentials,
-    registerPassenger, enterDemoPassenger, logoutPassenger, updateProfile, markAllNotificationsRead, pushToast,
+    registerPassenger, logoutPassenger, updateProfile, markAllNotificationsRead, pushToast,
   } = useApp();
 
   const role = currentUser?.role || 'passenger';
@@ -242,22 +242,6 @@ export default function UserApp() {
     }
   }
 
-  async function handleDemoContinue() {
-    setAuthError('');
-    setAuthSubmitting(true);
-    try {
-      await enterDemoPassenger();
-      setEditNameOverride(null);
-      setAuthMode('profile');
-      setTab('home');
-    } catch (err) {
-      setAuthError(err.message);
-      pushToast(err.message, 'error');
-    } finally {
-      setAuthSubmitting(false);
-    }
-  }
-
   function handlePassengerLogout() {
     logoutPassenger();
     setEditNameOverride(null);
@@ -291,7 +275,6 @@ export default function UserApp() {
           loginPass={loginPass}
           setLoginPass={setLoginPass}
           onLogin={handlePassengerLogin}
-          onDemoLogin={handleDemoContinue}
           regName={regName}
           setRegName={setRegName}
           regEmail={regEmail}

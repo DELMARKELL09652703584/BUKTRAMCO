@@ -490,27 +490,6 @@ export function AppProvider({ children }) {
     return res.user;
   }, [pushToast, refreshBootstrap]);
 
-  const enterDemoPortal = useCallback(async (portalWorkspace, role, toastLabel) => {
-    const res = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { role }, token: '' });
-    setStoredToken(res.token);
-    setCurrentUser(res.user);
-    setStrictAuthMode(false);
-    persistStrictAuthFlag(false);
-    persistPortalAuthFlag(portalWorkspace, true);
-    persistPortalAuthFlag(portalWorkspace === 'driver' ? 'user' : 'driver', false);
-    setPassengerAuthenticated(portalWorkspace === 'user');
-    setDriverAuthenticated(portalWorkspace === 'driver');
-    setWorkspaceState(portalWorkspace);
-    await refreshBootstrap(res.token);
-    pushToast(`Signed in as ${toastLabel} ${res.user.fullName}.`);
-    return res.user;
-  }, [pushToast, refreshBootstrap]);
-
-  const enterDemoPassenger = useCallback(
-    () => enterDemoPortal('user', 'passenger', 'demo rider'),
-    [enterDemoPortal],
-  );
-
   const logoutPortal = useCallback((_portalWorkspace, label) => {
     persistPortalAuthFlag('user', false);
     persistPortalAuthFlag('driver', false);
@@ -1077,7 +1056,6 @@ export function AppProvider({ children }) {
     refreshBootstrap,
     loginWithCredentials,
     registerPassenger,
-    enterDemoPassenger,
     logoutPassenger,
     logoutDriver,
     updateProfile,
