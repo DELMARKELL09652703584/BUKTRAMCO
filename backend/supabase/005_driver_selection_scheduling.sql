@@ -85,3 +85,46 @@ create table if not exists public.booking_status_history (
 
 create index if not exists idx_booking_schedules_driver_window on public.booking_schedules(driver_id, scheduled_start, scheduled_end);
 create index if not exists idx_booking_status_history_booking on public.booking_status_history(booking_id, changed_at desc);
+
+alter table public.booking_schedules enable row level security;
+alter table public.driver_assignments enable row level security;
+alter table public.booking_responses enable row level security;
+alter table public.driver_availability enable row level security;
+alter table public.booking_status_history enable row level security;
+
+drop policy if exists "booking_schedules_org_read" on public.booking_schedules;
+create policy "booking_schedules_org_read" on public.booking_schedules
+  for select to authenticated using (
+    public.current_app_role() = 'super_admin'
+    or organization_id = public.current_org_id()
+  );
+
+drop policy if exists "driver_assignments_org_read" on public.driver_assignments;
+create policy "driver_assignments_org_read" on public.driver_assignments
+  for select to authenticated using (
+    public.current_app_role() = 'super_admin'
+    or (organization_id = public.current_org_id() and public.current_app_role() in ('management', 'dispatch'))
+    or (public.current_app_role() = 'driver' and driver_id = ((select auth.jwt()) -> 'app_metadata' ->> 'driver_id'))
+  );
+
+drop policy if exists "booking_responses_org_read" on public.booking_responses;
+create policy "booking_responses_org_read" on public.booking_responses
+  for select to authenticated using (
+    public.current_app_role() = 'super_admin'
+    or (organization_id = public.current_org_id() and public.current_app_role() in ('management', 'dispatch'))
+    or (public.current_app_role() = 'driver' and driver_id = ((select auth.jwt()) -> 'app_metadata' ->> 'driver_id'))
+  );
+
+drop policy if exists "driver_availability_org_read" on public.driver_availability;
+create policy "driver_availability_org_read" on public.driver_availability
+  for select to authenticated using (
+    public.current_app_role() = 'super_admin'
+    or organization_id = public.current_org_id()
+  );
+
+drop policy if exists "booking_status_history_org_read" on public.booking_status_history;
+create policy "booking_status_history_org_read" on public.booking_status_history
+  for select to authenticated using (
+    public.current_app_role() = 'super_admin'
+    or (organization_id = public.current_org_id() and public.current_app_role() in ('management', 'dispatch', 'driver', 'passenger'))
+  );

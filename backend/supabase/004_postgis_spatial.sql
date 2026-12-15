@@ -1,7 +1,7 @@
 -- BUKTRAMCO EV Taxi - PostGIS Spatial Layer, GPS Telemetry, and Discount Policies
 -- Run after 001_schema.sql, 002_rls_policies.sql, and 003_seed.sql in Supabase SQL Editor.
 
-create extension if not exists postgis;
+create extension if not exists postgis with schema extensions;
 
 -- Spatial geography columns for real distance & nearest-vehicle queries
 alter table public.vehicles
@@ -67,6 +67,8 @@ returns table (
 )
 language sql
 stable
+security invoker
+set search_path = public, extensions
 as $$
   select
     v.id as vehicle_id,
@@ -83,3 +85,20 @@ as $$
     and v.estimated_range_km >= required_range
   order by distance_meters asc, v.estimated_range_km desc;
 $$;
+
+alter table public.gps_telemetry_logs enable row level security;
+alter table public.discount_policies enable row level security;
+
+drop policy if exists "gps_telemetry_logs_org_read" on public.gps_telemetry_logs;
+create policy "gps_telemetry_logs_org_read" on public.gps_telemetry_logs
+  for select to authenticated using (
+    public.current_app_role() = 'super_admin'
+    or (organization_id = public.current_org_id() and public.current_app_role() in ('management', 'dispatch'))
+  );
+
+drop policy if exists "discount_policies_org_read" on public.discount_policies;
+create policy "discount_policies_org_read" on public.discount_policies
+  for select to authenticated using (
+    public.current_app_role() = 'super_admin'
+    or organization_id = public.current_org_id()
+  );

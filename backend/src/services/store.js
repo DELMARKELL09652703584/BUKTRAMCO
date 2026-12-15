@@ -50,6 +50,14 @@ async function persistLocalState(state) {
   lastDbMtimeMs = stat ? stat.mtimeMs : null;
 }
 
+async function upsertRows(sb, table, rows, options) {
+  if (!rows || (Array.isArray(rows) && rows.length === 0)) return;
+  const { error } = await sb.from(table).upsert(rows, options);
+  if (error) {
+    throw new Error(`Supabase upsert on '${table}' failed: ${error.message}`);
+  }
+}
+
 /**
  * Loads full state from Supabase when configured, or from local JSON store otherwise.
  */
@@ -61,7 +69,9 @@ export async function readState() {
 
   const [
     orgs, users, areas, stations, drivers, vehicles, policies,
-    bookings, payments, remittances, sessions, downtime, feedback, notifications, auditLogs, governance,
+    bookings, schedules, assignments, responses, statusHistory,
+    payments, remittances, sessions, downtime, discounts, gpsLogs,
+    feedback, notifications, auditLogs, governance,
   ] = await Promise.all([
     sb.from('organizations').select('*').order('id'),
     sb.from('app_users').select('*').order('id'),
@@ -71,17 +81,28 @@ export async function readState() {
     sb.from('vehicles').select('*').order('id'),
     sb.from('range_guard_policies').select('*').eq('organization_id', 'ORG-001').maybeSingle(),
     sb.from('bookings').select('*').order('requested_at', { ascending: false }),
+    sb.from('booking_schedules').select('*').order('scheduled_start', { ascending: true }),
+    sb.from('driver_assignments').select('*').order('created_at', { ascending: false }),
+    sb.from('booking_responses').select('*').order('responded_at', { ascending: false }),
+    sb.from('booking_status_history').select('*').order('changed_at', { ascending: false }).limit(200),
     sb.from('payments').select('*').order('created_at', { ascending: false }),
     sb.from('remittances').select('*').order('created_at', { ascending: false }),
     sb.from('charging_sessions').select('*').order('started_at', { ascending: false }),
     sb.from('downtime_records').select('*').order('started_at', { ascending: false }),
+    sb.from('discount_policies').select('*').order('id'),
+    sb.from('gps_telemetry_logs').select('*').order('recorded_at', { ascending: false }).limit(100),
     sb.from('trip_feedback').select('*'),
-    sb.from('notifications').select('*').order('created_at', { ascending: false }),
+    sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(40),
     sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(80),
     sb.from('governance_settings').select('*').eq('organization_id', 'ORG-001').maybeSingle(),
   ]);
 
-  const errors = [orgs, users, areas, stations, drivers, vehicles, bookings, payments, remittances, sessions, downtime, notifications, auditLogs]
+  const errors = [
+    orgs, users, areas, stations, drivers, vehicles, policies,
+    bookings, schedules, assignments, responses, statusHistory,
+    payments, remittances, sessions, downtime, discounts, gpsLogs,
+    feedback, notifications, auditLogs, governance,
+  ]
     .map(r => r.error)
     .filter(Boolean);
 
@@ -93,6 +114,8 @@ export async function readState() {
   const feedbackMap = new Map((feedback.data || []).map(f => [f.booking_id, { rating: f.rating, comment: f.comment }]));
   const stationMap = new Map((stations.data || []).map(s => [s.id, s.name]));
   const driverMap = new Map((drivers.data || []).map(d => [d.id, d.full_name]));
+  const vehicleRows = vehicles.data || [];
+  const vehicleMap = new Map(vehicleRows.map(v => [v.id, v]));
 
   return {
     organizations: (orgs.data || []).map(o => ({
@@ -115,12 +138,29 @@ export async function readState() {
       chargerType: s.charger_type, powerKw: s.power_kw, totalBays: s.total_bays,
       availableBays: s.available_bays, status: s.status, lng: Number(s.map_x), lat: Number(s.map_y),
     })),
-    drivers: (drivers.data || []).map(d => ({
-      id: d.id, organizationId: d.organization_id, name: d.full_name, licenseNo: d.license_no,
-      phoneMasked: d.phone_masked, unit: d.assigned_vehicle_id, online: d.is_online,
-      tripsToday: d.trips_today, earnings: d.earnings_today_php, rating: Number(d.rating),
-    })),
-    fleet: (vehicles.data || []).map(v => ({
+    drivers: (drivers.data || []).map(d => {
+      const assignedVehicle = vehicleMap.get(d.assigned_vehicle_id);
+      return {
+        id: d.id,
+        organizationId: d.organization_id,
+        name: d.full_name,
+        licenseNo: d.license_no,
+        phoneMasked: d.phone_masked,
+        unit: d.assigned_vehicle_id,
+        online: d.is_online,
+        status: d.status || assignedVehicle?.status || (d.is_online ? 'available' : 'offline'),
+        battery: assignedVehicle?.battery_pct ?? 80,
+        badgeLabel: d.badge_label || 'VERIFIED DRIVER',
+        avatarColor: d.avatar_color || '#184a3a',
+        availableFrom: String(d.available_from || '05:00').slice(0, 5),
+        availableUntil: String(d.available_until || '22:00').slice(0, 5),
+        tripsToday: d.trips_today,
+        earnings: d.earnings_today_php,
+        rating: Number(d.rating),
+        shiftStartedAt: d.shift_started_at || null,
+      };
+    }),
+    fleet: vehicleRows.map(v => ({
       id: v.id, organizationId: v.organization_id, plate: v.plate_no, model: v.model,
       driverId: v.driver_id, driver: v.driver_name, status: v.status, battery: v.battery_pct,
       rangeKm: v.estimated_range_km, location: v.location_label, zone: v.zone,
@@ -129,12 +169,35 @@ export async function readState() {
       ltfrbCaseNo: v.ltfrb_case_no,
       franchiseStatus: v.franchise_status, meterCalibratedAt: v.meter_calibrated_at, tripId: v.active_trip_id,
     })),
-    bookingSchedules: seed.bookingSchedules || [],
-    driverAssignments: seed.driverAssignments || [],
-    bookingResponses: seed.bookingResponses || [],
-    bookingStatusHistory: seed.bookingStatusHistory || [],
-    discountPolicies: seed.discountPolicies,
-    gpsLogs: seed.gpsLogs,
+    discountPolicies: (discounts.data || []).map(d => ({
+      id: d.id, organizationId: d.organization_id, name: d.name,
+      discountPct: d.discount_pct, requiresIdCheck: d.requires_id_check, isActive: d.is_active,
+    })),
+    gpsLogs: (gpsLogs.data || []).map(g => ({
+      id: g.id, organizationId: g.organization_id, vehicleId: g.vehicle_id, driverId: g.driver_id,
+      lat: Number(g.lat), lng: Number(g.lng), speedKph: Number(g.speed_kph || 0), recordedAt: g.recorded_at,
+    })),
+    bookingSchedules: (schedules.data || []).map(s => ({
+      id: s.id, organizationId: s.organization_id, bookingId: s.booking_id,
+      driverId: s.driver_id, vehicleId: s.vehicle_id,
+      scheduledStart: s.scheduled_start, scheduledEnd: s.scheduled_end,
+      scheduleStatus: s.schedule_status, createdAt: s.created_at,
+    })),
+    driverAssignments: (assignments.data || []).map(a => ({
+      id: a.id, organizationId: a.organization_id, bookingId: a.booking_id,
+      driverId: a.driver_id, vehicleId: a.vehicle_id, assignmentMode: a.assignment_mode,
+      assignedByUserId: a.assigned_by_user_id, assignedByRole: a.assigned_by_role, createdAt: a.created_at,
+    })),
+    bookingResponses: (responses.data || []).map(r => ({
+      id: r.id, organizationId: r.organization_id, bookingId: r.booking_id,
+      driverId: r.driver_id, response: r.response, reason: r.reason || '', respondedAt: r.responded_at,
+    })),
+    bookingStatusHistory: (statusHistory.data || []).map(h => ({
+      id: h.id, organizationId: h.organization_id, bookingId: h.booking_id,
+      fromStatus: h.from_status, toStatus: h.to_status,
+      changedByUserId: h.changed_by_user_id, changedByRole: h.changed_by_role,
+      note: h.note || '', changedAt: h.changed_at,
+    })),
     rangePolicy: policies.data ? {
       organizationId: policies.data.organization_id,
       pickupEstimateKm: policies.data.pickup_estimate_km,
@@ -143,22 +206,32 @@ export async function readState() {
       lowBatteryThresholdPct: policies.data.low_battery_threshold_pct,
       updatedBy: policies.data.updated_by,
     } : seed.rangePolicy,
-    bookings: (bookings.data || []).map(b => ({
-      id: b.id, organizationId: b.organization_id, passengerUserId: b.passenger_user_id,
-      passenger: b.passenger_name, passengerPhoneMasked: b.passenger_phone_masked,
-      pickup: b.pickup_label, dropoff: b.dropoff_label, serviceAreaId: b.service_area_id,
-      fare: b.final_fare_php ?? b.estimated_fare_php, meterFare: b.meter_fare_php,
-      discount: b.authorized_discount_php, discountReason: b.discount_reason || 'None',
-      status: b.status, stage: b.stage, channel: b.channel, payment: b.payment_method,
-      requestedAt: new Date(b.requested_at).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),
-      requestedAtIso: b.requested_at, matchedAtIso: b.matched_at, acceptedAtIso: b.accepted_at,
-      pickedUpAtIso: b.picked_up_at, tripStartedAtIso: b.trip_started_at, completedAtIso: b.completed_at,
-      distanceKm: b.distance_km, etaMin: b.eta_min, rangeRequired: b.range_required_km,
-      suggestedUnit: b.suggested_unit_id, unit: b.assigned_vehicle_id,
-      driverId: b.assigned_driver_id, driver: b.assigned_driver_name,
-      note: b.note, clientSyncId: b.client_sync_id, offlineBuffered: b.offline_buffered,
-      feedback: feedbackMap.get(b.id) || null,
-    })),
+    bookings: (bookings.data || []).map(b => {
+      const assignedVehicle = vehicleMap.get(b.assigned_vehicle_id);
+      return {
+        id: b.id, organizationId: b.organization_id, passengerUserId: b.passenger_user_id,
+        passenger: b.passenger_name, passengerPhoneMasked: b.passenger_phone_masked,
+        pickup: b.pickup_label, dropoff: b.dropoff_label, serviceAreaId: b.service_area_id,
+        fare: b.final_fare_php ?? b.estimated_fare_php, meterFare: b.meter_fare_php,
+        discount: b.authorized_discount_php, discountReason: b.discount_reason || 'None',
+        status: b.status, stage: b.stage, channel: b.channel, payment: b.payment_method,
+        requestedAt: new Date(b.requested_at).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),
+        requestedAtIso: b.requested_at, scheduledAtIso: b.scheduled_at, isScheduled: Boolean(b.is_scheduled),
+        selectedDriverId: b.selected_driver_id || null,
+        driverResponse: b.driver_response || 'pending',
+        driverRespondedAtIso: b.driver_responded_at || null,
+        assignmentMode: b.assignment_mode || 'passenger_selected',
+        matchedAtIso: b.matched_at, acceptedAtIso: b.accepted_at,
+        pickedUpAtIso: b.picked_up_at, tripStartedAtIso: b.trip_started_at, completedAtIso: b.completed_at,
+        distanceKm: b.distance_km, etaMin: b.eta_min, rangeRequired: b.range_required_km,
+        suggestedUnit: b.suggested_unit_id, unit: b.assigned_vehicle_id,
+        vehicleModel: assignedVehicle?.model || null,
+        vehiclePlate: assignedVehicle?.plate_no || null,
+        driverId: b.assigned_driver_id, driver: b.assigned_driver_name,
+        note: b.note, clientSyncId: b.client_sync_id, offlineBuffered: b.offline_buffered,
+        feedback: feedbackMap.get(b.id) || null,
+      };
+    }),
     ledger: (payments.data || []).map(p => ({
       id: p.id, organizationId: p.organization_id, trip: p.booking_id, driverId: p.driver_id,
       driver: p.driver_name, amount: p.amount_php, meterFare: p.meter_fare_php,
@@ -186,7 +259,15 @@ export async function readState() {
       notes: d.notes, startedAt: d.started_at, resolvedAt: d.resolved_at, resolvedBy: d.resolved_by,
     })),
     notifications: (notifications.data || []).map(n => ({
-      id: n.id, organizationId: n.organization_id, type: n.type, text: n.message, time: 'Recent',
+      id: n.id,
+      organizationId: n.organization_id,
+      type: n.type,
+      targetRole: n.target_role || 'all',
+      targetUserId: n.target_user_id || null,
+      read: Boolean(n.is_read),
+      text: n.message,
+      createdAt: n.created_at,
+      time: new Date(n.created_at).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),
     })),
     auditLogs: (auditLogs.data || []).map(a => ({
       id: a.id, organizationId: a.organization_id, actorUserId: a.actor_user_id,
@@ -288,47 +369,52 @@ export function pushNotification(state, type, text, organizationId = 'ORG-001', 
   return dispatchNotification(state, { type, text, organizationId, targetRole, targetUserId });
 }
 
-async function syncToSupabase(state) {
+/**
+ * Persists full application state to Supabase Postgres in parent-first foreign-key order.
+ */
+export async function syncToSupabase(state) {
   const sb = getSupabaseAdmin();
   if (!sb) return;
 
+  // Stage 1: Organizations
+  await upsertRows(sb, 'organizations', (state.organizations || []).map(o => ({
+    id: o.id, name: o.name, region: o.region, unit_count: o.units, member_count: o.members,
+    pilot_status: o.status, scope_label: o.scope,
+  })));
+
+  // Stage 2: Core reference entities per organization
   await Promise.all([
-    sb.from('organizations').upsert(state.organizations.map(o => ({
-      id: o.id, name: o.name, region: o.region, unit_count: o.units, member_count: o.members,
-      pilot_status: o.status, scope_label: o.scope,
-    }))),
-    sb.from('service_areas').upsert(state.serviceAreas.map(a => ({
+    upsertRows(sb, 'service_areas', (state.serviceAreas || []).map(a => ({
       id: a.id, organization_id: a.organizationId, name: a.name, municipality: a.municipality,
       authority_status: a.authorityStatus, authority_note: a.authorityNote,
       base_fare_php: a.baseFarePhp, per_km_php: a.perKmPhp, min_fare_php: a.minFarePhp,
       center_lat: a.centerLat, center_lng: a.centerLng, ltfrb_confirmed: a.ltfrbConfirmed,
     }))),
-    sb.from('charging_stations').upsert(state.chargingStations.map(s => ({
+    upsertRows(sb, 'charging_stations', (state.chargingStations || []).map(s => ({
       id: s.id, organization_id: s.organizationId, name: s.name, municipality: s.municipality,
       charger_type: s.chargerType, power_kw: s.powerKw, total_bays: s.totalBays,
       available_bays: s.availableBays, status: s.status, map_x: s.lng, map_y: s.lat,
     }))),
-    sb.from('drivers').upsert(state.drivers.map(d => ({
+    upsertRows(sb, 'drivers', (state.drivers || []).map(d => ({
       id: d.id, organization_id: d.organizationId, full_name: d.name, license_no: d.licenseNo,
-      phone_masked: d.phoneMasked, assigned_vehicle_id: d.unit, is_online: d.online,
-      trips_today: d.tripsToday, earnings_today_php: d.earnings, rating: d.rating,
+      phone_masked: d.phoneMasked, assigned_vehicle_id: d.unit || null, is_online: Boolean(d.online),
+      status: d.status || (d.online ? 'available' : 'offline'),
+      avatar_color: d.avatarColor || '#184a3a',
+      badge_label: d.badgeLabel || 'VERIFIED DRIVER',
+      available_from: d.availableFrom || '05:00',
+      available_until: d.availableUntil || '22:00',
+      shift_started_at: d.shiftStartedAt || null,
+      trips_today: d.tripsToday || 0, earnings_today_php: d.earnings || 0, rating: d.rating || 4.9,
     }))),
-    sb.from('vehicles').upsert(state.fleet.map(v => ({
-      id: v.id, organization_id: v.organizationId, plate_no: v.plate, model: v.model,
-      driver_id: v.driverId, driver_name: v.driver, status: v.status, battery_pct: v.battery,
-      estimated_range_km: v.rangeKm, location_label: v.location, zone: v.zone,
-      map_x: v.lng, map_y: v.lat, ltfrb_case_no: v.ltfrbCaseNo,
-      franchise_status: v.franchiseStatus, meter_calibrated_at: v.meterCalibratedAt, active_trip_id: v.tripId,
-    }))),
-    sb.from('range_guard_policies').upsert({
+    upsertRows(sb, 'range_guard_policies', state.rangePolicy ? {
       organization_id: state.rangePolicy.organizationId || 'ORG-001',
       pickup_estimate_km: state.rangePolicy.pickupEstimateKm,
       charging_access_km: state.rangePolicy.chargingAccessKm,
       safety_reserve_km: state.rangePolicy.reserveKm,
       low_battery_threshold_pct: state.rangePolicy.lowBatteryThresholdPct || 25,
       updated_by: state.rangePolicy.updatedBy || 'Dispatch',
-    }),
-    sb.from('governance_settings').upsert({
+    } : null),
+    upsertRows(sb, 'governance_settings', state.governance ? {
       organization_id: state.governance.organizationId || 'ORG-001',
       phase1_cash_enabled: state.governance.phase1CashEnabled,
       phase1_qrph_enabled: state.governance.phase1QrPhEnabled,
@@ -337,56 +423,136 @@ async function syncToSupabase(state) {
       ltfrb_region_x_confirmed: state.governance.ltfrbRegionXConfirmed,
       manual_dispatch_fallback: state.governance.manualDispatchFallback,
       ra10173_dpo_contact: state.governance.ra10173DpoContact,
-    }),
-    sb.from('bookings').upsert(state.bookings.map(b => ({
-      id: b.id, organization_id: b.organizationId || 'ORG-001', passenger_user_id: b.passengerUserId,
-      passenger_name: b.passenger, passenger_phone_masked: b.passengerPhoneMasked, channel: b.channel,
-      pickup_label: b.pickup, dropoff_label: b.dropoff, service_area_id: b.serviceAreaId,
-      distance_km: b.distanceKm, estimated_fare_php: b.fare, meter_fare_php: b.meterFare,
+    } : null),
+    upsertRows(sb, 'discount_policies', (state.discountPolicies || []).map(d => ({
+      id: d.id, organization_id: d.organizationId || 'ORG-001', name: d.name,
+      discount_pct: d.discountPct, requires_id_check: Boolean(d.requiresIdCheck), is_active: Boolean(d.isActive),
+    }))),
+  ]);
+
+  // Stage 3: Vehicles & App Users
+  await Promise.all([
+    upsertRows(sb, 'vehicles', (state.fleet || []).map(v => ({
+      id: v.id, organization_id: v.organizationId, plate_no: v.plate, model: v.model,
+      driver_id: v.driverId || null, driver_name: v.driver, status: v.status, battery_pct: v.battery,
+      estimated_range_km: v.rangeKm, location_label: v.location, zone: v.zone,
+      map_x: v.lng, map_y: v.lat, current_lat: v.currentLat || 7.9064, current_lng: v.currentLng || 125.0942,
+      ltfrb_case_no: v.ltfrbCaseNo, franchise_status: v.franchiseStatus,
+      meter_calibrated_at: v.meterCalibratedAt || null, active_trip_id: v.tripId || null,
+    }))),
+    upsertRows(sb, 'app_users', (state.users || []).map(u => ({
+      id: u.id, organization_id: u.organizationId || 'ORG-001', full_name: u.fullName,
+      email: u.email, phone_masked: u.phoneMasked || null, role: u.role,
+      driver_id: u.driverId || null, password_hash: u.passwordHash || 'demo:buktramco2026',
+      ra10173_consent_at: u.ra10173ConsentAt || new Date().toISOString(), is_active: u.isActive !== false,
+    }))),
+  ]);
+
+  // Stage 4: Operational parents (bookings, remittances, sessions, downtime, GPS logs)
+  await Promise.all([
+    upsertRows(sb, 'bookings', (state.bookings || []).map(b => ({
+      id: b.id, organization_id: b.organizationId || 'ORG-001', passenger_user_id: b.passengerUserId || null,
+      passenger_name: b.passenger, passenger_phone_masked: b.passengerPhoneMasked || null, channel: b.channel,
+      pickup_label: b.pickup, dropoff_label: b.dropoff, service_area_id: b.serviceAreaId || null,
+      distance_km: b.distanceKm || 5, estimated_fare_php: b.fare || 60, meter_fare_php: b.meterFare ?? null,
       authorized_discount_php: b.discount || 0, discount_reason: b.discountReason || 'None',
-      final_fare_php: b.status === 'completed' ? b.fare : null, payment_method: b.payment,
-      status: b.status, stage: b.stage, assigned_vehicle_id: b.unit, assigned_driver_id: b.driverId,
-      assigned_driver_name: b.driver, suggested_unit_id: b.suggestedUnit,
-      range_required_km: b.rangeRequired, eta_min: b.etaMin, note: b.note,
+      final_fare_php: b.status === 'completed' ? b.fare : null, payment_method: b.payment || 'Cash',
+      status: b.status, stage: b.stage || b.status, assigned_vehicle_id: b.unit || null,
+      assigned_driver_id: b.driverId || null, assigned_driver_name: b.driver || null,
+      suggested_unit_id: b.suggestedUnit || null,
+      selected_driver_id: b.selectedDriverId || null,
+      scheduled_at: b.scheduledAtIso || null,
+      is_scheduled: Boolean(b.isScheduled),
+      driver_response: b.driverResponse || 'pending',
+      driver_responded_at: b.driverRespondedAtIso || null,
+      assignment_mode: b.assignmentMode || 'passenger_selected',
+      range_required_km: b.rangeRequired ?? null, eta_min: b.etaMin ?? null, note: b.note || null,
       client_sync_id: b.clientSyncId || null, offline_buffered: Boolean(b.offlineBuffered),
       requested_at: b.requestedAtIso || new Date().toISOString(),
       matched_at: b.matchedAtIso || null, accepted_at: b.acceptedAtIso || null,
       picked_up_at: b.pickedUpAtIso || null, trip_started_at: b.tripStartedAtIso || null,
       completed_at: b.completedAtIso || null,
     }))),
-    sb.from('payments').upsert(state.ledger.map(p => ({
-      id: p.id, organization_id: p.organizationId || 'ORG-001', booking_id: p.trip,
-      driver_id: p.driverId, driver_name: p.driver,
-      meter_fare_php: p.meterFare ?? p.amount, authorized_discount_php: p.discount || 0,
-      amount_php: p.amount, method: p.method, payment_phase: p.paymentPhase || 'phase1_manual',
-      receipt_reference: p.receiptRef || null, driver_receipt_verified: Boolean(p.driverReceiptVerified),
-      status: p.status, verified_by: p.verifiedBy || null,
-    }))),
-    sb.from('remittances').upsert(state.remittances.map(r => ({
+    upsertRows(sb, 'remittances', (state.remittances || []).map(r => ({
       id: r.id, organization_id: r.organizationId || 'ORG-001', driver_id: r.driverId,
       driver_name: r.driverName, shift_date: r.shiftDate, cash_collected_php: r.cashCollectedPhp,
       qr_collected_php: r.qrCollectedPhp, remitted_amount_php: r.remittedAmountPhp,
-      reference_no: r.referenceNo, notes: r.notes, status: r.status, verified_by: r.verifiedBy,
+      reference_no: r.referenceNo || null, notes: r.notes || null, status: r.status, verified_by: r.verifiedBy || null,
     }))),
-    sb.from('charging_sessions').upsert(state.chargingSessions.map(c => ({
+    upsertRows(sb, 'charging_sessions', (state.chargingSessions || []).map(c => ({
       id: c.id, organization_id: c.organizationId || 'ORG-001', vehicle_id: c.vehicleId,
-      station_id: c.stationId, driver_id: c.driverId, start_battery_pct: c.startBatteryPct,
-      end_battery_pct: c.endBatteryPct, energy_kwh: c.energyKwh, status: c.status,
-      notes: c.notes, started_at: c.startedAt, ended_at: c.endedAt,
+      station_id: c.stationId, driver_id: c.driverId || null, start_battery_pct: c.startBatteryPct,
+      end_battery_pct: c.endBatteryPct ?? null, energy_kwh: c.energyKwh ?? null, status: c.status,
+      notes: c.notes || null, started_at: c.startedAt, ended_at: c.endedAt || null,
     }))),
-    sb.from('downtime_records').upsert(state.downtimeRecords.map(d => ({
+    upsertRows(sb, 'downtime_records', (state.downtimeRecords || []).map(d => ({
       id: d.id, organization_id: d.organizationId || 'ORG-001', vehicle_id: d.vehicleId,
       reason: d.reason, notes: d.notes, started_at: d.startedAt,
-      resolved_at: d.resolvedAt, resolved_by: d.resolvedBy,
+      resolved_at: d.resolvedAt || null, resolved_by: d.resolvedBy || null,
     }))),
-    sb.from('notifications').upsert(state.notifications.slice(0, 15).map(n => ({
-      id: String(n.id), organization_id: n.organizationId || 'ORG-001', type: n.type, message: n.text,
+    upsertRows(sb, 'gps_telemetry_logs', (state.gpsLogs || []).slice(0, 60).map(g => ({
+      id: g.id, organization_id: g.organizationId || 'ORG-001', vehicle_id: g.vehicleId,
+      driver_id: g.driverId || null, lat: g.lat, lng: g.lng, speed_kph: g.speedKph || 0,
+      recorded_at: g.recordedAt || new Date().toISOString(),
     }))),
-    sb.from('audit_logs').upsert(state.auditLogs.slice(0, 30).map(a => ({
-      id: a.id, organization_id: a.organizationId || 'ORG-001', actor_user_id: a.actorUserId,
+  ]);
+
+  // Stage 5: Booking children, ledger, feedback, notifications & audit logs
+  const feedbackRows = (state.bookings || [])
+    .filter(b => b.feedback && Number.isFinite(Number(b.feedback.rating)))
+    .map(b => ({
+      id: `FB-${b.id}`,
+      organization_id: b.organizationId || 'ORG-001',
+      booking_id: b.id,
+      passenger_user_id: b.passengerUserId || null,
+      rating: Number(b.feedback.rating),
+      comment: b.feedback.comment || '',
+    }));
+
+  await Promise.all([
+    upsertRows(sb, 'booking_schedules', (state.bookingSchedules || []).map(s => ({
+      id: s.id, organization_id: s.organizationId || 'ORG-001', booking_id: s.bookingId,
+      driver_id: s.driverId, vehicle_id: s.vehicleId,
+      scheduled_start: s.scheduledStart, scheduled_end: s.scheduledEnd, schedule_status: s.scheduleStatus,
+    }))),
+    upsertRows(sb, 'driver_assignments', (state.driverAssignments || []).map(a => ({
+      id: a.id, organization_id: a.organizationId || 'ORG-001', booking_id: a.bookingId,
+      driver_id: a.driverId, vehicle_id: a.vehicleId || null, assignment_mode: a.assignmentMode,
+      assigned_by_user_id: a.assignedByUserId || null, assigned_by_role: a.assignedByRole,
+      created_at: a.createdAt || new Date().toISOString(),
+    }))),
+    upsertRows(sb, 'booking_responses', (state.bookingResponses || []).map(r => ({
+      id: r.id, organization_id: r.organizationId || 'ORG-001', booking_id: r.bookingId,
+      driver_id: r.driverId, response: r.response, reason: r.reason || null,
+      responded_at: r.respondedAt || new Date().toISOString(),
+    }))),
+    upsertRows(sb, 'booking_status_history', (state.bookingStatusHistory || []).slice(0, 100).map(h => ({
+      id: h.id, organization_id: h.organizationId || 'ORG-001', booking_id: h.bookingId,
+      from_status: h.fromStatus || null, to_status: h.toStatus,
+      changed_by_user_id: h.changedByUserId || null, changed_by_role: h.changedByRole,
+      note: h.note || null, changed_at: h.changedAt || new Date().toISOString(),
+    }))),
+    upsertRows(sb, 'payments', (state.ledger || []).map(p => ({
+      id: p.id, organization_id: p.organizationId || 'ORG-001', booking_id: p.trip,
+      driver_id: p.driverId || null, driver_name: p.driver,
+      meter_fare_php: Math.round(Number(p.meterFare ?? p.amount ?? 0)),
+      authorized_discount_php: Math.round(Number(p.discount || 0)),
+      amount_php: Math.round(Number(p.amount ?? 0)), method: p.method,
+      payment_phase: p.paymentPhase || 'phase1_manual',
+      receipt_reference: p.receiptRef || null, driver_receipt_verified: Boolean(p.driverReceiptVerified),
+      status: p.status, verified_by: p.verifiedBy || null,
+    }))),
+    upsertRows(sb, 'trip_feedback', feedbackRows, { onConflict: 'booking_id' }),
+    upsertRows(sb, 'notifications', (state.notifications || []).slice(0, 20).map(n => ({
+      id: String(n.id), organization_id: n.organizationId || 'ORG-001', type: n.type,
+      target_role: n.targetRole || 'all', target_user_id: n.targetUserId || null,
+      message: n.text, is_read: Boolean(n.read), created_at: n.createdAt || new Date().toISOString(),
+    }))),
+    upsertRows(sb, 'audit_logs', (state.auditLogs || []).slice(0, 40).map(a => ({
+      id: a.id, organization_id: a.organizationId || 'ORG-001', actor_user_id: a.actorUserId || null,
       actor_name: a.actorName, actor_role: a.actorRole, action: a.action,
-      entity_type: a.entityType, entity_id: a.entityId, details_json: a.details || {},
-      created_at: a.createdAt,
+      entity_type: a.entityType, entity_id: a.entityId || null, details_json: a.details || {},
+      created_at: a.createdAt || new Date().toISOString(),
     }))),
   ]);
 }

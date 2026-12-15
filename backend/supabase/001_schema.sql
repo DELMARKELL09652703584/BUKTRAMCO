@@ -74,6 +74,13 @@ create table if not exists public.drivers (
   phone_masked text not null,
   assigned_vehicle_id text,
   is_online boolean not null default true,
+  status text not null default 'available',
+  avatar_color text not null default '#184a3a',
+  badge_label text not null default 'Verified Driver',
+  availability_note text not null default 'Available for city & highway trips',
+  available_from time default '05:00',
+  available_until time default '22:00',
+  avatar_url text,
   shift_started_at timestamptz,
   trips_today integer not null default 0,
   earnings_today_php integer not null default 0,
@@ -132,12 +139,18 @@ create table if not exists public.bookings (
   discount_reason text,
   final_fare_php integer,
   payment_method text not null check (payment_method in ('Cash', 'QR Ph')),
-  status text not null check (status in ('pending', 'assigned', 'accepted', 'pickup', 'in-transit', 'completed', 'cancelled')),
-  stage text not null check (stage in ('requested', 'matched', 'accepted', 'pickup', 'in-transit', 'completed', 'cancelled')),
+  status text not null check (status in ('pending', 'accepted', 'declined', 'confirmed', 'cancelled', 'driver-en-route', 'arrived', 'in-progress', 'completed')),
+  stage text not null check (stage in ('pending', 'requested', 'matched', 'accepted', 'declined', 'confirmed', 'pickup', 'in-transit', 'driver-en-route', 'arrived', 'in-progress', 'completed', 'cancelled')),
   assigned_vehicle_id text references public.vehicles(id) on delete set null,
   assigned_driver_id text references public.drivers(id) on delete set null,
   assigned_driver_name text,
   suggested_unit_id text,
+  selected_driver_id text references public.drivers(id) on delete set null,
+  scheduled_at timestamptz,
+  is_scheduled boolean not null default false,
+  driver_response text default 'pending' check (driver_response in ('pending', 'accepted', 'declined')),
+  driver_responded_at timestamptz,
+  assignment_mode text default 'passenger_selected' check (assignment_mode in ('passenger_selected', 'dispatch_manual', 'auto_match', 'street_hail')),
   range_required_km integer,
   eta_min integer,
   note text,
@@ -235,6 +248,8 @@ create table if not exists public.notifications (
   id text primary key,
   organization_id text not null references public.organizations(id) on delete cascade,
   type text not null check (type in ('alert', 'info', 'success')),
+  target_role text not null default 'all',
+  target_user_id text,
   message text not null,
   is_read boolean not null default false,
   created_at timestamptz not null default now()
@@ -268,6 +283,9 @@ create table if not exists public.governance_settings (
 );
 
 create index if not exists idx_bookings_org_status on public.bookings(organization_id, status);
+create index if not exists idx_bookings_passenger_user on public.bookings(passenger_user_id);
+create index if not exists idx_bookings_assigned_driver on public.bookings(assigned_driver_id);
 create index if not exists idx_vehicles_org_status on public.vehicles(organization_id, status);
 create index if not exists idx_payments_org_status on public.payments(organization_id, status);
+create index if not exists idx_notifications_org_created on public.notifications(organization_id, created_at desc);
 create index if not exists idx_audit_logs_org_created on public.audit_logs(organization_id, created_at desc);
