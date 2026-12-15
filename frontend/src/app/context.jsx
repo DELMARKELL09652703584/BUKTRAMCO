@@ -205,11 +205,12 @@ export function AppProvider({ children }) {
           if (data.user?.role) {
             const ws = workspaceForRole(data.user.role);
             let resolvedWs = startWs;
-            if (allowedSpaces.includes(ws)) {
+            const matchesSurface = appSurface === 'mobile' ? ws === startWs : allowedSpaces.includes(ws);
+            if (matchesSurface) {
               resolvedWs = ws;
               setWorkspaceState(ws);
             } else {
-              // Ensure token matches current environment surface (Admin 5173, Mobile 5174, Super Admin 5175, Dispatch 5176)
+              // Ensure token matches current environment surface / mobile portal route
               const switched = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { role: expectedRole }, token: '' });
               setStoredToken(switched.token);
               setCurrentUser(switched.user);

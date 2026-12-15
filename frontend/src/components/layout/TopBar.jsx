@@ -23,31 +23,37 @@ const dispatchTabs = [
   { id: 'dispatch', label: 'Dispatch', icon: Radio },
 ];
 
-const mobileTabs = [
+const passengerTabs = [
   { id: 'user', label: 'Passenger App', icon: User },
+];
+
+const driverTabs = [
   { id: 'driver', label: 'Driver App', icon: Car },
 ];
 
 export default function TopBar() {
   const {
-    appSurface, workspace, setWorkspace, currentUser, storageMode, wsConnected, strictAuthMode, setStrictAuthMode,
+    appSurface, workspace, currentUser, storageMode, wsConnected, strictAuthMode, setStrictAuthMode,
     isOffline, simulatedOffline, setSimulatedOffline, offlineQueue, syncOfflineQueue,
     loginWithCredentials, toasts,
   } = useApp();
 
   const tabs = appSurface === 'mobile'
-    ? mobileTabs
+    ? (workspace === 'driver' ? driverTabs : passengerTabs)
     : appSurface === 'super-admin'
       ? superAdminTabs
       : appSurface === 'dispatch'
         ? dispatchTabs
         : adminTabs;
   const presetAccounts = appSurface === 'mobile'
-    ? [
-      ['Passenger (Alex)', 'alex.santos@passenger.ph'],
-      ['Driver (Marco · EV-01)', 'marco.reyes@buktramco.ph'],
-      ['Driver (Jessa · EV-02)', 'jessa.lim@buktramco.ph'],
-    ]
+    ? (workspace === 'driver'
+      ? [
+        ['Driver (Marco · EV-01)', 'marco.reyes@buktramco.ph'],
+        ['Driver (Jessa · EV-02)', 'jessa.lim@buktramco.ph'],
+      ]
+      : [
+        ['Passenger (Alex)', 'alex.santos@passenger.ph'],
+      ])
     : appSurface === 'super-admin'
       ? [
         ['Tech Admin', 'techadmin@buktramco.ph'],
@@ -64,7 +70,7 @@ export default function TopBar() {
   const [authOpen, setAuthOpen] = React.useState(false);
   const [email, setEmail] = React.useState(
     appSurface === 'mobile'
-      ? 'alex.santos@passenger.ph'
+      ? (workspace === 'driver' ? 'marco.reyes@buktramco.ph' : 'alex.santos@passenger.ph')
       : appSurface === 'super-admin'
         ? 'techadmin@buktramco.ph'
         : appSurface === 'dispatch'
@@ -92,11 +98,13 @@ export default function TopBar() {
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#195340] to-[#0f3328] text-white shadow-sm shadow-emerald-950/20 sm:h-10 sm:w-10 sm:rounded-xl">
             <Zap size={16} fill="currentColor" className="sm:h-[19px] sm:w-[19px]" />
           </div>
-          <div className={cn('min-w-0 leading-tight', appSurface === 'mobile' && 'hidden sm:block')}>
+          <div className="min-w-0 leading-tight">
             <div className="truncate text-[13px] font-extrabold tracking-[0.14em] text-[#102924] sm:text-[15px]">BUKTRAMCO</div>
             <div className="truncate text-[9px] font-bold tracking-[0.16em] text-[#5c7c73] sm:text-[10px] sm:tracking-[0.18em]">
               {appSurface === 'mobile'
-                ? (import.meta.env.DEV ? 'MOBILE APPS · :5174' : 'MOBILE APPS')
+                ? (workspace === 'driver'
+                  ? (import.meta.env.DEV ? 'DRIVER APP · :5174' : 'DRIVER APP')
+                  : (import.meta.env.DEV ? 'PASSENGER APP · :5174' : 'PASSENGER APP'))
                 : appSurface === 'super-admin'
                   ? (import.meta.env.DEV ? 'SUPER ADMIN · :5175' : 'SUPER ADMIN PORTAL')
                   : appSurface === 'dispatch'
@@ -135,53 +143,39 @@ export default function TopBar() {
             )}
           </div>
 
-          {/* Isolated Portal Indicator or Mobile Switcher */}
-          {tabs.length > 1 ? (
-            <div className="flex rounded-xl border border-emerald-950/[0.08] bg-[#f2f6f4] p-0.5 sm:p-1">
-              {tabs.map(t => {
-                const Icon = t.icon;
-                const active = workspace === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    onClick={() => setWorkspace(t.id)}
-                    aria-label={t.label}
-                    aria-pressed={active}
-                    title={t.label}
-                    className={cn(
-                      'flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-xs',
-                      active ? 'bg-[#184a3a] text-white shadow-xs' : 'text-[#55756c] hover:bg-white/70',
-                    )}
-                  >
-                    <Icon size={13} className="sm:h-3.5 sm:w-3.5" />
-                    <span className="sm:hidden">{t.id === 'user' ? 'User' : 'Driver'}</span>
-                    <span className="hidden sm:inline">{t.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            tabs.map(t => {
-              const Icon = t.icon;
-              return (
-                <div
-                  key={t.id}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#184a3a] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-xs sm:px-3 sm:py-2 sm:text-xs"
-                >
-                  <Icon size={13} className="sm:h-3.5 sm:w-3.5" />
-                  <span className="hidden sm:inline">{t.label}</span>
-                </div>
-              );
-            })
-          )}
+          {/* Isolated Portal Indicator */}
+          {tabs.map(t => {
+            const Icon = t.icon;
+            return (
+              <div
+                key={t.id}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#184a3a] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-xs sm:px-3 sm:py-2 sm:text-xs"
+              >
+                <Icon size={13} className="sm:h-3.5 sm:w-3.5" />
+                <span className="hidden sm:inline">{t.label}</span>
+              </div>
+            );
+          })}
 
           {/* Real RBAC Sign-In Modal */}
           <Dialog open={authOpen} onOpenChange={setAuthOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" variant={strictAuthMode ? 'default' : 'outline'} className="h-8 gap-1.5 rounded-xl border-emerald-950/15 bg-white px-2.5 text-[11px] font-bold hover:bg-[#f4f8f6] sm:h-9 sm:gap-2 sm:px-3 sm:text-xs">
+              <Button
+                size="sm"
+                variant="outline"
+                className={cn(
+                  'h-8 gap-1.5 rounded-xl px-2.5 text-[11px] font-bold sm:h-9 sm:gap-2 sm:px-3 sm:text-xs',
+                  strictAuthMode
+                    ? 'border-[#184a3a] bg-[#184a3a] text-white hover:bg-[#12382c] hover:text-white'
+                    : 'border-emerald-950/15 bg-white text-[#102924] hover:bg-[#f4f8f6]',
+                )}
+              >
                 <Lock size={12} className="sm:h-[13px] sm:w-[13px]" />
                 <span className="max-w-[84px] truncate sm:max-w-[110px]">{currentUser?.fullName?.split(' ')[0] || 'Account'}</span>
-                <span className="hidden rounded-md bg-[#e8f2ee] px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-[#184a3a] sm:inline">
+                <span className={cn(
+                  'hidden rounded-md px-1.5 py-0.5 text-[9px] font-extrabold uppercase sm:inline',
+                  strictAuthMode ? 'bg-white/20 text-white' : 'bg-[#e8f2ee] text-[#184a3a]',
+                )}>
                   {currentUser?.role?.replace('_', ' ') || 'guest'}
                 </span>
               </Button>
