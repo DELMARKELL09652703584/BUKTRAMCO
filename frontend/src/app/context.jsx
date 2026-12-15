@@ -47,6 +47,13 @@ export function AppProvider({ children }) {
   const [workspace, setWorkspaceState] = useState(() => initialWorkspaceForSurface(appSurface));
   const [adminProfile, setAdminProfileState] = useState('management');
   const [strictAuthMode, setStrictAuthMode] = useState(false);
+  const [passengerAuthenticated, setPassengerAuthenticated] = useState(() => {
+    try {
+      return typeof sessionStorage !== 'undefined' && sessionStorage.getItem('buktramco_passenger_authed') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [currentUser, setCurrentUser] = useState(null);
   const [storageMode, setStorageMode] = useState('local-json');
   const [wsConnected, setWsConnected] = useState(false);
@@ -163,6 +170,15 @@ export function AppProvider({ children }) {
         const expectedRole = roleForSurfaceWorkspace(startWs, 'management');
         const allowedSpaces = SURFACE_WORKSPACES[appSurface];
         let token = getStoredToken();
+        if (appSurface === 'mobile' && startWs === 'user' && !passengerAuthenticated) {
+          try {
+            const health = await apiRequest('/api/health', { token: '' });
+            if (active && health?.storageMode) setStorageMode(health.storageMode);
+          } catch {
+            // Keep default state cleanly until passenger signs in or registers
+          }
+          return;
+        }
         if (!token) {
           const switched = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { role: expectedRole }, token: '' });
           token = switched.token;
@@ -355,6 +371,10 @@ export function AppProvider({ children }) {
     setStoredToken(res.token);
     setCurrentUser(res.user);
     setStrictAuthMode(lockStrict);
+    if (res.user.role === 'passenger') {
+      try { sessionStorage.setItem('buktramco_passenger_authed', '1'); } catch { /* ignore */ }
+      setPassengerAuthenticated(true);
+    }
     setWorkspaceState(workspaceForRole(res.user.role));
     if (['management', 'dispatch', 'finance'].includes(res.user.role)) {
       setAdminProfileState(res.user.role);
@@ -373,11 +393,35 @@ export function AppProvider({ children }) {
     setStoredToken(res.token);
     setCurrentUser(res.user);
     setStrictAuthMode(true);
+    try { sessionStorage.setItem('buktramco_passenger_authed', '1'); } catch { /* ignore */ }
+    setPassengerAuthenticated(true);
     setWorkspaceState('user');
     await refreshBootstrap(res.token);
     pushToast(`Passenger account created for ${res.user.fullName}.`);
     return res.user;
   }, [pushToast, refreshBootstrap]);
+
+  const enterDemoPassenger = useCallback(async () => {
+    const res = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { role: 'passenger' }, token: '' });
+    setStoredToken(res.token);
+    setCurrentUser(res.user);
+    setStrictAuthMode(false);
+    try { sessionStorage.setItem('buktramco_passenger_authed', '1'); } catch { /* ignore */ }
+    setPassengerAuthenticated(true);
+    setWorkspaceState('user');
+    await refreshBootstrap(res.token);
+    pushToast(`Signed in as demo rider ${res.user.fullName}.`);
+    return res.user;
+  }, [pushToast, refreshBootstrap]);
+
+  const logoutPassenger = useCallback(() => {
+    try { sessionStorage.removeItem('buktramco_passenger_authed'); } catch { /* ignore */ }
+    setPassengerAuthenticated(false);
+    setStrictAuthMode(false);
+    setStoredToken('');
+    setCurrentUser(null);
+    pushToast('Signed out of passenger account.');
+  }, [pushToast]);
 
   const updateProfile = useCallback(async (payload) => {
     try {
@@ -866,6 +910,7 @@ export function AppProvider({ children }) {
     setAdminProfile: switchAdminProfile,
     strictAuthMode,
     setStrictAuthMode,
+    passengerAuthenticated,
     currentUser,
     storageMode,
     wsConnected,
@@ -911,6 +956,8 @@ export function AppProvider({ children }) {
     refreshBootstrap,
     loginWithCredentials,
     registerPassenger,
+    enterDemoPassenger,
+    logoutPassenger,
     updateProfile,
     switchDriverAccount,
     createBooking,

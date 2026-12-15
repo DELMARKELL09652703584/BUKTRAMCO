@@ -22,16 +22,19 @@ export default function UserLayout({
   activeTab,
   onTabChange,
   onOpenNotifications,
+  isAuthenticated = true,
   children,
 }) {
-  const navTabs = BASE_TABS
-    .filter(item => hasPermission('user', item.permission))
-    .map(item => ({
-      ...item,
-      badge: item.id === 'trips' ? activeTripCount : 0,
-    }));
+  const navTabs = isAuthenticated
+    ? BASE_TABS
+      .filter(item => hasPermission('user', item.permission))
+      .map(item => ({
+        ...item,
+        badge: item.id === 'trips' ? activeTripCount : 0,
+      }))
+    : [];
 
-  const headerRight = (
+  const headerRight = isAuthenticated ? (
     <>
       <button
         type="button"
@@ -60,11 +63,11 @@ export default function UserLayout({
         />
       </button>
     </>
-  );
+  ) : null;
 
   return (
     <MobileShell
-      brandSubtitle="PASSENGER · EV TAXI"
+      brandSubtitle={isAuthenticated ? 'PASSENGER · EV TAXI' : 'PASSENGER LOGIN & REGISTER'}
       headerRight={headerRight}
       tabs={navTabs}
       activeTab={activeTab}

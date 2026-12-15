@@ -5,6 +5,7 @@ import { estimateDemoFare, findPilotLandmark, PILOT_LANDMARKS } from '@/lib/util
 import UserModals from '@/user/components/UserModals.jsx';
 import UserLayout from '@/user/layouts/UserLayout.jsx';
 import UserAccountPage from '@/user/pages/UserAccountPage.jsx';
+import UserAuthPage from '@/user/pages/UserAuthPage.jsx';
 import UserHomePage from '@/user/pages/UserHomePage.jsx';
 import UserPaymentsPage from '@/user/pages/UserPaymentsPage.jsx';
 import UserTripsPage from '@/user/pages/UserTripsPage.jsx';
@@ -25,9 +26,9 @@ function defaultScheduleDateTime() {
  */
 export default function UserApp() {
   const {
-    currentUser, bookings, drivers, bookingSchedules, rangePolicy, fleet, serviceAreas, governance, notifications, ledger,
+    currentUser, passengerAuthenticated, bookings, drivers, bookingSchedules, rangePolicy, fleet, serviceAreas, governance, notifications, ledger,
     createBooking, selectBookingDriver, cancelBooking, submitFeedback, setActiveTripId, loginWithCredentials,
-    registerPassenger, updateProfile, markAllNotificationsRead, pushToast,
+    registerPassenger, enterDemoPassenger, logoutPassenger, updateProfile, markAllNotificationsRead, pushToast,
   } = useApp();
 
   const role = currentUser?.role || 'passenger';
@@ -52,16 +53,26 @@ export default function UserApp() {
   const [notifOpen, setNotifOpen] = React.useState(false);
   const [bookingDismissed, setBookingDismissed] = React.useState(false);
 
-  const [authMode, setAuthMode] = React.useState('profile');
-  const [loginEmail, setLoginEmail] = React.useState('alex.santos@passenger.ph');
-  const [loginPass, setLoginPass] = React.useState('buktramco2026');
+  const [authMode, setAuthMode] = React.useState(() => (passengerAuthenticated ? 'profile' : 'login'));
+  const [loginEmail, setLoginEmail] = React.useState('');
+  const [loginPass, setLoginPass] = React.useState('');
   const [regName, setRegName] = React.useState('');
   const [regEmail, setRegEmail] = React.useState('');
   const [regPhone, setRegPhone] = React.useState('');
   const [regPass, setRegPass] = React.useState('');
   const [regConsent, setRegConsent] = React.useState(true);
+  const [authSubmitting, setAuthSubmitting] = React.useState(false);
+  const [authError, setAuthError] = React.useState('');
   const [editName, setEditName] = React.useState(currentUser?.fullName || 'Alex Santos');
   const [editPhone, setEditPhone] = React.useState('');
+
+  React.useEffect(() => {
+    if (currentUser?.fullName) {
+      setEditName(currentUser.fullName);
+    }
+  }, [currentUser?.fullName]);
+
+  const isSignedIn = Boolean(passengerAuthenticated && currentUser && currentUser.role === 'passenger');
 
   const fareEstimate = dropoff.trim() ? estimateDemoFare(pickup, dropoff) : null;
   const estDistanceKm = React.useMemo(() => {
@@ -196,16 +207,24 @@ export default function UserApp() {
 
   async function handlePassengerLogin(e) {
     e.preventDefault();
+    setAuthError('');
+    setAuthSubmitting(true);
     try {
       await loginWithCredentials(loginEmail, loginPass, false);
       setAuthMode('profile');
+      setTab('home');
     } catch (err) {
+      setAuthError(err.message);
       pushToast(err.message, 'error');
+    } finally {
+      setAuthSubmitting(false);
     }
   }
 
   async function handlePassengerRegister(e) {
     e.preventDefault();
+    setAuthError('');
+    setAuthSubmitting(true);
     try {
       await registerPassenger({
         fullName: regName,
@@ -214,15 +233,80 @@ export default function UserApp() {
         password: regPass,
         ra10173Consent: regConsent,
       });
+      setRegPass('');
       setAuthMode('profile');
+      setTab('home');
     } catch (err) {
+      setAuthError(err.message);
       pushToast(err.message, 'error');
+    } finally {
+      setAuthSubmitting(false);
     }
+  }
+
+  async function handleDemoContinue() {
+    setAuthError('');
+    setAuthSubmitting(true);
+    try {
+      await enterDemoPassenger();
+      setAuthMode('profile');
+      setTab('home');
+    } catch (err) {
+      setAuthError(err.message);
+      pushToast(err.message, 'error');
+    } finally {
+      setAuthSubmitting(false);
+    }
+  }
+
+  function handlePassengerLogout() {
+    logoutPassenger();
+    setAuthError('');
+    setAuthMode('login');
+    setTab('home');
   }
 
   async function handleProfileSave(e) {
     e.preventDefault();
     await updateProfile({ fullName: editName, phone: editPhone, ra10173Consent: true });
+  }
+
+  if (!isSignedIn) {
+    return (
+      <UserLayout
+        fullName={currentUser?.fullName}
+        unreadNotifs={0}
+        activeTripCount={0}
+        activeTab="home"
+        onTabChange={setTab}
+        onOpenNotifications={() => {}}
+        isAuthenticated={false}
+      >
+        <UserAuthPage
+          authMode={authMode}
+          setAuthMode={mode => { setAuthError(''); setAuthMode(mode); }}
+          loginEmail={loginEmail}
+          setLoginEmail={setLoginEmail}
+          loginPass={loginPass}
+          setLoginPass={setLoginPass}
+          onLogin={handlePassengerLogin}
+          onDemoLogin={handleDemoContinue}
+          regName={regName}
+          setRegName={setRegName}
+          regEmail={regEmail}
+          setRegEmail={setRegEmail}
+          regPhone={regPhone}
+          setRegPhone={setRegPhone}
+          regPass={regPass}
+          setRegPass={setRegPass}
+          regConsent={regConsent}
+          setRegConsent={setRegConsent}
+          onRegister={handlePassengerRegister}
+          submitting={authSubmitting}
+          errorMessage={authError}
+        />
+      </UserLayout>
+    );
   }
 
   return (
@@ -234,6 +318,7 @@ export default function UserApp() {
         activeTab={tab}
         onTabChange={setTab}
         onOpenNotifications={() => { setNotifOpen(true); markAllNotificationsRead(); }}
+        isAuthenticated
       >
         {tab === 'home' && (
           <UserHomePage
@@ -356,6 +441,7 @@ export default function UserApp() {
             regConsent={regConsent}
             setRegConsent={setRegConsent}
             onRegister={handlePassengerRegister}
+            onLogout={handlePassengerLogout}
           />
         )}
       </UserLayout>

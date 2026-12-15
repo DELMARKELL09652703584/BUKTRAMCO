@@ -1,5 +1,5 @@
 import React from 'react';
-import { LogIn, Sparkles, User, UserPlus } from 'lucide-react';
+import { LogIn, LogOut, Sparkles, User, UserPlus } from 'lucide-react';
 import { InitialsAvatar } from '@/components/mobile/MobilePrimitives.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Input } from '@/components/ui/input.jsx';
@@ -38,6 +38,7 @@ export default function UserAccountPage({
   regConsent,
   setRegConsent,
   onRegister,
+  onLogout,
 }) {
   return (
     <section className="space-y-3">
@@ -84,6 +85,16 @@ export default function UserAccountPage({
                 <Sparkles size={10} /> Verified Pilot Rider
               </div>
             </div>
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-white/25 bg-white/15 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-white/25 cursor-pointer"
+              >
+                <LogOut size={12} />
+                <span>Sign Out</span>
+              </button>
+            )}
           </div>
 
           <form onSubmit={onSaveProfile} className="space-y-2.5 rounded-2xl border border-emerald-950/[0.07] bg-white p-4 text-xs shadow-xs">

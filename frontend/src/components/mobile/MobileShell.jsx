@@ -77,10 +77,11 @@ export default function MobileShell({
             </div>
 
             {/* Sticky Bottom Tab Navigation */}
-            <nav
-              aria-label="Mobile navigation"
-              className="shrink-0 border-t border-emerald-950/[0.08] bg-white/95 px-2 pb-[calc(0.45rem+env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md sm:px-2.5 sm:pb-1.5"
-            >
+            {tabs.length > 0 && (
+              <nav
+                aria-label="Mobile navigation"
+                className="shrink-0 border-t border-emerald-950/[0.08] bg-white/95 px-2 pb-[calc(0.45rem+env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md sm:px-2.5 sm:pb-1.5"
+              >
               <div
                 className="grid gap-1"
                 style={{ gridTemplateColumns: `repeat(${Math.max(1, tabs.length)}, minmax(0, 1fr))` }}
@@ -120,7 +121,8 @@ export default function MobileShell({
                 aria-hidden="true"
                 className="mx-auto mt-1.5 hidden h-1 w-24 rounded-full bg-[#132d27]/15 sm:block"
               />
-            </nav>
+              </nav>
+            )}
           </div>
         </div>
       </div>
