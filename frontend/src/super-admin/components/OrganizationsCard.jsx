@@ -49,7 +49,17 @@ export default function OrganizationsCard({
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => (appSurface === 'super-admin' ? window.open('http://localhost:5173/admin', '_blank', 'noopener') : onSwitchWorkspace('admin-client'))}
+                onClick={() => {
+                  if (appSurface === 'super-admin') {
+                    const fallbackAdmin = typeof window !== 'undefined' && window.location.hostname.includes('super-admin')
+                      ? window.location.origin.replace('super-admin', 'admin')
+                      : 'http://localhost:5173';
+                    const adminOrigin = (import.meta.env.VITE_ADMIN_URL || fallbackAdmin).trim().replace(/\/+$/, '');
+                    window.open(`${adminOrigin}/admin`, '_blank', 'noopener');
+                  } else {
+                    onSwitchWorkspace('admin-client');
+                  }
+                }}
                 className="h-8 gap-1.5 rounded-xl text-[11px] font-bold"
               >
                 <span>Open client portal</span>

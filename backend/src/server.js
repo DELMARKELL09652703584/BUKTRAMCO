@@ -8,6 +8,6 @@ const app = createApp();
 const server = http.createServer(app);
 initWebSocketHub(server);
 
-server.listen(env.port, () => {
-  console.log(`[BUKTRAMCO API] REST & WebSocket (/ws) running on http://localhost:${env.port} (${getStorageMode()} persistence)`);
+server.listen(env.port, '0.0.0.0', () => {
+  console.log(`[BUKTRAMCO API] REST & WebSocket (/ws) running on port ${env.port} (${getStorageMode()} persistence)`);
 });

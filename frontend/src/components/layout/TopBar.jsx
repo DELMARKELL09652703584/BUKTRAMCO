@@ -96,12 +96,12 @@ export default function TopBar() {
             <div className="text-[15px] font-extrabold tracking-[0.14em] text-[#102924]">BUKTRAMCO</div>
             <div className="text-[10px] font-bold tracking-[0.18em] text-[#5c7c73]">
               {appSurface === 'mobile'
-                ? 'MOBILE APPS · :5174'
+                ? (import.meta.env.DEV ? 'MOBILE APPS · :5174' : 'MOBILE APPS')
                 : appSurface === 'super-admin'
-                  ? 'SUPER ADMIN · :5175'
+                  ? (import.meta.env.DEV ? 'SUPER ADMIN · :5175' : 'SUPER ADMIN PORTAL')
                   : appSurface === 'dispatch'
-                    ? 'DISPATCH PORTAL · :5176'
-                    : 'ADMIN PORTAL · :5173'}
+                    ? (import.meta.env.DEV ? 'DISPATCH PORTAL · :5176' : 'DISPATCH PORTAL')
+                    : (import.meta.env.DEV ? 'ADMIN PORTAL · :5173' : 'ADMIN PORTAL')}
             </div>
           </div>
 

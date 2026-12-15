@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  apiRequest, enqueueOfflineAction, getOfflineQueue, getStoredToken, saveOfflineQueue, setStoredToken,
+  apiRequest, enqueueOfflineAction, getOfflineQueue, getStoredToken, getWsBaseUrl, saveOfflineQueue, setStoredToken,
 } from '@/lib/api.js';
 import { workspaceForRole } from '@/app/permissions.js';
 import { getAppSurface } from '@/lib/utils.js';
@@ -219,9 +219,10 @@ export function AppProvider({ children }) {
 
     function connectWs() {
       if (closedByCleanup) return;
-      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsBase = getWsBaseUrl();
+      if (!wsBase) return;
       const token = getStoredToken();
-      const wsUrl = `${proto}//${window.location.host}/ws${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+      const wsUrl = `${wsBase}/ws${token ? `?token=${encodeURIComponent(token)}` : ''}`;
       try {
         const socket = new WebSocket(wsUrl);
         wsRef.current = socket;

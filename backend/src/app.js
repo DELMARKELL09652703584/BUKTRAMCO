@@ -18,9 +18,16 @@ import geoRoutes from './routes/geo.js';
 export function createApp() {
   const app = express();
 
+  const allowedOrigins = env.corsOrigin.split(',').map(s => s.trim()).filter(Boolean);
+
   app.use(helmet({ contentSecurityPolicy: false }));
   app.use(cors({
-    origin: env.corsOrigin.split(',').map(s => s.trim()),
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) return callback(null, true);
+      if (/^https:\/\/buktramco[a-z0-9-]*\.onrender\.com$/i.test(origin)) return callback(null, true);
+      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
     credentials: true,
   }));
   app.use(express.json({ limit: '4mb' }));
@@ -28,12 +35,9 @@ export function createApp() {
   app.get('/', (_req, res) => {
     res.json({
       service: 'BUKTRAMCO EV Taxi Central Backend (Node.js REST & WebSocket API)',
-      adminUrl: 'http://localhost:5173',
-      mobileAppsUrl: 'http://localhost:5174',
-      superAdminUrl: 'http://localhost:5175',
-      dispatchUrl: 'http://localhost:5176',
+      environment: env.nodeEnv,
       healthUrl: '/api/health',
-      message: 'Admin runs on :5173, Mobile Apps share :5174, Super Admin runs on :5175, and Dispatch runs on :5176.',
+      message: 'Central Node.js REST & WebSocket API backing Admin, Mobile (User + Driver), Super Admin, and Dispatch portals.',
     });
   });
 

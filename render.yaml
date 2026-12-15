@@ -1,0 +1,88 @@
+services:
+  # 1. Central Node.js REST & WebSocket Backend (connected to live Supabase)
+  - type: web
+    name: buktramco-api
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix backend ci
+    startCommand: npm --prefix backend start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+
+  # 2. Admin Website Portal (:5173 equivalent)
+  - type: web
+    name: buktramco-admin
+    runtime: static
+    buildCommand: npm ci --include=dev && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: buktramco-api
+          envVarKey: RENDER_EXTERNAL_URL
+
+  # 3. Passenger / User & Driver Mobile Apps (:5174 equivalent)
+  - type: web
+    name: buktramco-mobile
+    runtime: static
+    buildCommand: npm ci --include=dev && npm run build:mobile
+    staticPublishPath: dist-mobile
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: buktramco-api
+          envVarKey: RENDER_EXTERNAL_URL
+
+  # 4. Super Admin Portal (:5175 equivalent)
+  - type: web
+    name: buktramco-super-admin
+    runtime: static
+    buildCommand: npm ci --include=dev && npm run build:super-admin
+    staticPublishPath: dist-super-admin
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: buktramco-api
+          envVarKey: RENDER_EXTERNAL_URL
+
+  # 5. Dispatch Web System (:5176 equivalent)
+  - type: web
+    name: buktramco-dispatch
+    runtime: static
+    buildCommand: npm ci --include=dev && npm run build:dispatch
+    staticPublishPath: dist-dispatch
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: buktramco-api
+          envVarKey: RENDER_EXTERNAL_URL

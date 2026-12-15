@@ -42,9 +42,29 @@ export function enqueueOfflineAction(action) {
   return next;
 }
 
+export function getApiBaseUrl() {
+  const raw = (import.meta.env.VITE_API_URL || import.meta.env.VITE_API_HOST || '').trim();
+  if (!raw) return '';
+  const normalized = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  return normalized.replace(/\/+$/, '');
+}
+
+export function getWsBaseUrl() {
+  const apiBase = getApiBaseUrl();
+  if (apiBase) {
+    return apiBase.replace(/^http/i, 'ws');
+  }
+  if (typeof window !== 'undefined') {
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${proto}//${window.location.host}`;
+  }
+  return '';
+}
+
 export async function apiRequest(path, { method = 'GET', token, body } = {}) {
   const activeToken = token ?? getStoredToken();
-  const res = await fetch(path, {
+  const target = /^https?:\/\//i.test(path) ? path : `${getApiBaseUrl()}${path}`;
+  const res = await fetch(target, {
     method,
     headers: {
       'Content-Type': 'application/json',
