@@ -5,6 +5,7 @@ export function getAppSurface() {
   if (typeof __APP_SURFACE__ !== 'undefined') return __APP_SURFACE__;
   if (typeof window !== 'undefined') {
     if (window.location.port === '5174') return 'mobile';
+    if (window.location.port === '5177' || window.location.hostname.includes('buktramco-driver')) return 'driver';
     if (window.location.port === '5175') return 'super-admin';
     if (window.location.port === '5176') return 'dispatch';
   }

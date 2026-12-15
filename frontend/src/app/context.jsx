@@ -13,10 +13,12 @@ const SURFACE_WORKSPACES = {
   admin: ['admin-client'],
   dispatch: ['dispatch'],
   mobile: ['user', 'driver'],
+  driver: ['driver'],
 };
 
 function initialWorkspaceForSurface(surface) {
   const path = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+  if (surface === 'driver') return 'driver';
   if (surface === 'mobile') {
     if (path.includes('driver')) return 'driver';
     return 'user';
@@ -165,13 +167,15 @@ export function AppProvider({ children }) {
       return data;
     } catch (err) {
       if (err.status === 401) {
-        const fallbackRole = appSurface === 'mobile'
-          ? 'passenger'
-          : appSurface === 'super-admin'
-            ? 'super_admin'
-            : appSurface === 'dispatch'
-              ? 'dispatch'
-              : 'management';
+        const fallbackRole = appSurface === 'driver'
+          ? 'driver'
+          : appSurface === 'mobile'
+            ? 'passenger'
+            : appSurface === 'super-admin'
+              ? 'super_admin'
+              : appSurface === 'dispatch'
+                ? 'dispatch'
+                : 'management';
         const switched = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { role: fallbackRole }, token: '' });
         setStoredToken(switched.token);
         setCurrentUser(switched.user);
@@ -192,7 +196,7 @@ export function AppProvider({ children }) {
         const expectedRole = roleForSurfaceWorkspace(startWs, 'management');
         const allowedSpaces = SURFACE_WORKSPACES[appSurface];
         let token = getStoredToken();
-        if (appSurface === 'mobile' && !hasPortalAuthFlag(startWs)) {
+        if ((appSurface === 'mobile' || appSurface === 'driver') && !hasPortalAuthFlag(startWs)) {
           try {
             const health = await apiRequest('/api/health', { token: '' });
             if (active && health?.storageMode) setStorageMode(health.storageMode);
@@ -213,7 +217,7 @@ export function AppProvider({ children }) {
           if (data.user?.role) {
             const ws = workspaceForRole(data.user.role);
             let resolvedWs = startWs;
-            const matchesSurface = appSurface === 'mobile' ? ws === startWs : allowedSpaces.includes(ws);
+            const matchesSurface = (appSurface === 'mobile' || appSurface === 'driver') ? ws === startWs : allowedSpaces.includes(ws);
             if (matchesSurface) {
               resolvedWs = ws;
               setWorkspaceState(ws);

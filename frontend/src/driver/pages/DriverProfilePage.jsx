@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, LogOut } from 'lucide-react';
+import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
 import { InitialsAvatar } from '@/components/mobile/MobilePrimitives.jsx';
 import { Alert, AlertDescription } from '@/components/ui/alert.jsx';
 import { Button } from '@/components/ui/button.jsx';
@@ -87,6 +88,8 @@ export default function DriverProfilePage({
           </div>
         ))}
       </div>
+
+      <InstallAppBanner appLabel="BUKTRAMCO Driver" />
 
       <Alert className="rounded-2xl">
         <AlertTriangle className="h-4 w-4 text-amber-600" />

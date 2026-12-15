@@ -20,29 +20,36 @@ const portalRequirements = {
 
 function Workspace() {
   const { appSurface, workspace, currentUser, strictAuthMode, loading } = useApp();
+  const isMobileViewport = appSurface === 'mobile' || appSurface === 'driver';
   const views = appSurface === 'mobile'
     ? {
       user: <UserApp />,
       driver: <DriverApp />,
     }
-    : appSurface === 'super-admin'
+    : appSurface === 'driver'
       ? {
-        'super-admin': <SuperAdminApp />,
+        driver: <DriverApp />,
       }
-      : appSurface === 'dispatch'
+      : appSurface === 'super-admin'
         ? {
-          dispatch: <DispatcherApp />,
+          'super-admin': <SuperAdminApp />,
         }
-        : {
-          'admin-client': <AdminApp />,
-        };
+        : appSurface === 'dispatch'
+          ? {
+            dispatch: <DispatcherApp />,
+          }
+          : {
+            'admin-client': <AdminApp />,
+          };
   const surfaceLabel = appSurface === 'mobile'
-    ? 'Mobile Apps :5174'
-    : appSurface === 'super-admin'
-      ? 'Super Admin :5175'
-      : appSurface === 'dispatch'
-        ? 'Dispatch :5176'
-        : 'Admin Web :5173';
+    ? 'Passenger App :5174'
+    : appSurface === 'driver'
+      ? 'Driver App :5177'
+      : appSurface === 'super-admin'
+        ? 'Super Admin :5175'
+        : appSurface === 'dispatch'
+          ? 'Dispatch :5176'
+          : 'Admin Web :5173';
 
   const roleOrPortal = strictAuthMode && currentUser?.role ? currentUser.role : workspace;
   const permitted = Boolean(views[workspace]) && hasPermission(roleOrPortal, portalRequirements[workspace]);
@@ -50,10 +57,10 @@ function Workspace() {
   return (
     <div className={cn(
       'flex flex-col bg-[#f4f7f6]',
-      appSurface === 'mobile' ? 'h-dvh overflow-hidden sm:h-auto sm:min-h-dvh sm:overflow-visible' : 'min-h-dvh',
+      isMobileViewport ? 'h-dvh overflow-hidden sm:h-auto sm:min-h-dvh sm:overflow-visible' : 'min-h-dvh',
     )}>
       <TopBar />
-      <main className={appSurface === 'mobile' ? 'flex flex-1 min-h-0 flex-col' : 'flex-1'}>
+      <main className={isMobileViewport ? 'flex flex-1 min-h-0 flex-col' : 'flex-1'}>
         {loading ? (
           <div className="mx-auto mt-14 max-w-md rounded-2xl border border-border bg-white p-6 text-center text-sm text-muted-foreground shadow-sm">
             Connecting to BUKTRAMCO Mobility OS API...

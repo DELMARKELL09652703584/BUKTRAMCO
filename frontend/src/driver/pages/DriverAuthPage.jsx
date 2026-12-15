@@ -1,5 +1,6 @@
 import React from 'react';
 import { Car, Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
+import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Input } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
@@ -129,6 +130,8 @@ export default function DriverAuthPage({
           </Button>
         </div>
       </form>
+
+      <InstallAppBanner appLabel="BUKTRAMCO Driver" />
     </div>
   );
 }

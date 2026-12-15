@@ -1,5 +1,6 @@
 import React from 'react';
 import { LogIn, LogOut, Sparkles, User, UserPlus } from 'lucide-react';
+import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
 import { InitialsAvatar } from '@/components/mobile/MobilePrimitives.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Input } from '@/components/ui/input.jsx';
@@ -126,6 +127,8 @@ export default function UserAccountPage({
               RA 10173 Data Privacy Protected · DPO: {governance.ra10173DpoContact}
             </p>
           </div>
+
+          <InstallAppBanner appLabel="BUKTRAMCO Passenger" />
         </>
       )}
 
