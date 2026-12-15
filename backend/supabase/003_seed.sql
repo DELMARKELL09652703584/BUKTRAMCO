@@ -66,8 +66,13 @@ insert into public.remittances (id, organization_id, driver_id, driver_name, cas
 on conflict (id) do nothing;
 
 insert into public.notifications (id, organization_id, type, target_role, message) values
-  ('NTF-1', 'ORG-001', 'info', 'all', 'EV-01 and EV-02 active on Valencia – Malaybalay corridor.'),
+  ('NTF-1', 'ORG-001', 'info', 'all', 'EV-01 and EV-02 active on Valencia - Malaybalay corridor.'),
   ('NTF-2', 'ORG-001', 'success', 'all', 'BK-2040 completed and reconciled (QR Ph).')
+on conflict (id) do nothing;
+
+insert into public.discount_policies (id, organization_id, name, discount_pct, requires_id_check, is_active) values
+  ('DISC-SC', 'ORG-001', 'Senior Citizen (RA 9994)', 20, true, true),
+  ('DISC-PWD', 'ORG-001', 'Persons with Disability (RA 10754)', 20, true, true)
 on conflict (id) do nothing;
 
 insert into public.audit_logs (id, organization_id, actor_user_id, actor_name, actor_role, action, entity_type, entity_id, details_json) values

@@ -45,12 +45,6 @@ create table if not exists public.discount_policies (
   updated_at timestamptz not null default now()
 );
 
-insert into public.discount_policies (id, organization_id, name, discount_pct, requires_id_check, is_active) values
-  ('DISC-SC', 'ORG-001', 'Senior Citizen (RA 9994)', 20, true, true),
-  ('DISC-PWD', 'ORG-001', 'Persons with Disability (RA 10754)', 20, true, true),
-  ('DISC-STU', 'ORG-001', 'Student Fare Discount', 20, true, true)
-on conflict (id) do nothing;
-
 -- Nearest eligible EV query using PostGIS ST_Distance
 create or replace function public.nearest_eligible_vehicles(
   org_id text,

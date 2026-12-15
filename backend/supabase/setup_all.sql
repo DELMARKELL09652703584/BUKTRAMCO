@@ -1,6 +1,6 @@
-﻿-- BUKTRAMCO EV Taxi - Complete Supabase Setup Script (Run once in Supabase SQL Editor)
+-- BUKTRAMCO EV Taxi - Complete Supabase Setup Script (Run once in Supabase SQL Editor)
 
--- === SOURCE: backend\supabase\001_schema.sql ===
+-- === SOURCE: backend/supabase/001_schema.sql ===
 -- BUKTRAMCO EV Taxi Platform - Supabase PostgreSQL Schema
 -- Aligned with Technical Proposal Slides 1-14 (Booking, Dispatch, EV Range Guard, Hybrid Payments, Governance)
 
@@ -293,8 +293,7 @@ create index if not exists idx_payments_org_status on public.payments(organizati
 create index if not exists idx_notifications_org_created on public.notifications(organization_id, created_at desc);
 create index if not exists idx_audit_logs_org_created on public.audit_logs(organization_id, created_at desc);
 
-
--- === SOURCE: backend\supabase\002_rls_policies.sql ===
+-- === SOURCE: backend/supabase/002_rls_policies.sql ===
 -- BUKTRAMCO EV Taxi - Row Level Security Policies (Slide 10: RA 10173 & Tenant Isolation)
 -- Express API with SUPABASE_SERVICE_ROLE_KEY enforces JWT & RBAC in middleware;
 -- enabling RLS on every public table secures direct PostgREST / anon key access.
@@ -456,8 +455,7 @@ create policy "governance_settings_admin_read" on public.governance_settings
     or organization_id = public.current_org_id()
   );
 
-
--- === SOURCE: backend\supabase\004_postgis_spatial.sql ===
+-- === SOURCE: backend/supabase/004_postgis_spatial.sql ===
 -- BUKTRAMCO EV Taxi - PostGIS Spatial Layer, GPS Telemetry, and Discount Policies
 -- Run after 001_schema.sql, 002_rls_policies.sql, and 003_seed.sql in Supabase SQL Editor.
 
@@ -504,12 +502,6 @@ create table if not exists public.discount_policies (
   is_active boolean not null default true,
   updated_at timestamptz not null default now()
 );
-
-insert into public.discount_policies (id, organization_id, name, discount_pct, requires_id_check, is_active) values
-  ('DISC-SC', 'ORG-001', 'Senior Citizen (RA 9994)', 20, true, true),
-  ('DISC-PWD', 'ORG-001', 'Persons with Disability (RA 10754)', 20, true, true),
-  ('DISC-STU', 'ORG-001', 'Student Fare Discount', 20, true, true)
-on conflict (id) do nothing;
 
 -- Nearest eligible EV query using PostGIS ST_Distance
 create or replace function public.nearest_eligible_vehicles(
@@ -563,8 +555,7 @@ create policy "discount_policies_org_read" on public.discount_policies
     or organization_id = public.current_org_id()
   );
 
-
--- === SOURCE: backend\supabase\005_driver_selection_scheduling.sql ===
+-- === SOURCE: backend/supabase/005_driver_selection_scheduling.sql ===
 -- BUKTRAMCO EV Taxi - Driver Selection, Ride Scheduling & Unified 9-Status Workflow
 -- Adds: booking_schedules, driver_assignments, booking_responses, driver_availability, booking_status_history
 
@@ -696,8 +687,7 @@ create policy "booking_status_history_org_read" on public.booking_status_history
     or (organization_id = public.current_org_id() and public.current_app_role() in ('management', 'dispatch', 'driver', 'passenger'))
   );
 
-
--- === SOURCE: backend\supabase\003_seed.sql ===
+-- === SOURCE: backend/supabase/003_seed.sql ===
 -- BUKTRAMCO EV Taxi - Clean Seed Data (2 records per module)
 
 insert into public.organizations (id, name, region, pilot_status, scope_label, unit_count, member_count) values
@@ -766,14 +756,16 @@ insert into public.remittances (id, organization_id, driver_id, driver_name, cas
 on conflict (id) do nothing;
 
 insert into public.notifications (id, organization_id, type, target_role, message) values
-  ('NTF-1', 'ORG-001', 'info', 'all', 'EV-01 and EV-02 active on Valencia â€“ Malaybalay corridor.'),
+  ('NTF-1', 'ORG-001', 'info', 'all', 'EV-01 and EV-02 active on Valencia - Malaybalay corridor.'),
   ('NTF-2', 'ORG-001', 'success', 'all', 'BK-2040 completed and reconciled (QR Ph).')
+on conflict (id) do nothing;
+
+insert into public.discount_policies (id, organization_id, name, discount_pct, requires_id_check, is_active) values
+  ('DISC-SC', 'ORG-001', 'Senior Citizen (RA 9994)', 20, true, true),
+  ('DISC-PWD', 'ORG-001', 'Persons with Disability (RA 10754)', 20, true, true)
 on conflict (id) do nothing;
 
 insert into public.audit_logs (id, organization_id, actor_user_id, actor_name, actor_role, action, entity_type, entity_id, details_json) values
   ('AUD-001', 'ORG-001', 'USR-FIN', 'Marites Lim', 'finance', 'payment.reconcile', 'payment', 'TX-901', '{"bookingId":"BK-2040","method":"QR Ph","amount":95}'::jsonb),
   ('AUD-002', 'ORG-001', 'USR-PAX-01', 'Alex Santos', 'passenger', 'booking.create', 'booking', 'BK-2043', '{"driverId":"DRV-01","unit":"EV-01"}'::jsonb)
 on conflict (id) do nothing;
-
-
-
