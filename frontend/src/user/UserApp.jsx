@@ -63,14 +63,9 @@ export default function UserApp() {
   const [regConsent, setRegConsent] = React.useState(true);
   const [authSubmitting, setAuthSubmitting] = React.useState(false);
   const [authError, setAuthError] = React.useState('');
-  const [editName, setEditName] = React.useState(currentUser?.fullName || 'Alex Santos');
+  const [editNameOverride, setEditNameOverride] = React.useState(null);
   const [editPhone, setEditPhone] = React.useState('');
-
-  React.useEffect(() => {
-    if (currentUser?.fullName) {
-      setEditName(currentUser.fullName);
-    }
-  }, [currentUser?.fullName]);
+  const editName = editNameOverride ?? (currentUser?.fullName || 'Alex Santos');
 
   const isSignedIn = Boolean(passengerAuthenticated && currentUser && currentUser.role === 'passenger');
 
@@ -211,6 +206,8 @@ export default function UserApp() {
     setAuthSubmitting(true);
     try {
       await loginWithCredentials(loginEmail, loginPass, false);
+      setLoginPass('');
+      setEditNameOverride(null);
       setAuthMode('profile');
       setTab('home');
     } catch (err) {
@@ -234,6 +231,7 @@ export default function UserApp() {
         ra10173Consent: regConsent,
       });
       setRegPass('');
+      setEditNameOverride(null);
       setAuthMode('profile');
       setTab('home');
     } catch (err) {
@@ -249,6 +247,7 @@ export default function UserApp() {
     setAuthSubmitting(true);
     try {
       await enterDemoPassenger();
+      setEditNameOverride(null);
       setAuthMode('profile');
       setTab('home');
     } catch (err) {
@@ -261,6 +260,7 @@ export default function UserApp() {
 
   function handlePassengerLogout() {
     logoutPassenger();
+    setEditNameOverride(null);
     setAuthError('');
     setAuthMode('login');
     setTab('home');
@@ -269,6 +269,7 @@ export default function UserApp() {
   async function handleProfileSave(e) {
     e.preventDefault();
     await updateProfile({ fullName: editName, phone: editPhone, ra10173Consent: true });
+    setEditNameOverride(null);
   }
 
   if (!isSignedIn) {
@@ -421,7 +422,7 @@ export default function UserApp() {
             authMode={authMode}
             setAuthMode={setAuthMode}
             editName={editName}
-            setEditName={setEditName}
+            setEditName={setEditNameOverride}
             editPhone={editPhone}
             setEditPhone={setEditPhone}
             onSaveProfile={handleProfileSave}

@@ -42,18 +42,32 @@ function pathForWorkspace(targetWorkspace) {
   return '/passenger';
 }
 
+const PASSENGER_AUTH_KEY = 'buktramco_passenger_authed';
+
+function hasPassengerAuthFlag() {
+  try {
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(PASSENGER_AUTH_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function persistPassengerAuthFlag(enabled) {
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    if (enabled) sessionStorage.setItem(PASSENGER_AUTH_KEY, '1');
+    else sessionStorage.removeItem(PASSENGER_AUTH_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function AppProvider({ children }) {
   const appSurface = getAppSurface();
   const [workspace, setWorkspaceState] = useState(() => initialWorkspaceForSurface(appSurface));
   const [adminProfile, setAdminProfileState] = useState('management');
   const [strictAuthMode, setStrictAuthMode] = useState(false);
-  const [passengerAuthenticated, setPassengerAuthenticated] = useState(() => {
-    try {
-      return typeof sessionStorage !== 'undefined' && sessionStorage.getItem('buktramco_passenger_authed') === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [passengerAuthenticated, setPassengerAuthenticated] = useState(hasPassengerAuthFlag);
   const [currentUser, setCurrentUser] = useState(null);
   const [storageMode, setStorageMode] = useState('local-json');
   const [wsConnected, setWsConnected] = useState(false);
@@ -170,7 +184,7 @@ export function AppProvider({ children }) {
         const expectedRole = roleForSurfaceWorkspace(startWs, 'management');
         const allowedSpaces = SURFACE_WORKSPACES[appSurface];
         let token = getStoredToken();
-        if (appSurface === 'mobile' && startWs === 'user' && !passengerAuthenticated) {
+        if (appSurface === 'mobile' && startWs === 'user' && !hasPassengerAuthFlag()) {
           try {
             const health = await apiRequest('/api/health', { token: '' });
             if (active && health?.storageMode) setStorageMode(health.storageMode);
@@ -372,7 +386,7 @@ export function AppProvider({ children }) {
     setCurrentUser(res.user);
     setStrictAuthMode(lockStrict);
     if (res.user.role === 'passenger') {
-      try { sessionStorage.setItem('buktramco_passenger_authed', '1'); } catch { /* ignore */ }
+      persistPassengerAuthFlag(true);
       setPassengerAuthenticated(true);
     }
     setWorkspaceState(workspaceForRole(res.user.role));
@@ -393,7 +407,7 @@ export function AppProvider({ children }) {
     setStoredToken(res.token);
     setCurrentUser(res.user);
     setStrictAuthMode(true);
-    try { sessionStorage.setItem('buktramco_passenger_authed', '1'); } catch { /* ignore */ }
+    persistPassengerAuthFlag(true);
     setPassengerAuthenticated(true);
     setWorkspaceState('user');
     await refreshBootstrap(res.token);
@@ -406,7 +420,7 @@ export function AppProvider({ children }) {
     setStoredToken(res.token);
     setCurrentUser(res.user);
     setStrictAuthMode(false);
-    try { sessionStorage.setItem('buktramco_passenger_authed', '1'); } catch { /* ignore */ }
+    persistPassengerAuthFlag(true);
     setPassengerAuthenticated(true);
     setWorkspaceState('user');
     await refreshBootstrap(res.token);
@@ -415,7 +429,7 @@ export function AppProvider({ children }) {
   }, [pushToast, refreshBootstrap]);
 
   const logoutPassenger = useCallback(() => {
-    try { sessionStorage.removeItem('buktramco_passenger_authed'); } catch { /* ignore */ }
+    persistPassengerAuthFlag(false);
     setPassengerAuthenticated(false);
     setStrictAuthMode(false);
     setStoredToken('');
