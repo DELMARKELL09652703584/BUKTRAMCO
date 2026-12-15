@@ -16,7 +16,81 @@ router.get('/', requireAuth, requirePermission('payments.read.own'), async (req,
     } else if (req.user.role === 'driver') {
       ledger = ledger.filter(tx => tx.driverId === req.user.driverId);
     }
-    res.json({ ledger });
+    const refunds = (state.refunds || []).filter(r => r.organizationId === req.user.organizationId);
+    const chargingExpenses = (state.chargingExpenses || []).filter(c => c.organizationId === req.user.organizationId);
+    res.json({ ledger, refunds, chargingExpenses });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Authorized Refund Workflow (Finance Officer only)
+router.post('/:id/refund', requireAuth, requirePermission('payments.reconcile.own'), async (req, res, next) => {
+  try {
+    const { amountPhp, reason } = req.body || {};
+    const numAmount = Math.round(Number(amountPhp || 0));
+    if (!Number.isFinite(numAmount) || numAmount <= 0 || !reason?.trim()) {
+      return res.status(400).json({ error: 'Valid refund amount (> 0) and reason are required.' });
+    }
+    const result = await updateState(s => {
+      const tx = s.ledger.find(item => item.id === req.params.id && item.organizationId === req.user.organizationId);
+      if (!tx) return { status: 404, error: 'Payment entry not found.' };
+      if (numAmount > Number(tx.amount || 0)) {
+        return { status: 422, error: `Refund cannot exceed settled payment amount (₱${tx.amount}).` };
+      }
+      if (!s.refunds) s.refunds = [];
+      const id = `RFD-${String(s.refunds.length + 1).padStart(3, '0')}-${Date.now().toString(36).slice(-3).toUpperCase()}`;
+      const refund = {
+        id,
+        organizationId: req.user.organizationId,
+        paymentId: tx.id,
+        tripId: tx.trip,
+        driverName: tx.driver,
+        amountPhp: numAmount,
+        reason: reason.trim(),
+        refundedBy: req.user.fullName,
+        createdAt: new Date().toISOString(),
+      };
+      s.refunds.unshift(refund);
+      pushAudit(s, req.user, 'payment.refund', 'payment', tx.id, { refundId: id, amountPhp: numAmount, reason: refund.reason });
+      pushNotification(s, 'alert', `Refund ${id} (₱${numAmount}) authorized for ${tx.trip}: ${refund.reason}`, req.user.organizationId, 'cooperative_admin');
+      return { refund };
+    });
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    return res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// EV Charging Utility Expenses Log (Finance Officer only)
+router.post('/charging-expenses', requireAuth, requirePermission('payments.reconcile.own'), async (req, res, next) => {
+  try {
+    const { vehicleId, stationName, energyKwh = 0, amountPhp, referenceNo = '', notes = '' } = req.body || {};
+    const numAmount = Math.round(Number(amountPhp || 0));
+    if (!vehicleId?.trim() || !stationName?.trim() || !Number.isFinite(numAmount) || numAmount < 0) {
+      return res.status(400).json({ error: 'Vehicle ID, charging station name, and valid expense amount are required.' });
+    }
+    const result = await updateState(s => {
+      if (!s.chargingExpenses) s.chargingExpenses = [];
+      const id = `CHGEXP-${String(s.chargingExpenses.length + 1).padStart(2, '0')}-${Date.now().toString(36).slice(-3).toUpperCase()}`;
+      const expense = {
+        id,
+        organizationId: req.user.organizationId,
+        vehicleId: vehicleId.trim(),
+        stationName: stationName.trim(),
+        energyKwh: Number(energyKwh || 0),
+        amountPhp: numAmount,
+        referenceNo: referenceNo.trim(),
+        notes: notes.trim(),
+        recordedBy: req.user.fullName,
+        createdAt: new Date().toISOString(),
+      };
+      s.chargingExpenses.unshift(expense);
+      pushAudit(s, req.user, 'finance.charging_expense', 'payment', id, { vehicleId: expense.vehicleId, amountPhp: numAmount });
+      return { expense };
+    });
+    return res.status(201).json(result);
   } catch (err) {
     next(err);
   }

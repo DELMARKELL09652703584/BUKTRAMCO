@@ -88,6 +88,7 @@ export function AppProvider({ children }) {
   const [adminProfile, setAdminProfileState] = useState('super_admin');
   const [strictAuthMode, setStrictAuthMode] = useState(hasStrictAuthFlag);
   const [allowDemoSwitch, setAllowDemoSwitch] = useState(false);
+  const [otpProviderConfigured, setOtpProviderConfigured] = useState(false);
   const [passengerAuthenticated, setPassengerAuthenticated] = useState(() => hasPortalAuthFlag('user'));
   const [driverAuthenticated, setDriverAuthenticated] = useState(() => hasPortalAuthFlag('driver'));
   const [webPortalAuthenticated, setWebPortalAuthenticated] = useState(
@@ -117,6 +118,10 @@ export function AppProvider({ children }) {
   const [chargingSessions, setChargingSessions] = useState([]);
   const [downtimeRecords, setDowntimeRecords] = useState([]);
   const [supportTickets, setSupportTickets] = useState([]);
+  const [refunds, setRefunds] = useState([]);
+  const [chargingExpenses, setChargingExpenses] = useState([]);
+  const [savedPlaces, setSavedPlaces] = useState([]);
+  const [licensing, setLicensing] = useState(null);
   const [gpsLogs, setGpsLogs] = useState([]);
   const [rangePolicy, setRangePolicyState] = useState({ pickupEstimateKm: 2, chargingAccessKm: 10, reserveKm: 10, lowBatteryThresholdPct: 25 });
   const [governance, setGovernance] = useState({ phase1CashEnabled: true, phase1QrPhEnabled: true, phase2Provider: 'none', phase2Approved: false, ltfrbRegionXConfirmed: false, manualDispatchFallback: false, ra10173DpoContact: 'dpo@buktramco.example.ph' });
@@ -182,6 +187,10 @@ export function AppProvider({ children }) {
     setChargingSessions(data.chargingSessions || []);
     setDowntimeRecords(data.downtimeRecords || []);
     setSupportTickets(data.supportTickets || []);
+    setRefunds(data.refunds || []);
+    setChargingExpenses(data.chargingExpenses || []);
+    setSavedPlaces(data.savedPlaces || []);
+    if (data.licensing !== undefined) setLicensing(data.licensing);
     setGpsLogs(data.gpsLogs || []);
     if (data.rangePolicy) setRangePolicyState(data.rangePolicy);
     if (data.governance) setGovernance(data.governance);
@@ -245,6 +254,9 @@ export function AppProvider({ children }) {
           const demoInfo = await apiRequest('/api/auth/demo-accounts', { token: '' });
           if (active && typeof demoInfo?.allowDemoSwitch === 'boolean') {
             setAllowDemoSwitch(demoInfo.allowDemoSwitch);
+          }
+          if (active && typeof demoInfo?.otpProviderConfigured === 'boolean') {
+            setOtpProviderConfigured(demoInfo.otpProviderConfigured);
           }
         } catch {
           // Ignore if health/demo-accounts is waking up
@@ -360,6 +372,13 @@ export function AppProvider({ children }) {
                 playNotificationChime('booking');
                 sendBrowserNotification('New Support Request', `${p.id || ''}: ${p.subject || 'New ticket'}`, p.id);
                 pushToastRef.current?.(`New support ticket ${p.id || ''}: ${p.subject || ''}`);
+              } else if (['dispatch', 'operations_manager', 'cooperative_admin', 'customer_support'].includes(actor?.role) && msg.event === 'sos.alert') {
+                playNotificationChime('booking');
+                sendBrowserNotification('URGENT SOS EMERGENCY', p.message || 'Immediate assistance requested', p.id);
+                pushToastRef.current?.(p.message || 'URGENT SOS Emergency alert triggered!', 'error');
+              } else if (msg.event === 'announcement.created') {
+                playNotificationChime('status');
+                pushToastRef.current?.(`${p.title || 'Announcement'}: ${p.message || ''}`);
               } else if (actor?.role === 'passenger' && (msg.event === 'booking.accepted' || msg.event === 'booking.updated')) {
                 if (!p.passengerUserId || p.passengerUserId === actor.id) {
                   playNotificationChime('status');
@@ -572,10 +591,18 @@ export function AppProvider({ children }) {
     });
   }, []);
 
-  const registerPassenger = useCallback(async ({ fullName, email, password, phone, ra10173Consent }) => {
+  const requestRegistrationOtp = useCallback(async ({ email, phone }) => {
+    return apiRequest('/api/auth/register/request-otp', {
+      method: 'POST',
+      body: { email, phone },
+      token: '',
+    });
+  }, []);
+
+  const registerPassenger = useCallback(async ({ fullName, email, password, phone, ra10173Consent, otpCode }) => {
     const res = await apiRequest('/api/auth/register', {
       method: 'POST',
-      body: { fullName, email, password, phone, ra10173Consent },
+      body: { fullName, email, password, phone, ra10173Consent, otpCode },
       token: '',
     });
     setStoredToken(res.token);
@@ -1106,6 +1133,90 @@ export function AppProvider({ children }) {
     }
   }, [pushToast, refreshBootstrap]);
 
+  const triggerSosAlert = useCallback(async (payload) => {
+    try {
+      const res = await apiRequest('/api/support/sos', { method: 'POST', body: payload });
+      await refreshBootstrap();
+      pushToast(`SOS Alert ${res.ticket.id} sent to Dispatch & Operations Manager!`, 'error');
+      return res.ticket;
+    } catch (err) {
+      pushToast(err.message, 'error');
+      return null;
+    }
+  }, [pushToast, refreshBootstrap]);
+
+  const savePlace = useCallback(async ({ label, address }) => {
+    try {
+      const res = await apiRequest('/api/auth/saved-places', { method: 'POST', body: { label, address } });
+      await refreshBootstrap();
+      pushToast(`Saved place '${res.savedPlace.label}'.`);
+      return res.savedPlace;
+    } catch (err) {
+      pushToast(err.message, 'error');
+      return null;
+    }
+  }, [pushToast, refreshBootstrap]);
+
+  const deleteSavedPlace = useCallback(async (id) => {
+    try {
+      await apiRequest(`/api/auth/saved-places/${id}`, { method: 'DELETE' });
+      await refreshBootstrap();
+      pushToast('Saved place removed.');
+      return true;
+    } catch (err) {
+      pushToast(err.message, 'error');
+      return false;
+    }
+  }, [pushToast, refreshBootstrap]);
+
+  const broadcastAnnouncement = useCallback(async (payload) => {
+    try {
+      const res = await apiRequest('/api/admin/announcements', { method: 'POST', body: payload });
+      await refreshBootstrap();
+      pushToast('Cooperative announcement broadcast sent.');
+      return res.notification;
+    } catch (err) {
+      pushToast(err.message, 'error');
+      return null;
+    }
+  }, [pushToast, refreshBootstrap]);
+
+  const updateLicensing = useCallback(async (payload) => {
+    try {
+      const res = await apiRequest('/api/admin/licensing', { method: 'PATCH', body: payload });
+      await refreshBootstrap();
+      pushToast('Software license & subscription updated.');
+      return res.licensing;
+    } catch (err) {
+      pushToast(err.message, 'error');
+      return null;
+    }
+  }, [pushToast, refreshBootstrap]);
+
+  const issueRefund = useCallback(async (paymentId, payload) => {
+    try {
+      const res = await apiRequest(`/api/payments/${paymentId}/refund`, { method: 'POST', body: payload });
+      await refreshBootstrap();
+      pushToast(`Authorized refund ${res.refund.id} recorded.`);
+      return res.refund;
+    } catch (err) {
+      pushToast(err.message, 'error');
+      return null;
+    }
+  }, [pushToast, refreshBootstrap]);
+
+  const recordChargingExpense = useCallback(async (payload) => {
+    try {
+      const res = await apiRequest('/api/payments/charging-expenses', { method: 'POST', body: payload });
+      await refreshBootstrap();
+      pushToast(`Charging expense ${res.expense.id} logged.`);
+      return res.expense;
+    } catch (err) {
+      pushToast(err.message, 'error');
+      return null;
+    }
+  }, [pushToast, refreshBootstrap]);
+
   const resetDemo = useCallback(async () => {
     try {
       await apiRequest('/api/admin/reset-demo', { method: 'POST' });
@@ -1136,6 +1247,7 @@ export function AppProvider({ children }) {
     strictAuthMode,
     setStrictAuthMode,
     allowDemoSwitch,
+    otpProviderConfigured,
     passengerAuthenticated,
     driverAuthenticated,
     webPortalAuthenticated,
@@ -1163,6 +1275,10 @@ export function AppProvider({ children }) {
     chargingSessions,
     downtimeRecords,
     supportTickets,
+    refunds,
+    chargingExpenses,
+    savedPlaces,
+    licensing,
     gpsLogs,
     rangePolicy,
     setRangePolicy,
@@ -1192,6 +1308,7 @@ export function AppProvider({ children }) {
     refreshBootstrap,
     loginWithCredentials,
     loginDemoRole,
+    requestRegistrationOtp,
     registerPassenger,
     logoutPassenger,
     logoutDriver,
@@ -1235,6 +1352,13 @@ export function AppProvider({ children }) {
     createOrganization,
     createSupportTicket,
     updateSupportTicket,
+    triggerSosAlert,
+    savePlace,
+    deleteSavedPlace,
+    broadcastAnnouncement,
+    updateLicensing,
+    issueRefund,
+    recordChargingExpense,
     markAllNotificationsRead,
     exportBackup,
     restoreBackup,

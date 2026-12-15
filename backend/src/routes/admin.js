@@ -4,7 +4,7 @@ import { isSupabaseConfigured } from '../config/supabase.js';
 import { hashPassword } from '../data/seedState.js';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
 import {
-  exportBackupSnapshot, pushAudit, readState, resetLocalDemoState, restoreBackupSnapshot, updateState,
+  exportBackupSnapshot, pushAudit, pushNotification, readState, resetLocalDemoState, restoreBackupSnapshot, updateState,
 } from '../services/store.js';
 import { broadcastEvent } from '../services/wsHub.js';
 
@@ -329,6 +329,66 @@ router.post('/organizations', requireAuth, requirePermission('organizations.mana
       return { organization: org };
     });
     res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Cooperative Announcements Broadcast (Cooperative Admin & Operations Manager)
+router.post('/announcements', requireAuth, async (req, res, next) => {
+  try {
+    if (!['cooperative_admin', 'operations_manager', 'management'].includes(req.user.role)) {
+      return res.status(403).json({ error: 'Only Cooperative Admin or Operations Manager can broadcast cooperative announcements.' });
+    }
+    const { title, message, targetRole = 'all', type = 'info' } = req.body || {};
+    if (!title?.trim() || !message?.trim()) {
+      return res.status(400).json({ error: 'Announcement title and message are required.' });
+    }
+    const safeTarget = ['all', 'driver', 'passenger', 'dispatch'].includes(targetRole) ? targetRole : 'all';
+    const safeType = ['info', 'alert', 'success'].includes(type) ? type : 'info';
+    const text = `[Announcement] ${title.trim()}: ${message.trim()}`;
+
+    const result = await updateState(s => {
+      const notif = pushNotification(s, safeType, text, req.user.organizationId, safeTarget);
+      pushAudit(s, req.user, 'announcement.broadcast', 'notification', notif.id, {
+        title: title.trim(),
+        targetRole: safeTarget,
+      });
+      return { notification: notif };
+    });
+
+    broadcastEvent('announcement.created', {
+      id: result.notification.id,
+      title: title.trim(),
+      message: message.trim(),
+      targetRole: safeTarget,
+    });
+    return res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Platform Software Subscription & Licensing (Super Admin)
+router.patch('/licensing', requireAuth, requirePermission('system.config.manage'), async (req, res, next) => {
+  try {
+    if (req.user.role !== 'super_admin') {
+      return res.status(403).json({ error: 'Only Super Admin can modify software licensing and subscription settings.' });
+    }
+    const { planName, status, licensedUnits, billingCycle, licenseKey, expiresAt } = req.body || {};
+    const result = await updateState(s => {
+      if (!s.licensing) s.licensing = { organizationId: 'ORG-001' };
+      if (planName !== undefined) s.licensing.planName = String(planName).trim();
+      if (status !== undefined) s.licensing.status = String(status).trim();
+      if (licensedUnits !== undefined) s.licensing.licensedUnits = Math.max(1, Math.round(Number(licensedUnits || 1)));
+      if (billingCycle !== undefined) s.licensing.billingCycle = String(billingCycle).trim();
+      if (licenseKey !== undefined) s.licensing.licenseKey = String(licenseKey).trim();
+      if (expiresAt !== undefined) s.licensing.expiresAt = String(expiresAt || '').trim();
+      s.licensing.updatedBy = req.user.fullName;
+      pushAudit(s, req.user, 'licensing.update', 'platform_license', s.licensing.organizationId, s.licensing);
+      return { licensing: s.licensing };
+    });
+    return res.json(result);
   } catch (err) {
     next(err);
   }

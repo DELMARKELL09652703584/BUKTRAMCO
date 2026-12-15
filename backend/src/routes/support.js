@@ -122,4 +122,58 @@ router.patch('/:id', requireAuth, requirePermission('support.manage.own'), async
   }
 });
 
+router.post('/sos', requireAuth, async (req, res, next) => {
+  try {
+    const canTriggerSos = ['passenger', 'driver', 'dispatch', 'operations_manager', 'management', 'customer_support'].includes(req.user.role);
+    if (!canTriggerSos) {
+      return res.status(403).json({ error: `Role '${req.user.role}' cannot trigger emergency SOS alerts.` });
+    }
+    const { bookingId = null, locationLabel = 'BUKTRAMCO Corridor', details = '' } = req.body || {};
+    const result = await updateState(s => {
+      if (!s.supportTickets) s.supportTickets = [];
+      const id = `SOS-${String(s.supportTickets.length + 1).padStart(3, '0')}-${Date.now().toString(36).slice(-3).toUpperCase()}`;
+      const nowIso = new Date().toISOString();
+      const ticket = {
+        id,
+        organizationId: req.user.organizationId,
+        requesterUserId: req.user.id,
+        requesterName: req.user.fullName,
+        requesterRole: req.user.role,
+        bookingId: bookingId || null,
+        category: 'Incident',
+        priority: 'urgent',
+        subject: `SOS Emergency Alert (${req.user.fullName})`,
+        description: details?.trim()
+          ? `${details.trim()} · Location: ${locationLabel}`
+          : `Immediate assistance requested from ${locationLabel}${bookingId ? ` (Trip ${bookingId})` : ''}.`,
+        status: 'escalated',
+        assignedToRole: 'operations_manager',
+        resolutionNote: null,
+        resolvedBy: null,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      s.supportTickets.unshift(ticket);
+      const alertText = `URGENT SOS from ${req.user.fullName} (${req.user.role})${bookingId ? ` · Trip ${bookingId}` : ''} @ ${locationLabel}`;
+      pushAudit(s, req.user, 'sos.triggered', 'support_ticket', id, { bookingId, locationLabel });
+      for (const targetRole of ['dispatch', 'operations_manager', 'cooperative_admin', 'customer_support']) {
+        pushNotification(s, 'alert', alertText, req.user.organizationId, targetRole);
+      }
+      return { ticket, alertText };
+    });
+
+    broadcastEvent('sos.alert', {
+      id: result.ticket.id,
+      bookingId: result.ticket.bookingId,
+      requesterName: req.user.fullName,
+      requesterRole: req.user.role,
+      locationLabel,
+      message: result.alertText,
+    });
+    return res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;

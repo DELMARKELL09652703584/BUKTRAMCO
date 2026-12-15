@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle2, ShieldCheck } from 'lucide-react';
+import AnnouncementsCard from '@/admin/components/AnnouncementsCard.jsx';
 import { useApp } from '@/app/context.jsx';
 import { Alert, AlertDescription } from '@/components/ui/alert.jsx';
 import { Badge } from '@/components/ui/badge.jsx';
@@ -15,6 +16,7 @@ export default function GovernancePage() {
   const { governance, auditLogs, updateGovernance } = useApp();
   return (
     <div className="space-y-5">
+      <AnnouncementsCard />
       <Card className="admin-surface-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} className="text-[#184a3a]" /> Governance, Compliance &amp; Continuity</CardTitle>

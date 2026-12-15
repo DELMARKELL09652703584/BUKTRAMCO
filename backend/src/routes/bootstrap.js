@@ -175,6 +175,16 @@ router.get('/', requireAuth, async (req, res, next) => {
       downtimeRecords: ['cooperative_admin', 'executive_management', 'operations_manager', 'management', 'dispatch', 'fleet_officer', 'driver'].includes(role) ? orgDowntime : [],
       gpsLogs: ['cooperative_admin', 'executive_management', 'operations_manager', 'management', 'dispatch', 'fleet_officer'].includes(role) ? (state.gpsLogs || []).slice(0, 30) : [],
       supportTickets: scopedSupportTickets,
+      refunds: ['cooperative_admin', 'executive_management', 'finance'].includes(role)
+        ? (state.refunds || []).filter(r => r.organizationId === organizationId)
+        : [],
+      chargingExpenses: ['cooperative_admin', 'executive_management', 'finance'].includes(role)
+        ? (state.chargingExpenses || []).filter(c => c.organizationId === organizationId)
+        : [],
+      savedPlaces: role === 'passenger'
+        ? (state.savedPlaces || []).filter(p => p.userId === userId)
+        : [],
+      licensing: ['super_admin', 'cooperative_admin'].includes(role) ? (state.licensing || null) : null,
       rangePolicy: state.rangePolicy,
       governance: state.governance,
       notifications: scopedNotifications,

@@ -60,6 +60,7 @@ export default function UserApp() {
   const [regEmail, setRegEmail] = React.useState('');
   const [regPhone, setRegPhone] = React.useState('');
   const [regPass, setRegPass] = React.useState('');
+  const [regOtp, setRegOtp] = React.useState('');
   const [regConsent, setRegConsent] = React.useState(true);
   const [authSubmitting, setAuthSubmitting] = React.useState(false);
   const [authError, setAuthError] = React.useState('');
@@ -228,9 +229,11 @@ export default function UserApp() {
         email: regEmail,
         phone: regPhone,
         password: regPass,
+        otpCode: regOtp,
         ra10173Consent: regConsent,
       });
       setRegPass('');
+      setRegOtp('');
       setEditNameOverride(null);
       setAuthMode('profile');
       setTab('home');
@@ -283,6 +286,8 @@ export default function UserApp() {
           setRegPhone={setRegPhone}
           regPass={regPass}
           setRegPass={setRegPass}
+          regOtp={regOtp}
+          setRegOtp={setRegOtp}
           regConsent={regConsent}
           setRegConsent={setRegConsent}
           onRegister={handlePassengerRegister}

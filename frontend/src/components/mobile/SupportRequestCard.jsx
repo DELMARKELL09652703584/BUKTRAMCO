@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, LifeBuoy, Send } from 'lucide-react';
 import { useApp } from '@/app/context.jsx';
+import SosEmergencyButton from '@/components/mobile/SosEmergencyButton.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Input } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
@@ -64,6 +65,7 @@ export default function SupportRequestCard({ relatedBookings = [] }) {
 
       {open && (
         <div className="mt-3.5 space-y-3.5 border-t border-emerald-950/[0.06] pt-3.5">
+          <SosEmergencyButton />
           <form onSubmit={handleSubmit} className="space-y-2.5">
             <div className="grid grid-cols-2 gap-2">
               <div>

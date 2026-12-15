@@ -1,7 +1,8 @@
 import React from 'react';
 import {
-  ArrowRight, Car, Lock, Mail, Phone, ShieldCheck, User, Zap,
+  ArrowRight, Car, KeyRound, Lock, Mail, Phone, ShieldCheck, User, Zap,
 } from 'lucide-react';
+import { useApp } from '@/app/context.jsx';
 import ForgotPasswordPanel from '@/components/mobile/ForgotPasswordPanel.jsx';
 import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
 import { Button } from '@/components/ui/button.jsx';
@@ -27,14 +28,38 @@ export default function UserAuthPage({
   setRegPhone,
   regPass,
   setRegPass,
+  regOtp,
+  setRegOtp,
   regConsent,
   setRegConsent,
   onRegister,
   submitting = false,
   errorMessage = '',
 }) {
+  const { otpProviderConfigured, requestRegistrationOtp } = useApp();
+  const [otpRequested, setOtpRequested] = React.useState(false);
+  const [otpNote, setOtpNote] = React.useState('');
+  const [otpBusy, setOtpBusy] = React.useState(false);
   const mode = authMode === 'register' ? 'register' : authMode === 'forgot' ? 'forgot' : 'login';
   const passReady = regPass.length >= 6;
+
+  async function handleSendOtp() {
+    if (!regEmail.trim()) {
+      setOtpNote('Enter your email address first before requesting OTP.');
+      return;
+    }
+    setOtpBusy(true);
+    setOtpNote('');
+    try {
+      const res = await requestRegistrationOtp({ email: regEmail, phone: regPhone });
+      setOtpRequested(Boolean(res?.otpRequired));
+      setOtpNote(res?.message || 'Verification status updated.');
+    } catch (err) {
+      setOtpNote(err.message);
+    } finally {
+      setOtpBusy(false);
+    }
+  }
 
   return (
     <div className="relative mx-auto flex min-h-full w-full max-w-[400px] flex-col justify-center py-2">
@@ -201,6 +226,34 @@ export default function UserAuthPage({
                 autoComplete="new-password"
                 required
               />
+
+              <div className="space-y-2 rounded-2xl border border-[#dfece6] bg-[#f7faf9] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-[#1d4239]">
+                    Verification {otpProviderConfigured ? '(OTP Required)' : '(SMS/Email Gateway Ready)'}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={otpBusy}
+                    onClick={handleSendOtp}
+                    className="rounded-lg bg-[#e4f2eb] px-2.5 py-1 text-[10.5px] font-extrabold text-[#184a3a] hover:bg-[#d5ece0] cursor-pointer"
+                  >
+                    {otpBusy ? 'Sending...' : 'Send OTP Code'}
+                  </button>
+                </div>
+                {otpRequested && (
+                  <AuthField
+                    id="user-reg-otp"
+                    label="6-Digit OTP Code"
+                    icon={KeyRound}
+                    value={regOtp}
+                    onChange={e => setRegOtp?.(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="Enter 6-digit OTP"
+                    required
+                  />
+                )}
+                {otpNote && <p className="text-[10.5px] font-medium text-[#3b6659]">{otpNote}</p>}
+              </div>
             </div>
 
             <PrivacyConsentCheck

@@ -476,4 +476,106 @@ test('10-Role RBAC Matrix, Account Creation Hierarchy, Super Admin Financial Loc
   });
   assert.equal(resolvedTicket.status, 200);
   assert.equal(resolvedTicket.data.ticket.status, 'resolved');
+
+  // 5. SOS Emergency Alert, Cooperative Announcements, Finance Refunds/Expenses, Fleet Expiry, Licensing, Saved Places & OTP
+  const sosRes = await api('/api/support/sos', {
+    method: 'POST',
+    token: paxAuth.data.token,
+    body: { bookingId: 'BK-2040', locationLabel: 'Valencia Highway', details: 'Flat tire near hub' },
+  });
+  assert.equal(sosRes.status, 201);
+  assert.equal(sosRes.data.ticket.status, 'escalated');
+  assert.equal(sosRes.data.ticket.priority, 'urgent');
+
+  const announceOk = await api('/api/admin/announcements', {
+    method: 'POST',
+    token: caToken,
+    body: { title: 'Storm Advisory', message: 'Drive carefully along Aglayan.', targetRole: 'driver', type: 'alert' },
+  });
+  assert.equal(announceOk.status, 201);
+  assert.equal((await api('/api/admin/announcements', {
+    method: 'POST',
+    token: saToken,
+    body: { title: 'Blocked', message: 'SA cannot broadcast coop announcements' },
+  })).status, 403);
+
+  const finAuth = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'finance@buktramco.ph', password: 'buktramco2026' },
+  });
+  const finToken = finAuth.data.token;
+  const refundOk = await api('/api/payments/TX-901/refund', {
+    method: 'POST',
+    token: finToken,
+    body: { amountPhp: 20, reason: 'Overcharge correction' },
+  });
+  assert.equal(refundOk.status, 201);
+  assert.equal((await api('/api/payments/TX-901/refund', {
+    method: 'POST',
+    token: saToken,
+    body: { amountPhp: 10, reason: 'Unauthorized SA refund' },
+  })).status, 403);
+
+  const expOk = await api('/api/payments/charging-expenses', {
+    method: 'POST',
+    token: finToken,
+    body: { vehicleId: 'EV-01', stationName: 'Valencia Hub', energyKwh: 35, amountPhp: 620, referenceNo: 'INV-88' },
+  });
+  assert.equal(expOk.status, 201);
+
+  const fmAuth = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'fleet@buktramco.ph', password: 'buktramco2026' },
+  });
+  const compOk = await api('/api/fleet/EV-01', {
+    method: 'PATCH',
+    token: fmAuth.data.token,
+    body: {
+      odometerKm: 19200,
+      insuranceExpiry: '2027-06-30',
+      registrationExpiry: '2027-05-15',
+      repairEntry: { notes: 'Brake fluid flush', costPhp: 1200, serviceProvider: 'Bukidnon EV Service' },
+    },
+  });
+  assert.equal(compOk.status, 200);
+  assert.equal(compOk.data.vehicle.odometerKm, 19200);
+
+  const licOk = await api('/api/admin/licensing', {
+    method: 'PATCH',
+    token: saToken,
+    body: { licensedUnits: 15, status: 'Active' },
+  });
+  assert.equal(licOk.status, 200);
+  assert.equal(licOk.data.licensing.licensedUnits, 15);
+  assert.equal((await api('/api/admin/licensing', {
+    method: 'PATCH',
+    token: caToken,
+    body: { licensedUnits: 99 },
+  })).status, 403);
+
+  const placeRes = await api('/api/auth/saved-places', {
+    method: 'POST',
+    token: paxAuth.data.token,
+    body: { label: 'Campus', address: 'Malaybalay Terminal' },
+  });
+  assert.equal(placeRes.status, 201);
+
+  const otpReq = await api('/api/auth/register/request-otp', {
+    method: 'POST',
+    body: { email: 'otp.rider@example.ph', phone: '09171234567' },
+  });
+  assert.equal(otpReq.status, 200);
+  assert.ok(otpReq.data.testOtpCode);
+  const otpReg = await api('/api/auth/register', {
+    method: 'POST',
+    body: {
+      fullName: 'OTP Verified Rider',
+      email: 'otp.rider@example.ph',
+      password: 'riderPass2026',
+      phone: '09171234567',
+      ra10173Consent: true,
+      otpCode: otpReq.data.testOtpCode,
+    },
+  });
+  assert.equal(otpReg.status, 201);
 });

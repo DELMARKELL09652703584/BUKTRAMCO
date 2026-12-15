@@ -134,10 +134,11 @@ router.post('/sessions/:id/complete', requireAuth, requirePermission('charging.m
 
 router.post('/downtime', requireAuth, requirePermission('charging.manage.own'), async (req, res, next) => {
   try {
-    const { vehicleId, reason = 'maintenance', notes } = req.body || {};
+    const { vehicleId, reason = 'maintenance', notes, costPhp = 0, serviceProvider = '' } = req.body || {};
     if (!vehicleId || !notes?.trim()) {
       return res.status(400).json({ error: 'vehicleId and notes are required.' });
     }
+    const safeCost = Math.max(0, Math.round(Number(costPhp || 0)));
     const result = await updateState(s => {
       const unit = s.fleet.find(v => v.id === vehicleId && v.organizationId === req.user.organizationId);
       if (!unit) return { status: 404, error: 'Vehicle not found.' };
@@ -147,12 +148,27 @@ router.post('/downtime', requireAuth, requirePermission('charging.manage.own'), 
         organizationId: req.user.organizationId,
         vehicleId: unit.id,
         reason,
-        notes: notes.trim(),
+        notes: safeCost > 0
+          ? `${notes.trim()} (${serviceProvider.trim() || 'Service'} · ₱${safeCost})`
+          : notes.trim(),
+        costPhp: safeCost,
+        serviceProvider: serviceProvider.trim(),
         startedAt: new Date().toISOString(),
         resolvedAt: null,
         resolvedBy: null,
       };
       s.downtimeRecords.unshift(record);
+      if (reason === 'maintenance' || reason === 'inspection' || safeCost > 0) {
+        if (!unit.repairHistory) unit.repairHistory = [];
+        unit.repairHistory.unshift({
+          id,
+          notes: notes.trim(),
+          costPhp: safeCost,
+          serviceProvider: serviceProvider.trim() || 'BUKTRAMCO Service',
+          recordedBy: req.user.fullName,
+          recordedAt: record.startedAt,
+        });
+      }
       if (!unit.tripId) {
         unit.status = reason === 'charging' ? 'charging' : reason === 'low-battery' ? 'low-battery' : 'maintenance';
       }

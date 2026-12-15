@@ -65,6 +65,32 @@ function isMissingTableError(err) {
     || /could not find the table|does not exist|schema cache/i.test(err.message || '');
 }
 
+async function safeSelect(queryPromise) {
+  const res = await queryPromise;
+  if (res?.error && isMissingTableError(res.error)) {
+    return { data: [] };
+  }
+  return res;
+}
+
+async function safeOptionalUpsert(sb, table, rows, options) {
+  if (!rows || (Array.isArray(rows) && rows.length === 0)) return;
+  try {
+    await upsertRows(sb, table, rows, options);
+  } catch (err) {
+    if (!isMissingTableError(err)) throw err;
+  }
+}
+
+export async function removeOptionalSavedPlace(userId, placeId) {
+  const sb = getSupabaseAdmin();
+  if (!sb) return;
+  const { error } = await sb.from('passenger_saved_places').delete().eq('id', placeId).eq('user_id', userId);
+  if (error && !isMissingTableError(error)) {
+    throw new Error(error.message);
+  }
+}
+
 /**
  * Loads full state from Supabase when configured, or from local JSON store otherwise.
  */
@@ -78,7 +104,8 @@ export async function readState() {
     orgs, users, areas, stations, drivers, vehicles, policies,
     bookings, schedules, assignments, responses, statusHistory,
     payments, remittances, sessions, downtime, discounts, gpsLogs,
-    feedback, notifications, auditLogs, governance, supportTicketsRes,
+    feedback, notifications, auditLogs, governance,
+    supportTicketsRes, refundsRes, chargingExpensesRes, complianceRes, licenseRes, savedPlacesRes,
   ] = await Promise.all([
     sb.from('organizations').select('*').order('id'),
     sb.from('app_users').select('*').order('id'),
@@ -102,7 +129,12 @@ export async function readState() {
     sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(40),
     sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(80),
     sb.from('governance_settings').select('*').eq('organization_id', 'ORG-001').maybeSingle(),
-    sb.from('support_tickets').select('*').order('created_at', { ascending: false }),
+    safeSelect(sb.from('support_tickets').select('*').order('created_at', { ascending: false })),
+    safeSelect(sb.from('payment_refunds').select('*').order('created_at', { ascending: false })),
+    safeSelect(sb.from('charging_expenses').select('*').order('created_at', { ascending: false })),
+    safeSelect(sb.from('vehicle_compliance').select('*')),
+    safeSelect(sb.from('platform_licenses').select('*').eq('organization_id', 'ORG-001').maybeSingle()),
+    safeSelect(sb.from('passenger_saved_places').select('*').order('created_at', { ascending: false })),
   ]);
 
   const errors = [
@@ -114,10 +146,6 @@ export async function readState() {
     .map(r => r.error)
     .filter(Boolean);
 
-  if (supportTicketsRes?.error && !isMissingTableError(supportTicketsRes.error)) {
-    errors.push(supportTicketsRes.error);
-  }
-
   if (errors.length) {
     throw new Error(`Supabase query failed: ${errors[0].message}`);
   }
@@ -128,6 +156,7 @@ export async function readState() {
   const driverMap = new Map((drivers.data || []).map(d => [d.id, d.full_name]));
   const vehicleRows = vehicles.data || [];
   const vehicleMap = new Map(vehicleRows.map(v => [v.id, v]));
+  const complianceMap = new Map((complianceRes?.data || []).map(c => [c.vehicle_id, c]));
 
   return {
     organizations: (orgs.data || []).map(o => ({
@@ -172,15 +201,23 @@ export async function readState() {
         shiftStartedAt: d.shift_started_at || null,
       };
     }),
-    fleet: vehicleRows.map(v => ({
-      id: v.id, organizationId: v.organization_id, plate: v.plate_no, model: v.model,
-      driverId: v.driver_id, driver: v.driver_name, status: v.status, battery: v.battery_pct,
-      rangeKm: v.estimated_range_km, location: v.location_label, zone: v.zone,
-      lat: Number(v.map_y), lng: Number(v.map_x),
-      currentLat: Number(v.current_lat || 7.9064), currentLng: Number(v.current_lng || 125.0942),
-      ltfrbCaseNo: v.ltfrb_case_no,
-      franchiseStatus: v.franchise_status, meterCalibratedAt: v.meter_calibrated_at, tripId: v.active_trip_id,
-    })),
+    fleet: vehicleRows.map(v => {
+      const comp = complianceMap.get(v.id);
+      return {
+        id: v.id, organizationId: v.organization_id, plate: v.plate_no, model: v.model,
+        driverId: v.driver_id, driver: v.driver_name, status: v.status, battery: v.battery_pct,
+        rangeKm: v.estimated_range_km, location: v.location_label, zone: v.zone,
+        lat: Number(v.map_y), lng: Number(v.map_x),
+        currentLat: Number(v.current_lat || 7.9064), currentLng: Number(v.current_lng || 125.0942),
+        ltfrbCaseNo: v.ltfrb_case_no,
+        franchiseStatus: v.franchise_status, meterCalibratedAt: v.meter_calibrated_at, tripId: v.active_trip_id,
+        odometerKm: comp?.odometer_km ?? 0,
+        insuranceExpiry: comp?.insurance_expiry || '',
+        registrationExpiry: comp?.registration_expiry || '',
+        lastInspectionAt: comp?.last_inspection_at || '',
+        repairHistory: comp?.repair_history_json || [],
+      };
+    }),
     discountPolicies: (discounts.data || []).map(d => ({
       id: d.id, organizationId: d.organization_id, name: d.name,
       discountPct: d.discount_pct, requiresIdCheck: d.requires_id_check, isActive: d.is_active,
@@ -270,13 +307,36 @@ export async function readState() {
       id: d.id, organizationId: d.organization_id, vehicleId: d.vehicle_id, reason: d.reason,
       notes: d.notes, startedAt: d.started_at, resolvedAt: d.resolved_at, resolvedBy: d.resolved_by,
     })),
-    supportTickets: supportTicketsRes?.error ? [] : (supportTicketsRes?.data || []).map(t => ({
+    supportTickets: (supportTicketsRes?.data || []).map(t => ({
       id: t.id, organizationId: t.organization_id, requesterUserId: t.requester_user_id,
       requesterName: t.requester_name, requesterRole: t.requester_role, bookingId: t.booking_id,
       category: t.category, priority: t.priority, subject: t.subject, description: t.description,
       status: t.status, assignedToRole: t.assigned_to_role, resolutionNote: t.resolution_note,
       resolvedBy: t.resolved_by, createdAt: t.created_at, updatedAt: t.updated_at,
     })),
+    refunds: (refundsRes?.data || []).map(r => ({
+      id: r.id, organizationId: r.organization_id, paymentId: r.payment_id, tripId: r.trip_id,
+      driverName: r.driver_name, amountPhp: r.amount_php, reason: r.reason, refundedBy: r.refunded_by,
+      createdAt: r.created_at,
+    })),
+    chargingExpenses: (chargingExpensesRes?.data || []).map(e => ({
+      id: e.id, organizationId: e.organization_id, vehicleId: e.vehicle_id, stationName: e.station_name,
+      energyKwh: Number(e.energy_kwh || 0), amountPhp: e.amount_php, referenceNo: e.reference_no || '',
+      notes: e.notes || '', recordedBy: e.recorded_by, createdAt: e.created_at,
+    })),
+    savedPlaces: (savedPlacesRes?.data || []).map(p => ({
+      id: p.id, userId: p.user_id, label: p.label, address: p.address,
+    })),
+    licensing: licenseRes?.data ? {
+      organizationId: licenseRes.data.organization_id,
+      planName: licenseRes.data.plan_name,
+      status: licenseRes.data.status,
+      licensedUnits: licenseRes.data.licensed_units,
+      billingCycle: licenseRes.data.billing_cycle,
+      licenseKey: licenseRes.data.license_key,
+      expiresAt: licenseRes.data.expires_at || '',
+      updatedBy: licenseRes.data.updated_by || 'System Technical Admin',
+    } : seed.licensing,
     notifications: (notifications.data || []).map(n => ({
       id: n.id,
       organizationId: n.organization_id,
@@ -575,19 +635,50 @@ export async function syncToSupabase(state) {
     }))),
   ]);
 
-  if ((state.supportTickets || []).length > 0) {
-    try {
-      await upsertRows(sb, 'support_tickets', state.supportTickets.map(t => ({
-        id: t.id, organization_id: t.organizationId || 'ORG-001', requester_user_id: t.requesterUserId || null,
-        requester_name: t.requesterName, requester_role: t.requesterRole, booking_id: t.bookingId || null,
-        category: t.category || 'General', priority: t.priority || 'normal',
-        subject: t.subject, description: t.description, status: t.status || 'open',
-        assigned_to_role: t.assignedToRole || 'customer_support', resolution_note: t.resolutionNote || null,
-        resolved_by: t.resolvedBy || null, created_at: t.createdAt || new Date().toISOString(),
-        updated_at: t.updatedAt || new Date().toISOString(),
-      })));
-    } catch (err) {
-      if (!isMissingTableError(err)) throw err;
-    }
-  }
+  await Promise.all([
+    safeOptionalUpsert(sb, 'support_tickets', (state.supportTickets || []).map(t => ({
+      id: t.id, organization_id: t.organizationId || 'ORG-001', requester_user_id: t.requesterUserId || null,
+      requester_name: t.requesterName, requester_role: t.requesterRole, booking_id: t.bookingId || null,
+      category: t.category || 'General', priority: t.priority || 'normal',
+      subject: t.subject, description: t.description, status: t.status || 'open',
+      assigned_to_role: t.assignedToRole || 'customer_support', resolution_note: t.resolutionNote || null,
+      resolved_by: t.resolvedBy || null, created_at: t.createdAt || new Date().toISOString(),
+      updated_at: t.updatedAt || new Date().toISOString(),
+    }))),
+    safeOptionalUpsert(sb, 'payment_refunds', (state.refunds || []).map(r => ({
+      id: r.id, organization_id: r.organizationId || 'ORG-001', payment_id: r.paymentId,
+      trip_id: r.tripId || null, driver_name: r.driverName || null, amount_php: r.amountPhp,
+      reason: r.reason, refunded_by: r.refundedBy, created_at: r.createdAt || new Date().toISOString(),
+    }))),
+    safeOptionalUpsert(sb, 'charging_expenses', (state.chargingExpenses || []).map(e => ({
+      id: e.id, organization_id: e.organizationId || 'ORG-001', vehicle_id: e.vehicleId,
+      station_name: e.stationName, energy_kwh: Number(e.energyKwh || 0), amount_php: e.amountPhp,
+      reference_no: e.referenceNo || null, notes: e.notes || null, recorded_by: e.recordedBy,
+      created_at: e.createdAt || new Date().toISOString(),
+    }))),
+    safeOptionalUpsert(sb, 'vehicle_compliance', (state.fleet || []).map(v => ({
+      vehicle_id: v.id,
+      organization_id: v.organizationId || 'ORG-001',
+      odometer_km: Math.max(0, Math.round(Number(v.odometerKm || 0))),
+      insurance_expiry: v.insuranceExpiry || null,
+      registration_expiry: v.registrationExpiry || null,
+      last_inspection_at: v.lastInspectionAt || null,
+      repair_history_json: v.repairHistory || [],
+      updated_at: new Date().toISOString(),
+    })), { onConflict: 'vehicle_id' }),
+    safeOptionalUpsert(sb, 'platform_licenses', state.licensing ? {
+      organization_id: state.licensing.organizationId || 'ORG-001',
+      plan_name: state.licensing.planName || 'Enterprise Mobility OS',
+      status: state.licensing.status || 'Active',
+      licensed_units: Math.max(1, Math.round(Number(state.licensing.licensedUnits || 10))),
+      billing_cycle: state.licensing.billingCycle || 'Annual',
+      license_key: state.licensing.licenseKey || 'BKM-ENT-2026-001',
+      expires_at: state.licensing.expiresAt || null,
+      updated_by: state.licensing.updatedBy || 'System Technical Admin',
+      updated_at: new Date().toISOString(),
+    } : null, { onConflict: 'organization_id' }),
+    safeOptionalUpsert(sb, 'passenger_saved_places', (state.savedPlaces || []).map(p => ({
+      id: p.id, user_id: p.userId, label: p.label, address: p.address,
+    }))),
+  ]);
 }

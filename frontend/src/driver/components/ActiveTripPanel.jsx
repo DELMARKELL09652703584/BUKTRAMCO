@@ -2,6 +2,7 @@ import React from 'react';
 import { Banknote, MessageSquare, Phone, QrCode } from 'lucide-react';
 import CorridorMap from '@/components/mobile/CorridorMap.jsx';
 import { InitialsAvatar, RouteTimeline, TripStepper } from '@/components/mobile/MobilePrimitives.jsx';
+import SosEmergencyButton from '@/components/mobile/SosEmergencyButton.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Input } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
@@ -212,6 +213,11 @@ export default function ActiveTripPanel({
           </div>
         )}
       </div>
+
+      <SosEmergencyButton
+        bookingId={activeRide.id}
+        locationLabel={vehicle?.location || activeRide.pickup}
+      />
     </div>
   );
 }

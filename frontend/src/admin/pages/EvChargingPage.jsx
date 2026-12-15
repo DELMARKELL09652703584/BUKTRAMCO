@@ -23,6 +23,8 @@ export default function EvChargingPage() {
   const [dtVehicleId, setDtVehicleId] = React.useState('EV-01');
   const [dtReason, setDtReason] = React.useState('maintenance');
   const [dtNotes, setDtNotes] = React.useState('');
+  const [dtCost, setDtCost] = React.useState('');
+  const [dtProvider, setDtProvider] = React.useState('');
 
   return (
     <div className="space-y-5">
@@ -95,7 +97,20 @@ export default function EvChargingPage() {
           <CardContent className="space-y-4">
             {canManageEv && (
               <form
-                onSubmit={e => { e.preventDefault(); if (!dtNotes.trim()) return; logDowntime({ vehicleId: dtVehicleId, reason: dtReason, notes: dtNotes }); setDtNotes(''); }}
+                onSubmit={e => {
+                  e.preventDefault();
+                  if (!dtNotes.trim()) return;
+                  logDowntime({
+                    vehicleId: dtVehicleId,
+                    reason: dtReason,
+                    notes: dtNotes,
+                    costPhp: Number(dtCost || 0),
+                    serviceProvider: dtProvider,
+                  });
+                  setDtNotes('');
+                  setDtCost('');
+                  setDtProvider('');
+                }}
                 className="flex flex-wrap gap-2 rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3"
               >
                 <select value={dtVehicleId} onChange={e => setDtVehicleId(e.target.value)} className="h-9 rounded-lg border border-input bg-white px-2.5 text-xs font-semibold">
@@ -106,7 +121,9 @@ export default function EvChargingPage() {
                   <option value="inspection">Inspection</option>
                   <option value="low-battery">Low battery</option>
                 </select>
-                <Input value={dtNotes} onChange={e => setDtNotes(e.target.value)} placeholder="Downtime reason..." className="h-9 flex-1 text-xs" />
+                <Input value={dtNotes} onChange={e => setDtNotes(e.target.value)} placeholder="Service or downtime details..." className="h-9 min-w-[160px] flex-1 text-xs" />
+                <Input value={dtProvider} onChange={e => setDtProvider(e.target.value)} placeholder="Shop / provider" className="h-9 w-28 text-xs" />
+                <Input type="number" min="0" value={dtCost} onChange={e => setDtCost(e.target.value)} placeholder="Cost ₱" className="h-9 w-24 text-xs tabular-nums" />
                 <Button type="submit" size="sm">Log</Button>
               </form>
             )}

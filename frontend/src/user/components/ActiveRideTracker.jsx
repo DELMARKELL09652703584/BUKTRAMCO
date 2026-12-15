@@ -1,7 +1,9 @@
 import React from 'react';
-import { CalendarClock, QrCode, XCircle } from 'lucide-react';
+import { CalendarClock, QrCode, Share2, XCircle } from 'lucide-react';
+import { useApp } from '@/app/context.jsx';
 import CorridorMap from '@/components/mobile/CorridorMap.jsx';
 import { InitialsAvatar, RouteTimeline, TripStepper } from '@/components/mobile/MobilePrimitives.jsx';
+import SosEmergencyButton from '@/components/mobile/SosEmergencyButton.jsx';
 import { Alert, AlertDescription } from '@/components/ui/alert.jsx';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
@@ -41,8 +43,35 @@ export default function ActiveRideTracker({
   onOpenQrModal,
   onCancelBooking,
 }) {
+  const { pushToast } = useApp();
   const currentStatus = trip.status;
   const headline = STATUS_HEADLINES[currentStatus] || 'Booking update';
+
+  async function handleShareTrip() {
+    const text = [
+      `BUKTRAMCO EV Taxi Live Trip (${trip.id})`,
+      `Status: ${headline}`,
+      `Route: ${trip.pickup} -> ${trip.dropoff}`,
+      `Driver: ${trip.driver || 'Assigning'} · EV Unit: ${trip.unit || 'Pending'} ${trip.vehiclePlate ? `(${trip.vehiclePlate})` : ''}`,
+      `Estimated Fare: ₱${trip.fare} (${trip.payment})`,
+      typeof window !== 'undefined' ? window.location.origin : '',
+    ].filter(Boolean).join('\n');
+
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({ title: `BUKTRAMCO Trip ${trip.id}`, text });
+        return;
+      } catch {
+        // Fallback to clipboard copy if user dismissed native share dialog
+      }
+    }
+    try {
+      await navigator.clipboard?.writeText(text);
+      pushToast('Live trip summary copied to clipboard for sharing.');
+    } catch {
+      pushToast(text);
+    }
+  }
 
   return (
     <div className="space-y-3 rounded-2xl border border-emerald-950/[0.08] bg-white p-4 shadow-[0_4px_16px_-4px_rgba(15,42,42,0.08)]">
@@ -130,7 +159,10 @@ export default function ActiveRideTracker({
         <span className="text-base font-extrabold text-[#144736] tabular-nums">{peso(trip.fare)}</span>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={handleShareTrip} className="h-9 flex-1 rounded-xl text-xs font-bold">
+          <Share2 size={14} /> Share Live Trip
+        </Button>
         {trip.payment === 'QR Ph' && (
           <Button type="button" variant="outline" size="sm" onClick={onOpenQrModal} className="h-9 flex-1 rounded-xl text-xs">
             <QrCode size={14} /> QR Ph Guide
@@ -148,6 +180,11 @@ export default function ActiveRideTracker({
           </Button>
         )}
       </div>
+
+      <SosEmergencyButton
+        bookingId={trip.id}
+        locationLabel={`${trip.pickup} -> ${trip.dropoff}`}
+      />
     </div>
   );
 }

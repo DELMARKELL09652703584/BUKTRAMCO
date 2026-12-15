@@ -24,5 +24,9 @@ export const env = {
   supabaseServiceRoleKey: isTestRun ? '' : (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim(),
   paymongoWebhookSecret: (process.env.PAYMONGO_WEBHOOK_SECRET || '').trim(),
   mayaWebhookSecret: (process.env.MAYA_WEBHOOK_SECRET || '').trim(),
+  resendApiKey: (process.env.RESEND_API_KEY || '').trim(),
+  semaphoreApiKey: (process.env.SEMAPHORE_API_KEY || '').trim(),
+  requireRegistrationOtp: process.env.REQUIRE_REGISTRATION_OTP === 'true',
+  isTestRun,
   backendRoot,
 };

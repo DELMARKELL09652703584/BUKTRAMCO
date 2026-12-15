@@ -52,8 +52,8 @@ export function createSeedState() {
       { id: 'DRV-02', organizationId: 'ORG-001', name: 'Jessa Lim', licenseNo: 'K02-19-052811', phoneMasked: '+63 917 *** 2088', unit: 'EV-02', online: true, tripsToday: 1, earnings: 85, battery: 78, status: 'available', rating: 4.92, badgeLabel: 'VERIFIED DRIVER', avatarColor: '#1f6a52', availableFrom: '06:00', availableUntil: '21:00' },
     ],
     fleet: [
-      { id: 'EV-01', organizationId: 'ORG-001', plate: 'BKM 1001', model: 'BYD E6', driverId: 'DRV-01', driver: 'Marco Reyes', status: 'available', battery: 84, rangeKm: 215, location: 'Valencia City Plaza', zone: 'Valencia', lat: 48, lng: 62, currentLat: 7.9064, currentLng: 125.0942, ltfrbCaseNo: 'RX-2026-0101', franchiseStatus: 'Pending Region X validation', meterCalibratedAt: '2026-09-15', tripId: null },
-      { id: 'EV-02', organizationId: 'ORG-001', plate: 'BKM 1002', model: 'Nissan Leaf', driverId: 'DRV-02', driver: 'Jessa Lim', status: 'available', battery: 78, rangeKm: 190, location: 'Malaybalay Terminal', zone: 'Malaybalay', lat: 28, lng: 44, currentLat: 8.1510, currentLng: 125.1288, ltfrbCaseNo: 'RX-2026-0102', franchiseStatus: 'Pending Region X validation', meterCalibratedAt: '2026-09-15', tripId: null },
+      { id: 'EV-01', organizationId: 'ORG-001', plate: 'BKM 1001', model: 'BYD E6', driverId: 'DRV-01', driver: 'Marco Reyes', status: 'available', battery: 84, rangeKm: 215, location: 'Valencia City Plaza', zone: 'Valencia', lat: 48, lng: 62, currentLat: 7.9064, currentLng: 125.0942, ltfrbCaseNo: 'RX-2026-0101', franchiseStatus: 'Pending Region X validation', meterCalibratedAt: '2026-09-15', odometerKm: 18420, insuranceExpiry: '2027-03-15', registrationExpiry: '2027-02-28', lastInspectionAt: '2026-11-20', tripId: null },
+      { id: 'EV-02', organizationId: 'ORG-001', plate: 'BKM 1002', model: 'Nissan Leaf', driverId: 'DRV-02', driver: 'Jessa Lim', status: 'available', battery: 78, rangeKm: 190, location: 'Malaybalay Terminal', zone: 'Malaybalay', lat: 28, lng: 44, currentLat: 8.1510, currentLng: 125.1288, ltfrbCaseNo: 'RX-2026-0102', franchiseStatus: 'Pending Region X validation', meterCalibratedAt: '2026-09-15', odometerKm: 22150, insuranceExpiry: '2027-01-10', registrationExpiry: '2027-01-25', lastInspectionAt: '2026-11-18', tripId: null },
     ],
     discountPolicies: [
       { id: 'DISC-SC', organizationId: 'ORG-001', name: 'Senior Citizen (RA 9994)', discountPct: 20, requiresIdCheck: true, isActive: true },
@@ -95,6 +95,24 @@ export function createSeedState() {
     ],
     chargingSessions: [],
     downtimeRecords: [],
+    refunds: [],
+    chargingExpenses: [
+      { id: 'CHGEXP-01', organizationId: 'ORG-001', vehicleId: 'EV-01', stationName: 'Valencia Charging Hub', energyKwh: 38.5, amountPhp: 695, referenceNo: 'HUB-VAL-101', notes: 'Full shift DC fast top-up', recordedBy: 'Marites Lim', createdAt: min(120) },
+    ],
+    savedPlaces: [
+      { id: 'PLC-HOME', userId: 'USR-PAX-01', label: 'Home', address: 'Valencia City Plaza' },
+      { id: 'PLC-WORK', userId: 'USR-PAX-01', label: 'Work', address: 'Malaybalay Public Market' },
+    ],
+    licensing: {
+      organizationId: 'ORG-001',
+      planName: 'Enterprise Mobility OS',
+      status: 'Active',
+      licensedUnits: 10,
+      billingCycle: 'Annual',
+      licenseKey: 'BKM-ENT-2026-001',
+      expiresAt: '2027-12-31',
+      updatedBy: 'System Technical Admin',
+    },
     supportTickets: [
       { id: 'SUP-001', organizationId: 'ORG-001', requesterUserId: 'USR-PAX-01', requesterName: 'Alex Santos', requesterRole: 'passenger', bookingId: 'BK-2040', category: 'Lost & Found', priority: 'normal', subject: 'Umbrella inquiry from morning ride', description: 'Checking if a black folding umbrella was left in EV-01 after dropping at San Carlos.', status: 'resolved', assignedToRole: 'customer_support', resolutionNote: 'Confirmed with Marco Reyes; returned at Valencia City Plaza hub.', resolvedBy: 'Clarisse Navarro', createdAt: min(35), updatedAt: min(20) },
     ],

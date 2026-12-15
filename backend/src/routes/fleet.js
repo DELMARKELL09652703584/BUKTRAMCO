@@ -64,9 +64,15 @@ router.post('/', requireAuth, requirePermission('fleet.manage.own'), async (req,
   }
 });
 
-router.patch('/:id', requireAuth, requirePermission('fleet.manage.own'), async (req, res, next) => {
+router.patch('/:id', requireAuth, async (req, res, next) => {
   try {
-    const { status, driverId, franchiseStatus, ltfrbCaseNo, location, zone } = req.body || {};
+    if (!roleHasPermission(req.user.role, 'fleet.manage.own') && !roleHasPermission(req.user.role, 'ev.manage.own')) {
+      return res.status(403).json({ error: 'Not authorized to update vehicle records.' });
+    }
+    const {
+      status, driverId, franchiseStatus, ltfrbCaseNo, location, zone,
+      odometerKm, insuranceExpiry, registrationExpiry, lastInspectionAt, repairEntry,
+    } = req.body || {};
     const result = await updateState(s => {
       const unit = s.fleet.find(v => v.id === req.params.id && v.organizationId === req.user.organizationId);
       if (!unit) return { status: 404, error: 'Vehicle not found.' };
@@ -77,11 +83,26 @@ router.patch('/:id', requireAuth, requirePermission('fleet.manage.own'), async (
         unit.driver = drv?.name || 'Unassigned';
         if (drv) drv.unit = unit.id;
       }
-      if (franchiseStatus) unit.franchiseStatus = franchiseStatus;
-      if (ltfrbCaseNo) unit.ltfrbCaseNo = ltfrbCaseNo;
-      if (location) unit.location = location;
-      if (zone) unit.zone = zone;
-      pushAudit(s, req.user, 'vehicle.update', 'vehicle', unit.id, { status: unit.status, driverId: unit.driverId });
+      if (franchiseStatus !== undefined) unit.franchiseStatus = franchiseStatus;
+      if (ltfrbCaseNo !== undefined) unit.ltfrbCaseNo = ltfrbCaseNo;
+      if (location !== undefined) unit.location = location;
+      if (zone !== undefined) unit.zone = zone;
+      if (odometerKm !== undefined) unit.odometerKm = Math.max(0, Math.round(Number(odometerKm || 0)));
+      if (insuranceExpiry !== undefined) unit.insuranceExpiry = String(insuranceExpiry || '').trim();
+      if (registrationExpiry !== undefined) unit.registrationExpiry = String(registrationExpiry || '').trim();
+      if (lastInspectionAt !== undefined) unit.lastInspectionAt = String(lastInspectionAt || '').trim();
+      if (repairEntry && repairEntry.notes?.trim()) {
+        if (!unit.repairHistory) unit.repairHistory = [];
+        unit.repairHistory.unshift({
+          id: `REP-${Date.now().toString(36).toUpperCase().slice(-5)}`,
+          notes: repairEntry.notes.trim(),
+          costPhp: Math.max(0, Math.round(Number(repairEntry.costPhp || 0))),
+          serviceProvider: String(repairEntry.serviceProvider || 'BUKTRAMCO Depot').trim(),
+          recordedBy: req.user.fullName,
+          recordedAt: new Date().toISOString(),
+        });
+      }
+      pushAudit(s, req.user, 'vehicle.update', 'vehicle', unit.id, { status: unit.status, odometerKm: unit.odometerKm });
       return { vehicle: unit };
     });
 

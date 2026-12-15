@@ -4,11 +4,16 @@ import { env } from '../config/env.js';
 import { ROLE_PERMISSIONS } from '../config/permissions.js';
 import { hashPassword, verifyPassword } from '../data/seedState.js';
 import { requireAuth, sanitizeUser, signAuthToken } from '../middleware/auth.js';
-import { pushAudit, readState, updateState } from '../services/store.js';
+import { pushAudit, readState, removeOptionalSavedPlace, updateState } from '../services/store.js';
 
 const router = Router();
 const passwordResets = new Map();
+const registrationOtps = new Map();
 const RESET_TTL_MS = 10 * 60 * 1000;
+
+function hasOtpProvider() {
+  return Boolean(env.semaphoreApiKey || env.resendApiKey);
+}
 
 function hashResetCode(code) {
   return crypto.createHash('sha256').update(String(code).trim()).digest('hex');
@@ -25,7 +30,12 @@ router.get('/demo-accounts', async (_req, res, next) => {
       driverId: u.driverId || null,
       organizationId: u.organizationId,
     }));
-    res.json({ allowDemoSwitch: env.allowDemoSwitch, accounts });
+    res.json({
+      allowDemoSwitch: env.allowDemoSwitch,
+      otpProviderConfigured: hasOtpProvider(),
+      requireRegistrationOtp: env.requireRegistrationOtp && hasOtpProvider(),
+      accounts,
+    });
   } catch (err) {
     next(err);
   }
@@ -56,9 +66,69 @@ router.post('/login', async (req, res, next) => {
   }
 });
 
+router.post('/register/request-otp', async (req, res, next) => {
+  try {
+    const normalizedEmail = String(req.body?.email || '').trim().toLowerCase();
+    const phone = String(req.body?.phone || '').trim();
+    if (!normalizedEmail) {
+      return res.status(400).json({ error: 'Email address is required for verification.' });
+    }
+    if (!hasOtpProvider() && !env.isTestRun) {
+      return res.json({
+        ok: true,
+        otpProviderConfigured: false,
+        otpRequired: false,
+        message: 'Direct registration is active (configure SEMAPHORE_API_KEY or RESEND_API_KEY in environment to enforce SMS/Email OTP).',
+      });
+    }
+
+    const code = String(crypto.randomInt(100000, 999999));
+    registrationOtps.set(normalizedEmail, {
+      codeHash: hashResetCode(code),
+      expiresAt: Date.now() + RESET_TTL_MS,
+    });
+
+    if (env.semaphoreApiKey && phone) {
+      await fetch('https://api.semaphore.co/api/v4/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          apikey: env.semaphoreApiKey,
+          number: phone,
+          message: `Your BUKTRAMCO EV Taxi verification code is ${code}. Valid for 10 minutes.`,
+        }),
+      });
+    } else if (env.resendApiKey) {
+      await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: 'BUKTRAMCO Verification <no-reply@buktramco.ph>',
+          to: [normalizedEmail],
+          subject: 'BUKTRAMCO Account Verification Code',
+          text: `Your BUKTRAMCO EV Taxi verification code is ${code}. Valid for 10 minutes.`,
+        }),
+      });
+    }
+
+    return res.json({
+      ok: true,
+      otpProviderConfigured: hasOtpProvider(),
+      otpRequired: true,
+      ...(env.allowDemoSwitch ? { testOtpCode: code } : {}),
+      message: '6-digit OTP sent. Enter the code below to complete registration.',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post('/register', async (req, res, next) => {
   try {
-    const { fullName, email, password, phone, ra10173Consent } = req.body || {};
+    const { fullName, email, password, phone, ra10173Consent, otpCode } = req.body || {};
     if (!fullName || !email || !password) {
       return res.status(400).json({ error: 'Full name, email, and password are required.' });
     }
@@ -66,6 +136,20 @@ router.post('/register', async (req, res, next) => {
       return res.status(400).json({ error: 'RA 10173 privacy consent is required to create a passenger account.' });
     }
     const normalizedEmail = String(email).trim().toLowerCase();
+    const pendingOtp = registrationOtps.get(normalizedEmail);
+    const mustVerifyOtp = Boolean(pendingOtp) || (env.requireRegistrationOtp && hasOtpProvider());
+    if (mustVerifyOtp) {
+      if (!pendingOtp || pendingOtp.expiresAt <= Date.now()) {
+        registrationOtps.delete(normalizedEmail);
+        return res.status(400).json({ error: 'OTP expired or not requested. Click Send OTP first.' });
+      }
+      const candidateHash = Buffer.from(hashResetCode(otpCode || ''), 'hex');
+      const storedHash = Buffer.from(pendingOtp.codeHash, 'hex');
+      if (candidateHash.length !== storedHash.length || !crypto.timingSafeEqual(candidateHash, storedHash)) {
+        return res.status(400).json({ error: 'Invalid 6-digit registration OTP code.' });
+      }
+      registrationOtps.delete(normalizedEmail);
+    }
     const created = await updateState(s => {
       if (s.users.some(u => u.email.toLowerCase() === normalizedEmail)) {
         return { conflict: true };
@@ -281,6 +365,60 @@ router.post('/forgot-password/reset', async (req, res, next) => {
 
     passwordResets.delete(normalizedEmail);
     return res.json({ ok: true, message: 'Password reset complete. You can now sign in with your new password.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/saved-places', requireAuth, async (req, res, next) => {
+  try {
+    const state = await readState();
+    const places = (state.savedPlaces || []).filter(p => p.userId === req.user.id);
+    res.json({ savedPlaces: places });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/saved-places', requireAuth, async (req, res, next) => {
+  try {
+    const { label, address } = req.body || {};
+    if (!label?.trim() || !address?.trim()) {
+      return res.status(400).json({ error: 'Place label and address are required.' });
+    }
+    const result = await updateState(s => {
+      if (!s.savedPlaces) s.savedPlaces = [];
+      const existing = s.savedPlaces.find(
+        p => p.userId === req.user.id && p.label.toLowerCase() === label.trim().toLowerCase(),
+      );
+      if (existing) {
+        existing.address = address.trim();
+        return { savedPlace: existing };
+      }
+      const place = {
+        id: `PLC-${Date.now().toString(36).toUpperCase().slice(-5)}`,
+        userId: req.user.id,
+        label: label.trim(),
+        address: address.trim(),
+      };
+      s.savedPlaces.unshift(place);
+      return { savedPlace: place };
+    });
+    res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/saved-places/:id', requireAuth, async (req, res, next) => {
+  try {
+    await updateState(s => {
+      s.savedPlaces = (s.savedPlaces || []).filter(
+        p => !(p.id === req.params.id && p.userId === req.user.id),
+      );
+    });
+    await removeOptionalSavedPlace(req.user.id, req.params.id);
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }

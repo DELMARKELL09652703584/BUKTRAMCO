@@ -1,5 +1,6 @@
 import React from 'react';
-import { Banknote, CalendarClock, Check, ChevronRight, LocateFixed, MapPin, QrCode } from 'lucide-react';
+import { Banknote, BookmarkPlus, CalendarClock, Check, ChevronRight, LocateFixed, MapPin, QrCode, X } from 'lucide-react';
+import { useApp } from '@/app/context.jsx';
 import CorridorMap from '@/components/mobile/CorridorMap.jsx';
 import { InitialsAvatar, SwapRouteButton } from '@/components/mobile/MobilePrimitives.jsx';
 import { Alert, AlertDescription } from '@/components/ui/alert.jsx';
@@ -47,6 +48,17 @@ export default function BookingForm({
   onOpenQrModal,
   onSubmit,
 }) {
+  const { savedPlaces, savePlace, deleteSavedPlace } = useApp();
+  const [savingPlace, setSavingPlace] = React.useState(false);
+  const [placeLabel, setPlaceLabel] = React.useState('Home');
+
+  async function handleSavePlace() {
+    const addr = (pinTarget === 'pickup' ? pickup : dropoff).trim();
+    if (!addr || !placeLabel.trim()) return;
+    const saved = await savePlace({ label: placeLabel.trim(), address: addr });
+    if (saved) setSavingPlace(false);
+  }
+
   return (
     <form onSubmit={onSubmit} className="space-y-3">
       <CorridorMap
@@ -111,6 +123,33 @@ export default function BookingForm({
         </div>
 
         <div className="mobile-scroll mt-2.5 flex gap-1.5 overflow-x-auto pb-0.5">
+          {(savedPlaces || []).map(pl => (
+            <div key={pl.id} className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-300 bg-[#eff8f3] pl-2.5 pr-1 py-0.5 text-[10px] font-bold text-[#144736]">
+              <button
+                type="button"
+                onClick={() => onLandmarkClick(pl.address)}
+                className="cursor-pointer hover:underline"
+              >
+                ★ {pl.label}
+              </button>
+              <button
+                type="button"
+                aria-label={`Remove ${pl.label}`}
+                onClick={() => deleteSavedPlace(pl.id)}
+                className="rounded-full p-0.5 text-[#5a7d72] hover:bg-white hover:text-rose-600 cursor-pointer"
+              >
+                <X size={10} />
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => setSavingPlace(v => !v)}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-dashed border-[#9ec2b6] bg-white px-2.5 py-1 text-[10px] font-bold text-[#184a3a] hover:bg-[#f1f8f5] cursor-pointer"
+          >
+            <BookmarkPlus size={11} />
+            Save {pinTarget === 'pickup' ? 'Pickup' : 'Dest'}
+          </button>
           {PILOT_LANDMARKS.slice(0, 6).map(lm => {
             const active = (pinTarget === 'pickup' ? pickup : dropoff).toLowerCase().includes(lm.name.toLowerCase());
             return (
@@ -130,6 +169,20 @@ export default function BookingForm({
             );
           })}
         </div>
+
+        {savingPlace && (
+          <div className="mt-2 flex items-center gap-1.5 rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-2 text-[11px]">
+            <Input
+              value={placeLabel}
+              onChange={e => setPlaceLabel(e.target.value)}
+              placeholder="Label (Home, Work...)"
+              className="h-7.5 flex-1 bg-white text-xs"
+            />
+            <Button type="button" size="sm" onClick={handleSavePlace} className="h-7.5 rounded-lg px-2.5 text-[10.5px] font-bold">
+              Save
+            </Button>
+          </div>
+        )}
 
         {locationStatus && (
           <p className="mt-2 rounded-lg bg-[#eef6f2] px-2.5 py-1 text-[10px] font-medium text-[#3b6659]">
