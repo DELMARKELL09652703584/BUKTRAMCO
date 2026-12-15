@@ -92,7 +92,7 @@ export default function DriverProfilePage({
 
       <InstallAppBanner appLabel="BUKTRAMCO EV Taxi" />
 
-      <UpdateAppCard variant="card" />
+      <UpdateAppCard />
 
       <Alert className="rounded-2xl">
         <AlertTriangle className="h-4 w-4 text-amber-600" />

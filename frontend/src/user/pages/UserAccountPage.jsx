@@ -130,7 +130,7 @@ export default function UserAccountPage({
           </div>
 
           <InstallAppBanner appLabel="BUKTRAMCO EV Taxi" />
-          <UpdateAppCard variant="card" />
+          <UpdateAppCard />
         </>
       )}
 
