@@ -300,6 +300,16 @@ test('Admin provisions Driver profile + login credentials and newly created Driv
   assert.equal(driverLogin.data.user.role, 'driver');
   assert.equal(driverLogin.data.user.driverId, created.data.driver.id);
 
+  // Admin updates driver shift schedule window
+  const shiftRes = await api(`/api/drivers/${created.data.driver.id}`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { availableFrom: '06:30', availableUntil: '20:00' },
+  });
+  assert.equal(shiftRes.status, 200);
+  assert.equal(shiftRes.data.driver.availableFrom, '06:30');
+  assert.equal(shiftRes.data.driver.availableUntil, '20:00');
+
   // Admin resets credentials cleanly
   const resetRes = await api(`/api/drivers/${created.data.driver.id}/account`, {
     method: 'POST',

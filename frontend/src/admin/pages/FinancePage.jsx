@@ -1,5 +1,5 @@
 import React from 'react';
-import { Banknote, BatteryCharging, CheckCircle2, CreditCard, Download, Receipt, RotateCcw, ShieldCheck, Wallet } from 'lucide-react';
+import { Banknote, BatteryCharging, CheckCircle2, CreditCard, Download, Receipt, RotateCcw, ShieldCheck, Users, Wallet } from 'lucide-react';
 import { AdminEmptyState, AdminSearchInput } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
 import { hasPermission } from '@/app/permissions.js';
@@ -11,13 +11,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog.jsx';
 import { Input } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
 import { cn, downloadCsv, peso } from '@/lib/utils.js';
 
 /**
- * Payment Ledger Verification, Authorized Refunds, Charging Utility Expenses,
- * Driver Remittances, and Gateway Settlement status.
+ * Payment Ledger Verification, Driver Boundary & Outstanding Cash Balances,
+ * Authorized Refunds, Charging Utility Expenses, and Gateway Settlement status.
  */
 export default function FinancePage({ embedded = false, initialTab = 'ledger' }) {
   const {
@@ -51,6 +52,46 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
   const totalChargingExpensesPhp = (chargingExpenses || []).reduce((sum, e) => sum + Number(e.amountPhp || 0), 0);
   const reconciliationRate = ledger.length ? Math.round((reconciled.length / ledger.length) * 100) : 100;
   const pendingRemittances = remittances.filter(r => r.status === 'submitted');
+
+  const driverBalances = React.useMemo(() => {
+    const map = new Map();
+    const ensure = name => {
+      const key = String(name || 'Driver').trim();
+      if (!map.has(key)) {
+        map.set(key, {
+          driverName: key,
+          cashLedgerPhp: 0,
+          qrLedgerPhp: 0,
+          declaredCashPhp: 0,
+          verifiedRemittedPhp: 0,
+          pendingRemittedPhp: 0,
+        });
+      }
+      return map.get(key);
+    };
+
+    for (const tx of ledger || []) {
+      const entry = ensure(tx.driver);
+      const isQr = String(tx.method || '').toLowerCase().includes('qr');
+      if (isQr) entry.qrLedgerPhp += Number(tx.amount || 0);
+      else entry.cashLedgerPhp += Number(tx.amount || 0);
+    }
+
+    for (const rem of remittances || []) {
+      const entry = ensure(rem.driverName);
+      entry.declaredCashPhp += Number(rem.cashCollectedPhp || 0);
+      if (rem.status === 'verified') entry.verifiedRemittedPhp += Number(rem.remittedAmountPhp || 0);
+      else if (rem.status === 'submitted') entry.pendingRemittedPhp += Number(rem.remittedAmountPhp || 0);
+    }
+
+    return Array.from(map.values()).map(d => {
+      const cashResponsibility = Math.max(d.cashLedgerPhp, d.declaredCashPhp);
+      const outstandingPhp = Math.max(0, cashResponsibility - d.verifiedRemittedPhp);
+      return { ...d, cashResponsibility, outstandingPhp };
+    });
+  }, [ledger, remittances]);
+
+  const totalOutstandingPhp = driverBalances.reduce((sum, d) => sum + d.outstandingPhp, 0);
 
   const filteredLedger = ledger.filter(item =>
     `${item.id} ${item.trip} ${item.driver} ${item.method} ${item.receiptRef || ''}`
@@ -109,7 +150,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
             <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#5e7f76]">Finance &amp; Collections · BUKTRAMCO</div>
             <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#0f2922] sm:text-2xl">Payment, Refunds &amp; Remittance Ledger</h2>
             <p className="mt-0.5 text-[13px] text-[#5c7c73]">
-              Verify Cash &amp; QR Ph receipts, approve driver remittances, issue refunds, and record EV charging bills.
+              Verify Cash &amp; QR Ph receipts, track outstanding driver balances, approve remittances, issue refunds, and log EV charging bills.
             </p>
           </div>
           {canExport && (
@@ -141,10 +182,10 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
         />
         <PortalStatCard
           icon={Receipt}
-          label="Pending Remittances"
-          value={String(pendingRemittances.length)}
-          note="Driver cash turn-ins"
-          tone="sky"
+          label="Outstanding Cash Balance"
+          value={peso(totalOutstandingPhp)}
+          note={`${pendingRemittances.length} pending turn-in(s)`}
+          tone={totalOutstandingPhp > 0 ? 'sky' : 'emerald'}
           onClick={() => setActiveTab('remittances')}
           actionLabel="Verify"
         />
@@ -163,7 +204,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabsList className="flex-wrap">
             <TabsTrigger value="ledger"><Wallet size={14} /> Trip Payment Ledger</TabsTrigger>
-            <TabsTrigger value="remittances"><CheckCircle2 size={14} /> Driver Remittances ({remittances.length})</TabsTrigger>
+            <TabsTrigger value="remittances"><CheckCircle2 size={14} /> Remittances &amp; Balances ({remittances.length})</TabsTrigger>
             <TabsTrigger value="expenses"><RotateCcw size={14} /> Refunds &amp; Charging ({(refunds || []).length + (chargingExpenses || []).length})</TabsTrigger>
             <TabsTrigger value="architecture"><CreditCard size={14} /> Gateway Status</TabsTrigger>
           </TabsList>
@@ -255,7 +296,48 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
           </Card>
         </TabsContent>
 
-        <TabsContent value="remittances">
+        <TabsContent value="remittances" className="space-y-5">
+          {driverBalances.length > 0 && (
+            <Card className="admin-surface-card">
+              <CardHeader className="border-b border-[#edf3f0] pb-4">
+                <CardTitle className="flex items-center gap-2">
+                  <Users size={17} className="text-[#184a3a]" /> Driver Boundary &amp; Outstanding Balances
+                </CardTitle>
+                <CardDescription>Tracks collected cash vs verified turn-ins to highlight unverified or remaining driver cash balances.</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-4">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Driver</TableHead>
+                      <TableHead>Cash Collections</TableHead>
+                      <TableHead>QR Ph Verified</TableHead>
+                      <TableHead>Verified Remitted</TableHead>
+                      <TableHead>Pending Check</TableHead>
+                      <TableHead className="text-right">Outstanding Balance</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {driverBalances.map(d => (
+                      <TableRow key={d.driverName}>
+                        <TableCell className="font-bold text-[#102924]">{d.driverName}</TableCell>
+                        <TableCell className="font-semibold tabular-nums">{peso(d.cashResponsibility)}</TableCell>
+                        <TableCell className="text-xs font-semibold text-[#5d7c73] tabular-nums">{peso(d.qrLedgerPhp)}</TableCell>
+                        <TableCell className="font-bold text-emerald-700 tabular-nums">{peso(d.verifiedRemittedPhp)}</TableCell>
+                        <TableCell className="font-semibold text-amber-700 tabular-nums">{peso(d.pendingRemittedPhp)}</TableCell>
+                        <TableCell className="text-right">
+                          <Badge variant={d.outstandingPhp > 0 ? 'warning' : 'success'} className="font-extrabold tabular-nums">
+                            {d.outstandingPhp > 0 ? peso(d.outstandingPhp) : 'Settled (₱0)'}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          )}
+
           <Card className="admin-surface-card">
             <CardHeader className="border-b border-[#edf3f0] pb-4">
               <CardTitle>Driver Cash &amp; Shift Remittances</CardTitle>

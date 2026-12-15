@@ -1,5 +1,5 @@
 import React from 'react';
-import { Copy, CreditCard, DatabaseBackup, Download, KeyRound, Server, ShieldCheck, Upload, Webhook } from 'lucide-react';
+import { Copy, CreditCard, DatabaseBackup, Download, KeyRound, RefreshCw, Rocket, Server, ShieldCheck, Upload, Webhook } from 'lucide-react';
 import { AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
 import { getApiBaseUrl } from '@/lib/api.js';
@@ -12,11 +12,12 @@ import { Switch } from '@/components/ui/switch.jsx';
 
 /**
  * System Settings, Database Backup & Recovery, Payment Gateway Configuration,
- * Software Subscription & Licensing, and Central Backend telemetry diagnostics.
+ * Software Subscription & Licensing, App Version Management, and Backend diagnostics.
  */
 export default function SystemBackupPage() {
   const {
     currentUser, storageMode, wsConnected, wsStats, cacheStats, governance, licensing, fleet,
+    appBuildId, updateAvailable, checkingUpdate, checkAppUpdate, applyAppUpdate,
     updateGovernance, updateLicensing, exportBackup, restoreBackup, pushToast,
   } = useApp();
 
@@ -72,7 +73,8 @@ export default function SystemBackupPage() {
     if (saved) setLicenseDraft(null);
   }
 
-  const webhookUrl = `${getApiBaseUrl() || (typeof window !== 'undefined' ? window.location.origin : '')}/api/payments/webhooks/gateway`;
+  const apiBase = getApiBaseUrl() || (typeof window !== 'undefined' ? window.location.origin : '');
+  const webhookUrl = `${apiBase}/api/payments/webhooks/gateway`;
 
   return (
     <div className="space-y-5">
@@ -217,6 +219,55 @@ export default function SystemBackupPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* App Version & Release Management */}
+      <Card className="admin-surface-card">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#edf3f0] pb-4">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Rocket size={17} className="text-[#184a3a]" /> App Version &amp; Release Management
+            </CardTitle>
+            <CardDescription>Verify active frontend build release and check for newly deployed portal or PWA updates</CardDescription>
+          </div>
+          <Badge variant={updateAvailable ? 'warning' : 'success'} className="font-bold">
+            {updateAvailable ? 'New Build Available' : 'Latest Build Active'}
+          </Badge>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-4 text-xs">
+          <div className="grid gap-3 sm:grid-cols-3 flex-1 min-w-[260px]">
+            <div className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-3.5">
+              <div className="font-bold text-[#527067]">Current Portal Build ID</div>
+              <div className="mt-1 font-mono text-[13px] font-extrabold text-[#102924]">{appBuildId}</div>
+            </div>
+            <div className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-3.5">
+              <div className="font-bold text-[#527067]">API Server Base</div>
+              <div className="mt-1 truncate font-mono text-[12px] font-bold text-[#144736]" title={apiBase}>{apiBase}</div>
+            </div>
+            <div className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-3.5">
+              <div className="font-bold text-[#527067]">Mobile PWA Sync</div>
+              <div className="mt-1 text-[12.5px] font-semibold text-[#184a3a]">Automatic SW + Build Check</div>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={checkingUpdate}
+              onClick={checkAppUpdate}
+              className="h-9.5 gap-1.5 rounded-xl border-[#cfe0d9] font-bold text-[#184a3a]"
+            >
+              <RefreshCw size={13} className={checkingUpdate ? 'animate-spin' : ''} />
+              {checkingUpdate ? 'Checking...' : 'Check Release'}
+            </Button>
+            {updateAvailable && (
+              <Button type="button" size="sm" onClick={applyAppUpdate} className="h-9.5 rounded-xl font-bold">
+                Reload Latest Release
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       <Card className="admin-surface-card">
         <CardHeader className="border-b border-[#edf3f0] pb-4">

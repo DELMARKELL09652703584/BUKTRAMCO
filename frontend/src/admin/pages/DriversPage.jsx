@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, KeyRound, ShieldAlert, UserPlus, Users, Wifi } from 'lucide-react';
+import { CheckCircle2, Clock, KeyRound, ShieldAlert, UserPlus, Users, Wifi } from 'lucide-react';
 import { AddDriverModal, DriverAccountModal } from '@/admin/components/AdminModals.jsx';
 import { AdminEmptyState, AdminSearchInput, AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
@@ -7,6 +7,9 @@ import { hasPermission } from '@/app/permissions.js';
 import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog.jsx';
+import { Input } from '@/components/ui/input.jsx';
+import { Label } from '@/components/ui/label.jsx';
 import { Switch } from '@/components/ui/switch.jsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
@@ -14,7 +17,7 @@ import { peso } from '@/lib/utils.js';
 
 /**
  * Cooperative Driver Roster management page with summary KPI strip,
- * Driver App credential provisioning, EV unit assignment, and shift status toggles.
+ * Driver App credential provisioning, shift scheduling, EV unit assignment, and status toggles.
  */
 export default function DriversPage() {
   const { currentUser, drivers, users, fleet, createDriver, provisionDriverAccount, updateDriver, updateDriverAvailability } = useApp();
@@ -30,6 +33,10 @@ export default function DriversPage() {
   const [credDriver, setCredDriver] = React.useState(null);
   const [credEmail, setCredEmail] = React.useState('');
   const [credPassword, setCredPassword] = React.useState('');
+
+  const [shiftDriver, setShiftDriver] = React.useState(null);
+  const [shiftFrom, setShiftFrom] = React.useState('05:00');
+  const [shiftUntil, setShiftUntil] = React.useState('22:00');
   const [query, setQuery] = React.useState('');
 
   const driverAccountMap = React.useMemo(() => {
@@ -85,6 +92,19 @@ export default function DriversPage() {
     }
   }
 
+  function openShiftModal(driver) {
+    setShiftDriver(driver);
+    setShiftFrom(driver.availableFrom || '05:00');
+    setShiftUntil(driver.availableUntil || '22:00');
+  }
+
+  async function handleSaveShift(e) {
+    e.preventDefault();
+    if (!shiftDriver) return;
+    await updateDriver(shiftDriver.id, { availableFrom: shiftFrom, availableUntil: shiftUntil });
+    setShiftDriver(null);
+  }
+
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -103,8 +123,8 @@ export default function DriversPage() {
       <Card className="admin-surface-card">
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#edf3f0] pb-4">
           <div>
-            <CardTitle>Driver Roster &amp; Mobile Logins ({filteredDrivers.length})</CardTitle>
-            <CardDescription>Create driver profiles, set or reset their Driver App login, assign EVs, and monitor today&apos;s shift earnings.</CardDescription>
+            <CardTitle>Driver Roster &amp; Shift Scheduling ({filteredDrivers.length})</CardTitle>
+            <CardDescription>Create driver profiles, manage logins, schedule shift hours, assign EVs, and monitor earnings.</CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <AdminSearchInput value={query} onChange={setQuery} placeholder="Search drivers, ID, or unit..." />
@@ -122,10 +142,10 @@ export default function DriversPage() {
                 <TableRow>
                   <TableHead>Driver</TableHead>
                   <TableHead>Driver App Login</TableHead>
-                  <TableHead>License &amp; Contact</TableHead>
+                  <TableHead>Shift Schedule</TableHead>
                   <TableHead>Assigned EV</TableHead>
-                  <TableHead>Shift Trips &amp; Earnings</TableHead>
-                  <TableHead>Shift Online</TableHead>
+                  <TableHead>Shift Earnings</TableHead>
+                  <TableHead>Online</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
@@ -144,7 +164,7 @@ export default function DriversPage() {
                           </span>
                           <div>
                             <div className="font-bold text-[#102924]">{d.name}</div>
-                            <div className="text-[11px] font-medium text-[#607f76]">{d.id}</div>
+                            <div className="text-[11px] font-medium text-[#607f76]">{d.id} · {d.licenseNo}</div>
                           </div>
                         </div>
                       </TableCell>
@@ -166,8 +186,20 @@ export default function DriversPage() {
                         )}
                       </TableCell>
                       <TableCell className="text-xs">
-                        <div className="font-semibold text-[#183b32]">{d.licenseNo}</div>
-                        <div className="mt-0.5 text-[11px] text-[#607f76]">{d.phoneMasked}</div>
+                        <div className="font-bold text-[#183b32] tabular-nums">
+                          {d.availableFrom || '05:00'} – {d.availableUntil || '22:00'}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[#607f76]">★ {Number(d.rating || 4.9).toFixed(2)}</div>
+                        {canManageDrivers && (
+                          <button
+                            type="button"
+                            onClick={() => openShiftModal(d)}
+                            className="mt-1 inline-flex items-center gap-1 rounded-lg border border-[#d0e2da] bg-[#f7fbf9] px-2 py-0.5 text-[11px] font-bold text-[#184a3a] transition hover:bg-[#e5f2ec] cursor-pointer"
+                          >
+                            <Clock size={11} />
+                            <span>Schedule</span>
+                          </button>
+                        )}
                       </TableCell>
                       <TableCell>
                         <AdminSelect
@@ -236,6 +268,35 @@ export default function DriversPage() {
           setPassword={setCredPassword}
           onSubmit={handleSaveCredentials}
         />
+
+        <Dialog open={Boolean(shiftDriver)} onOpenChange={open => { if (!open) setShiftDriver(null); }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Clock size={17} className="text-[#184a3a]" /> Schedule Driver Shift · {shiftDriver?.name}
+              </DialogTitle>
+              <DialogDescription>
+                Configure authorized operating shift hours for {shiftDriver?.id} ({shiftDriver?.unit || 'No EV assigned'}).
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleSaveShift} className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Shift Start (24h)</Label>
+                  <Input type="time" value={shiftFrom} onChange={e => setShiftFrom(e.target.value)} required className="mt-1 font-bold tabular-nums" />
+                </div>
+                <div>
+                  <Label>Shift End (24h)</Label>
+                  <Input type="time" value={shiftUntil} onChange={e => setShiftUntil(e.target.value)} required className="mt-1 font-bold tabular-nums" />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={() => setShiftDriver(null)}>Cancel</Button>
+                <Button type="submit">Save Shift Schedule</Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
       </Card>
     </div>
   );

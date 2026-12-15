@@ -27,10 +27,16 @@ router.get('/', requireAuth, requirePermission('drivers.read.own'), async (req, 
 
 router.post('/', requireAuth, requirePermission('drivers.manage.own'), async (req, res, next) => {
   try {
-    const { name, licenseNo, phone = '+63 917 *** 0000', unit = null, email, password } = req.body || {};
+    const {
+      name, licenseNo, phone = '+63 917 *** 0000', unit = null, email, password,
+      availableFrom = '05:00', availableUntil = '22:00',
+    } = req.body || {};
     if (!name?.trim() || !licenseNo?.trim()) {
       return res.status(400).json({ error: 'Driver name and license number are required.' });
     }
+    const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
+    const safeFrom = timeRe.test(String(availableFrom || '')) ? String(availableFrom) : '05:00';
+    const safeUntil = timeRe.test(String(availableUntil || '')) ? String(availableUntil) : '22:00';
     const normalizedEmail = email?.trim() ? email.trim().toLowerCase() : '';
     if (normalizedEmail && password !== undefined && String(password).length < 6) {
       return res.status(400).json({ error: 'Driver password must be at least 6 characters.' });
@@ -55,6 +61,8 @@ router.post('/', requireAuth, requirePermission('drivers.manage.own'), async (re
         battery: 80,
         status: 'offline',
         rating: 5.0,
+        availableFrom: safeFrom,
+        availableUntil: safeUntil,
         shiftStartedAt: null,
       };
       if (unit) {
@@ -153,12 +161,21 @@ router.post('/:id/account', requireAuth, requirePermission('drivers.manage.own')
 
 router.patch('/:id', requireAuth, requirePermission('drivers.manage.own'), async (req, res, next) => {
   try {
-    const { name, licenseNo, unit } = req.body || {};
+    const { name, licenseNo, unit, availableFrom, availableUntil } = req.body || {};
+    const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
+    if (availableFrom !== undefined && !timeRe.test(String(availableFrom))) {
+      return res.status(400).json({ error: 'Shift start time must use HH:MM (24-hour) format.' });
+    }
+    if (availableUntil !== undefined && !timeRe.test(String(availableUntil))) {
+      return res.status(400).json({ error: 'Shift end time must use HH:MM (24-hour) format.' });
+    }
     const result = await updateState(s => {
       const driver = s.drivers.find(d => d.id === req.params.id && d.organizationId === req.user.organizationId);
       if (!driver) return { status: 404, error: 'Driver not found.' };
       if (name?.trim()) driver.name = name.trim();
       if (licenseNo?.trim()) driver.licenseNo = licenseNo.trim().toUpperCase();
+      if (availableFrom !== undefined) driver.availableFrom = String(availableFrom);
+      if (availableUntil !== undefined) driver.availableUntil = String(availableUntil);
       if (unit !== undefined) {
         driver.unit = unit || null;
         if (unit) {
@@ -169,7 +186,12 @@ router.patch('/:id', requireAuth, requirePermission('drivers.manage.own'), async
           }
         }
       }
-      pushAudit(s, req.user, 'driver.update', 'driver', driver.id, { name: driver.name, unit: driver.unit });
+      pushAudit(s, req.user, 'driver.update', 'driver', driver.id, {
+        name: driver.name,
+        unit: driver.unit,
+        availableFrom: driver.availableFrom,
+        availableUntil: driver.availableUntil,
+      });
       return { driver };
     });
     if (result.error) return res.status(result.status).json({ error: result.error });

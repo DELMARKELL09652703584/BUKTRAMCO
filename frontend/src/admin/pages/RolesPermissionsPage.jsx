@@ -1,9 +1,12 @@
 import React from 'react';
 import { Check, ShieldCheck } from 'lucide-react';
+import { AdminSearchInput } from '@/admin/components/AdminPrimitives.jsx';
 import { ACCOUNT_CREATION_MATRIX, ROLE_META, ROLE_PERMISSIONS } from '@/app/permissions.js';
 import { Alert, AlertDescription } from '@/components/ui/alert.jsx';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
+import { cn } from '@/lib/utils.js';
 
 const CREATOR_NOTES = {
   super_admin: 'Initial platform deployment only',
@@ -15,7 +18,7 @@ const CREATOR_NOTES = {
   fleet_officer: 'Provisioned by Cooperative Admin',
   customer_support: 'Provisioned by Cooperative Admin',
   driver: 'Provisioned by Cooperative Admin or Operations Manager',
-  passenger: 'Self-registration via Passenger App / Web',
+  passenger: 'Self-registration with OTP verification',
 };
 
 const PERMISSION_LABELS = {
@@ -39,44 +42,130 @@ const PERMISSION_LABELS = {
   'dispatch.manage.own': 'Assign EVs, auto-match & cancel bookings',
   'rides.create.assisted': 'Book rides on behalf of callers',
   'drivers.read.own': 'View driver roster & earnings',
-  'drivers.manage.own': 'Create driver logins & toggle availability',
+  'drivers.manage.own': 'Create driver logins & schedule shifts',
   'ev.read.own': 'View EV charging stations & battery levels',
   'ev.manage.own': 'Manage EV maintenance & repair holds',
   'charging.manage.own': 'Start & finish EV charging sessions',
-  'payments.read.own': 'View trip payment ledger (read-only/full)',
+  'payments.read.own': 'View trip payment ledger',
   'payments.reconcile.own': 'Verify QR Ph receipts & issue refunds',
   'remittances.read.own': 'View driver shift cash remittances',
   'remittances.verify.own': 'Approve or flag driver cash turn-ins',
   'audit.finance.read': 'Inspect financial audit trail',
-  'support.read.own': 'Read customer support & SOS tickets',
+  'support.read.own': 'Read customer support, ratings & SOS tickets',
   'support.manage.own': 'Create, escalate & resolve support tickets',
   'service_areas.manage.own': 'Edit fare rates & discount policies',
   'users.passenger.assist': 'Assist registered passenger accounts',
   'rides.read.own': 'Track own passenger rides',
   'rides.create.own': 'Book EV rides as passenger',
   'trips.read.assigned': 'View assigned driver rides',
-  'trips.manage.assigned': 'Accept, start & complete assigned rides',
+  'trips.update.assigned': 'Accept, start & complete assigned rides',
+  'trips.street_hail.create': 'Record street-hail trips',
+  'shift.availability.update.own': 'Toggle own online shift status',
+  'vehicle.status.update.assigned': 'Update assigned EV battery & GPS',
+  'earnings.read.own': 'View own driver shift earnings',
+  'remittances.create.own': 'Submit cash shift remittances to Finance',
+  'feedback.create.own': 'Submit trip rating & rider feedback',
+  'profile.manage.own': 'Manage own rider profile & saved places',
+  'support.create.own': 'Submit support inquiries or SOS alerts',
 };
+
+const MATRIX_ROWS = [
+  ['System monitoring', 'A', 'V', '—', '—', '—', '—', '—', '—'],
+  ['User management', 'A', 'A', '—', 'L', '—', '—', '—', 'L'],
+  ['Executive dashboard', 'V', 'A', 'V', 'V', 'L', '—', '—', '—'],
+  ['Fleet monitoring', '—', 'V', 'V', 'A', '—', 'A', 'A', 'L'],
+  ['Bookings and trips', '—', 'V', 'V', 'A', 'V', 'A', 'V', 'L'],
+  ['Dispatch management', '—', 'V', '—', 'A', '—', 'A', '—', '—'],
+  ['Driver management', '—', 'A', 'V', 'A', '—', 'V', 'V', '—'],
+  ['Vehicle management', '—', 'A', 'V', 'A', '—', 'V', 'A', '—'],
+  ['EV management', '—', 'V', 'V', 'A', '—', 'V', 'A', '—'],
+  ['Payment transactions', '—', 'V', 'V', '—', 'A', '—', '—', 'L'],
+  ['Financial remittance', '—', 'V', 'V', '—', 'A', '—', '—', '—'],
+  ['Customer support', '—', 'V', '—', 'A', '—', 'L', '—', 'A'],
+  ['Reports and analytics', 'T', 'A', 'V', 'A', 'A', 'L', 'L', 'L'],
+  ['System configuration', 'A', 'A', '—', 'L', '—', '—', '—', '—'],
+  ['Security and audit logs', 'A', 'A', '—', '—', 'L', '—', '—', '—'],
+];
+
+const MATRIX_COLS = ['SA', 'CA', 'EX', 'OM', 'FO', 'DP', 'FM', 'CS'];
+
+function matrixBadgeClass(code) {
+  if (code === 'A') return 'bg-emerald-100 text-emerald-800';
+  if (code === 'V') return 'bg-sky-50 text-sky-700';
+  if (code === 'L') return 'bg-amber-50 text-amber-800';
+  if (code === 'T') return 'bg-indigo-50 text-indigo-700';
+  return 'text-slate-400';
+}
 
 function readablePermission(perm) {
   return PERMISSION_LABELS[perm] || perm.replace(/\./g, ' › ').replace(/_/g, ' ');
 }
 
 /**
- * RBAC 10-Role & Permission reference guide with plain-English permission descriptions.
+ * RBAC 10-Role Access Control Matrix, Account Creation Hierarchy, and Searchable Role Specifications.
  */
 export default function RolesPermissionsPage() {
-  const roleKeys = Object.keys(ROLE_META);
+  const [query, setQuery] = React.useState('');
+  const normalized = query.trim().toLowerCase();
+
+  const roleKeys = Object.keys(ROLE_META).filter(key => {
+    if (!normalized) return true;
+    const meta = ROLE_META[key];
+    const perms = ROLE_PERMISSIONS[key] || [];
+    return meta.label.toLowerCase().includes(normalized)
+      || meta.code.toLowerCase().includes(normalized)
+      || perms.some(p => readablePermission(p).toLowerCase().includes(normalized) || p.toLowerCase().includes(normalized));
+  });
 
   return (
     <div className="space-y-5">
       <Alert className="rounded-2xl border-[#d6e7df] bg-[#f4faf7]">
         <ShieldCheck className="h-4 w-4 text-[#184a3a]" />
         <AlertDescription className="text-xs font-medium text-[#224b40]">
-          This reference shows all <strong>10 BUKTRAMCO Roles</strong>, who can create each account, and what actions each role is allowed to perform.
+          <strong>10-Role RBAC Hierarchy:</strong> Super Admin (<strong>SA</strong>) → Cooperative Admin (<strong>CA</strong>) → Staff Roles <strong>03–08 &amp; Driver</strong> (Operations Manager <strong>OM</strong> may also provision Drivers; Passengers self-register).
         </AlertDescription>
       </Alert>
 
+      {/* Official Recommended Access Control Matrix (Page 5) */}
+      <Card className="admin-surface-card">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#edf3f0] pb-4">
+          <div>
+            <CardTitle>BUKTRAMCO Access Control Matrix</CardTitle>
+            <CardDescription>
+              A = Authorized access · V = View only · L = Limited access · T = Technical access · — = No access
+            </CardDescription>
+          </div>
+          <AdminSearchInput value={query} onChange={setQuery} placeholder="Search roles or permissions..." />
+        </CardHeader>
+        <CardContent className="pt-4">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Module</TableHead>
+                {MATRIX_COLS.map(col => (
+                  <TableHead key={col} className="text-center">{col}</TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {MATRIX_ROWS.map(([moduleName, ...codes]) => (
+                <TableRow key={moduleName}>
+                  <TableCell className="font-bold text-[#102924]">{moduleName}</TableCell>
+                  {codes.map((code, idx) => (
+                    <TableCell key={`${moduleName}-${MATRIX_COLS[idx]}`} className="text-center">
+                      <span className={cn('inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-extrabold', matrixBadgeClass(code))}>
+                        {code}
+                      </span>
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* Detailed Role Specifications */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {roleKeys.map(roleKey => {
           const meta = ROLE_META[roleKey];
@@ -94,7 +183,7 @@ export default function RolesPermissionsPage() {
                   <div className="mt-1 text-[11px] font-semibold text-[#55746c]">{CREATOR_NOTES[roleKey]}</div>
                 </div>
                 <Badge variant="secondary" className="shrink-0 text-[10.5px] font-extrabold tabular-nums">
-                  {perms.length} permissions
+                  {perms.length} rules
                 </Badge>
               </CardHeader>
               <CardContent className="space-y-3 pt-4">

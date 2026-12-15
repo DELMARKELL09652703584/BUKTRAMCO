@@ -166,7 +166,17 @@ export default function AdminApp({ initialTab = null }) {
           />
         )}
         {activeTab === 'map' && <CorridorFleetMap fleet={fleet} chargingStations={chargingStations} tall />}
-        {activeTab === 'analytics' && <AnalyticsReportsPage activity={activity} drivers={drivers} pilotMetrics={pilotMetrics} />}
+        {activeTab === 'analytics' && (
+          <AnalyticsReportsPage
+            role={role}
+            activity={activity}
+            drivers={drivers}
+            bookings={bookings}
+            ledger={ledger}
+            canViewPayments={canViewPayments}
+            pilotMetrics={pilotMetrics}
+          />
+        )}
         {activeTab === 'bookings' && <BookingsPage />}
         {activeTab === 'vehicles' && <VehiclesPage />}
         {activeTab === 'drivers' && <DriversPage />}
