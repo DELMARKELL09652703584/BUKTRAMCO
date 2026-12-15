@@ -75,7 +75,7 @@ export default function MobileShell({
             <UpdateAppCard variant="banner" />
 
             {/* Scrollable Mobile Viewport Canvas */}
-            <div className="mobile-scroll flex-1 overflow-y-auto px-3.5 py-3 sm:px-4 sm:py-3.5">
+            <div className="mobile-scroll flex-1 overflow-y-auto px-3.5 pt-3 pb-5 sm:px-4 sm:pt-3.5 sm:pb-6">
               {children}
             </div>
 
@@ -98,7 +98,7 @@ export default function MobileShell({
                       key={item.id}
                       onClick={() => onTabChange(item.id)}
                       className={cn(
-                        'relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10.5px] font-semibold transition-all cursor-pointer',
+                        'relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10.5px] font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#184a3a]/30',
                         active ? 'text-[#144736]' : 'text-[#738e87] hover:text-[#2a5449]',
                       )}
                     >

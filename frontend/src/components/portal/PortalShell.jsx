@@ -2,6 +2,32 @@ import React from 'react';
 import { ChevronDown, ChevronRight, Menu, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils.js';
 
+function NavFilterInput({ value, onChange, className }) {
+  return (
+    <div className={cn('flex h-9 items-center gap-2 rounded-xl border border-[#d6e5df] bg-[#f7faf9] px-2.5 transition focus-within:border-[#184a3a] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#184a3a]/10', className)}>
+      <Search size={13} className="shrink-0 text-[#6e8f85]" />
+      <input
+        type="text"
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        placeholder="Jump to menu item..."
+        aria-label="Filter navigation menu"
+        className="min-w-0 flex-1 bg-transparent text-xs font-medium text-[#102924] placeholder:text-[#88a49b] focus:outline-none"
+      />
+      {value && (
+        <button
+          type="button"
+          onClick={() => onChange('')}
+          aria-label="Clear menu filter"
+          className="rounded-md p-0.5 text-[#6e8f85] hover:bg-[#e5f2ec] hover:text-[#184a3a] cursor-pointer"
+        >
+          <X size={12} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
  * Clean, responsive two-column SaaS portal layout featuring:
  * - Searchable sticky desktop navigation rail with clear section headers
@@ -67,27 +93,7 @@ export default function PortalShell({
             )}
 
             {/* Quick Page Finder */}
-            <div className="mt-3 flex h-9 items-center gap-2 rounded-xl border border-[#d6e5df] bg-[#f7faf9] px-2.5 transition focus-within:border-[#184a3a] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#184a3a]/10">
-              <Search size={13} className="shrink-0 text-[#6e8f85]" />
-              <input
-                type="text"
-                value={navQuery}
-                onChange={e => setNavQuery(e.target.value)}
-                placeholder="Jump to menu item..."
-                aria-label="Filter navigation menu"
-                className="min-w-0 flex-1 bg-transparent text-xs font-medium text-[#102924] placeholder:text-[#88a49b] focus:outline-none"
-              />
-              {navQuery && (
-                <button
-                  type="button"
-                  onClick={() => setNavQuery('')}
-                  aria-label="Clear menu filter"
-                  className="rounded-md p-0.5 text-[#6e8f85] hover:bg-[#e5f2ec] hover:text-[#184a3a] cursor-pointer"
-                >
-                  <X size={12} />
-                </button>
-              )}
-            </div>
+            <NavFilterInput value={navQuery} onChange={setNavQuery} className="mt-3" />
           </div>
 
           {/* Scrollable Navigation Groups */}
@@ -175,7 +181,10 @@ export default function PortalShell({
 
           {mobileMenuOpen && (
             <div className="mt-2 space-y-4 rounded-2xl border border-emerald-950/[0.08] bg-white p-4 shadow-lg">
-              {groups.map(group => (
+              {groups.reduce((n, g) => n + (g.items?.length || 0), 0) > 4 && (
+                <NavFilterInput value={navQuery} onChange={setNavQuery} />
+              )}
+              {filteredGroups.map(group => (
                 <div key={group.label}>
                   <div className="mb-1.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#6d8c83]">
                     {group.label}
@@ -209,6 +218,11 @@ export default function PortalShell({
                   </div>
                 </div>
               ))}
+              {filteredGroups.length === 0 && (
+                <div className="rounded-xl bg-[#f7faf9] px-3 py-4 text-center text-xs font-medium text-[#6f8e85]">
+                  No menu items matching "{navQuery}".
+                </div>
+              )}
             </div>
           )}
         </div>

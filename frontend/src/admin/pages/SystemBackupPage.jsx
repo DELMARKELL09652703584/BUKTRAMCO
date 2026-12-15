@@ -204,13 +204,13 @@ export default function SystemBackupPage() {
                   <Input type="date" value={expiresAt} onChange={e => setExpiresAt(e.target.value)} disabled={!isSuperAdmin} className="mt-1 h-9.5 text-xs" />
                 </div>
               </div>
-              <div className="flex items-end justify-between gap-2.5 pt-1">
-                <div className="flex-1">
+              <div className="flex flex-wrap items-end justify-between gap-2.5 pt-1">
+                <div className="min-w-[200px] flex-1">
                   <Label className="text-[11px] font-bold">License Key ({fleet?.length || 0} / {licensedUnits} EV units active)</Label>
                   <Input value={licenseKey} onChange={e => setLicenseKey(e.target.value)} disabled={!isSuperAdmin} className="mt-1 h-9.5 font-mono text-xs" />
                 </div>
                 {isSuperAdmin && (
-                  <Button type="submit" size="sm" className="h-9.5 rounded-xl font-bold">
+                  <Button type="submit" size="sm" className="h-9.5 shrink-0 rounded-xl font-bold">
                     <ShieldCheck size={13} className="mr-1" /> Save License
                   </Button>
                 )}

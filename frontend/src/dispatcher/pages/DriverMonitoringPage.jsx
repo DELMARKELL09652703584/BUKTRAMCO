@@ -47,10 +47,25 @@ export default function DriverMonitoringPage({ drivers = [] }) {
               {filtered.map(d => (
                 <TableRow key={d.id}>
                   <TableCell>
-                    <div className="font-extrabold text-[#12332c]">{d.name}</div>
-                    <div className="text-[11px] font-medium text-[#607f76]">{d.licenseNo}</div>
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#eef7f3] text-[11px] font-extrabold text-[#184a3a]">
+                        {d.name.split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || 'DR'}
+                      </span>
+                      <div>
+                        <div className="font-extrabold text-[#12332c]">{d.name}</div>
+                        <div className="text-[11px] font-medium text-[#607f76]">{d.licenseNo}</div>
+                      </div>
+                    </div>
                   </TableCell>
-                  <TableCell className="font-extrabold text-[#144736]">{d.unit || 'Unassigned'}</TableCell>
+                  <TableCell>
+                    {d.unit ? (
+                      <span className="inline-flex rounded-lg bg-[#e6f4ed] px-2 py-0.5 text-xs font-extrabold text-[#144736]">
+                        {d.unit}
+                      </span>
+                    ) : (
+                      <span className="text-xs font-semibold text-[#6f8e85]">Unassigned</span>
+                    )}
+                  </TableCell>
                   <TableCell><Badge variant={d.online ? 'success' : 'outline'}>{d.online ? 'Online' : 'Offline'}</Badge></TableCell>
                   <TableCell><StatusBadge status={d.status} /></TableCell>
                   <TableCell className="min-w-[130px]">

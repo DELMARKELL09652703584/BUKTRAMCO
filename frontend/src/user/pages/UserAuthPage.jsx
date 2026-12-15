@@ -230,13 +230,13 @@ export default function UserAuthPage({
               <div className="space-y-2 rounded-2xl border border-[#dfece6] bg-[#f7faf9] p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-bold text-[#1d4239]">
-                    Verification {otpProviderConfigured ? '(OTP Required)' : '(SMS/Email Gateway Ready)'}
+                    Contact Verification {otpProviderConfigured ? '(OTP Required)' : '(Optional)'}
                   </span>
                   <button
                     type="button"
                     disabled={otpBusy}
                     onClick={handleSendOtp}
-                    className="rounded-lg bg-[#e4f2eb] px-2.5 py-1 text-[10.5px] font-extrabold text-[#184a3a] hover:bg-[#d5ece0] cursor-pointer"
+                    className="rounded-lg bg-[#e4f2eb] px-3 py-1.5 text-[11px] font-bold text-[#184a3a] transition hover:bg-[#d5ece0] cursor-pointer"
                   >
                     {otpBusy ? 'Sending...' : 'Send OTP Code'}
                   </button>

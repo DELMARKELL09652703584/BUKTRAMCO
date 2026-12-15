@@ -46,7 +46,11 @@ export default function VehicleMonitoringPage({ fleet = [] }) {
             <TableBody>
               {filtered.map(v => (
                 <TableRow key={v.id}>
-                  <TableCell className="font-extrabold text-[#144736]">{v.id}</TableCell>
+                  <TableCell>
+                    <span className="inline-flex rounded-lg bg-[#e6f4ed] px-2 py-0.5 text-xs font-extrabold text-[#144736]">
+                      {v.id}
+                    </span>
+                  </TableCell>
                   <TableCell>
                     <div className="font-bold text-[#12332c]">{v.model}</div>
                     <div className="text-[11px] font-medium text-[#607f76]">{v.plate}</div>

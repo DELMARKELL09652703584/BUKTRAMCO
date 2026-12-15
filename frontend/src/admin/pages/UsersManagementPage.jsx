@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog.jsx';
-import { Input } from '@/components/ui/input.jsx';
+import { PasswordInput } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
 import { Switch } from '@/components/ui/switch.jsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
@@ -252,9 +252,8 @@ export default function UsersManagementPage({ filterRole = null, title = 'Staff 
             <form onSubmit={handlePasswordReset} className="space-y-3">
               <div className="space-y-1.5">
                 <Label htmlFor="admin-reset-user-pass">New Password (min. 6 characters)</Label>
-                <Input
+                <PasswordInput
                   id="admin-reset-user-pass"
-                  type="password"
                   minLength={6}
                   value={newUserPassword}
                   onChange={e => setNewUserPassword(e.target.value)}

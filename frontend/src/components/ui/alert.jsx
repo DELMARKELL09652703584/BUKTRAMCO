@@ -25,12 +25,12 @@ const Alert = React.forwardRef(({ className, variant, ...props }, ref) => (
 Alert.displayName = 'Alert';
 
 const AlertTitle = React.forwardRef(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn('font-bold leading-none tracking-tight', className)} {...props} />
+  <div ref={ref} data-slot="alert-title" className={cn('font-bold leading-snug tracking-tight', className)} {...props} />
 ));
 AlertTitle.displayName = 'AlertTitle';
 
 const AlertDescription = React.forwardRef(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn('mt-1 text-xs opacity-90', className)} {...props} />
+  <div ref={ref} className={cn('mt-0 [[data-slot=alert-title]+&]:mt-1 text-xs leading-relaxed opacity-95', className)} {...props} />
 ));
 AlertDescription.displayName = 'AlertDescription';
 
