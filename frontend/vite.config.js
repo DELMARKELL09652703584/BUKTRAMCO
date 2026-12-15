@@ -76,7 +76,7 @@ function buildManifestJson(meta) {
   }, null, 2);
 }
 
-function buktramcoPwaPlugin(meta, outDirPath) {
+function buktramcoPwaPlugin(meta, outDirPath, buildVersion) {
   const manifestBody = buildManifestJson(meta);
   return {
     name: 'buktramco-pwa-surface',
@@ -91,6 +91,7 @@ function buktramcoPwaPlugin(meta, outDirPath) {
       const pwaTags = [
         '    <link rel="manifest" href="/manifest.webmanifest" />',
         `    <link rel="apple-touch-icon" sizes="180x180" href="/icons/${meta.iconPrefix}-180.png" />`,
+        `    <meta name="buktramco-build" content="${buildVersion}" />`,
         '    <meta name="theme-color" content="#184a3a" />',
         '    <meta name="mobile-web-app-capable" content="yes" />',
         '    <meta name="apple-mobile-web-app-capable" content="yes" />',
@@ -102,6 +103,11 @@ function buktramcoPwaPlugin(meta, outDirPath) {
     writeBundle() {
       fs.mkdirSync(outDirPath, { recursive: true });
       fs.writeFileSync(path.join(outDirPath, 'manifest.webmanifest'), manifestBody, 'utf8');
+      const swPath = path.join(outDirPath, 'sw.js');
+      if (fs.existsSync(swPath)) {
+        const swContent = fs.readFileSync(swPath, 'utf8').replaceAll('__BUILD_ID__', buildVersion);
+        fs.writeFileSync(swPath, swContent, 'utf8');
+      }
     },
   };
 }
@@ -114,13 +120,16 @@ export default defineConfig(({ mode }) => {
   const surface = SURFACES[mode] ? mode : 'admin';
   const meta = SURFACES[surface];
   const outDirPath = path.join(repoRoot, meta.outDir);
+  const buildVersion = (process.env.RENDER_GIT_COMMIT || '').slice(0, 7)
+    || new Date().toISOString().replace(/\D/g, '').slice(0, 12);
 
   return {
     root: __dirname,
     cacheDir: path.join(repoRoot, 'node_modules', meta.cacheName),
-    plugins: [react(), tailwindcss(), buktramcoPwaPlugin(meta, outDirPath)],
+    plugins: [react(), tailwindcss(), buktramcoPwaPlugin(meta, outDirPath, buildVersion)],
     define: {
       __APP_SURFACE__: JSON.stringify(surface),
+      __APP_BUILD_ID__: JSON.stringify(buildVersion),
     },
     resolve: {
       alias: {

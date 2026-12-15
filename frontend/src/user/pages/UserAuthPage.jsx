@@ -1,6 +1,7 @@
 import React from 'react';
 import { Eye, EyeOff, LogIn, ShieldCheck, UserPlus, Zap } from 'lucide-react';
 import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
+import UpdateAppCard from '@/components/mobile/UpdateAppCard.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Input } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
@@ -218,6 +219,7 @@ export default function UserAuthPage({
 
       <div className="space-y-3 pt-1">
         <InstallAppBanner appLabel="BUKTRAMCO EV Taxi" />
+        <UpdateAppCard variant="card" />
         <div className="flex items-center justify-center gap-1.5 px-2 text-center text-[10.5px] font-medium text-[#6d8c83]">
           <ShieldCheck size={13} className="shrink-0 text-[#184a3a]" />
           <span>Accounts &amp; bookings are saved securely to BUKTRAMCO cloud database.</span>

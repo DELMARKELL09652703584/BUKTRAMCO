@@ -1,7 +1,15 @@
-const CACHE_NAME = 'buktramco-pwa-v1';
+const CACHE_NAME = 'buktramco-pwa-__BUILD_ID__';
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(self.skipWaiting());
+  if (!self.registration?.active) {
+    event.waitUntil(self.skipWaiting());
+  }
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -22,7 +30,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-store' })
         .then(res => {
           if (res.ok) {
             const copy = res.clone();
@@ -35,13 +43,30 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then(cached => cached || fetch(request).then(res => {
-      if (res.ok && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest')) {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then(c => c.put(request, copy)).catch(() => {});
-      }
-      return res;
-    })),
-  );
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(request).then(cached => cached || fetch(request).then(res => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(c => c.put(request, copy)).catch(() => {});
+        }
+        return res;
+      })),
+    );
+    return;
+  }
+
+  if (url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest') {
+    event.respondWith(
+      fetch(request)
+        .then(res => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then(c => c.put(request, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(request)),
+    );
+  }
 });

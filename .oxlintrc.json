@@ -2,7 +2,8 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "oxc"],
   "globals": {
-    "__APP_SURFACE__": "readonly"
+    "__APP_SURFACE__": "readonly",
+    "__APP_BUILD_ID__": "readonly"
   },
   "rules": {
     "react/rules-of-hooks": "error",

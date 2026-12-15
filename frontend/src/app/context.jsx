@@ -3,6 +3,7 @@ import {
   apiRequest, enqueueOfflineAction, getOfflineQueue, getStoredToken, getWsBaseUrl, saveOfflineQueue, setStoredToken,
 } from '@/lib/api.js';
 import { workspaceForRole } from '@/app/permissions.js';
+import { applyPwaUpdate, getAppBuildId, registerPwaUpdates } from '@/lib/pwaUpdate.js';
 import { getAppSurface } from '@/lib/utils.js';
 
 const AppCtx = createContext(null);
@@ -135,6 +136,9 @@ export function AppProvider({ children }) {
   const [browserOffline, setBrowserOffline] = useState(() => (typeof navigator !== 'undefined' ? !navigator.onLine : false));
   const [offlineQueue, setOfflineQueue] = useState(() => getOfflineQueue());
   const [toasts, setToasts] = useState([]);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const pwaUpdaterRef = useRef(null);
   const wsRef = useRef(null);
 
   const isOffline = simulatedOffline || browserOffline;
@@ -341,6 +345,38 @@ export function AppProvider({ children }) {
       wsRef.current?.close();
     };
   }, [currentUser?.id, refreshBootstrap]);
+
+  // Register PWA updates and check when installed app returns to foreground
+  useEffect(() => {
+    const controller = registerPwaUpdates(setUpdateAvailable);
+    pwaUpdaterRef.current = controller;
+    return () => {
+      controller.cleanup();
+      pwaUpdaterRef.current = null;
+    };
+  }, []);
+
+  const checkAppUpdate = useCallback(async () => {
+    setCheckingUpdate(true);
+    try {
+      const result = pwaUpdaterRef.current
+        ? await pwaUpdaterRef.current.checkNow()
+        : { hasUpdate: false, latestBuildId: getAppBuildId() };
+      if (result.hasUpdate) {
+        setUpdateAvailable(true);
+        pushToast('New update available! Tap Update Now to load the latest design.');
+      } else {
+        pushToast('App is up to date with the latest version.');
+      }
+      return result.hasUpdate;
+    } finally {
+      setCheckingUpdate(false);
+    }
+  }, [pushToast]);
+
+  const applyAppUpdate = useCallback(() => {
+    applyPwaUpdate().catch(() => window.location.reload());
+  }, []);
 
   const syncOfflineQueue = useCallback(async (forceOnline = false) => {
     const queue = getOfflineQueue();
@@ -1053,6 +1089,11 @@ export function AppProvider({ children }) {
     syncOfflineQueue,
     toasts,
     pushToast,
+    appBuildId: getAppBuildId(),
+    updateAvailable,
+    checkingUpdate,
+    checkAppUpdate,
+    applyAppUpdate,
     refreshBootstrap,
     loginWithCredentials,
     registerPassenger,
