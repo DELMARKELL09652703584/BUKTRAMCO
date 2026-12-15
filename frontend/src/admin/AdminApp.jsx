@@ -1,13 +1,20 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
+import { AddOrganizationModal } from '@/admin/components/AdminModals.jsx';
 import AdminLayout from '@/admin/layouts/AdminLayout.jsx';
 import AdminOverviewPage from '@/admin/pages/AdminOverviewPage.jsx';
+import AnalyticsReportsPage from '@/admin/pages/AnalyticsReportsPage.jsx';
+import AuditLogsPage from '@/admin/pages/AuditLogsPage.jsx';
 import BookingsPage from '@/admin/pages/BookingsPage.jsx';
 import DriversPage from '@/admin/pages/DriversPage.jsx';
 import EvChargingPage from '@/admin/pages/EvChargingPage.jsx';
 import FinancePage from '@/admin/pages/FinancePage.jsx';
 import GovernancePage from '@/admin/pages/GovernancePage.jsx';
+import OrganizationsPage from '@/admin/pages/OrganizationsPage.jsx';
 import PassengersPage from '@/admin/pages/PassengersPage.jsx';
+import RolesPermissionsPage from '@/admin/pages/RolesPermissionsPage.jsx';
 import ServiceAreasPage from '@/admin/pages/ServiceAreasPage.jsx';
+import SystemBackupPage from '@/admin/pages/SystemBackupPage.jsx';
+import UsersManagementPage from '@/admin/pages/UsersManagementPage.jsx';
 import VehiclesPage from '@/admin/pages/VehiclesPage.jsx';
 import { useApp } from '@/app/context.jsx';
 import { hasPermission } from '@/app/permissions.js';
@@ -17,17 +24,19 @@ import { downloadCsv } from '@/lib/utils.js';
 import './styles/admin.css';
 
 /**
- * Cooperative Admin Portal entry routing Management operations views
- * or the standalone Finance reconciliation console based on RBAC permissions.
+ * Unified BUKTRAMCO Admin & Super Admin Web System consolidating cooperative
+ * operations, finance reconciliation, RBAC user/driver/dispatcher CRUD,
+ * analytics, audit trail, and database backup recovery in one portal.
  */
 export default function AdminApp({ initialTab = 'overview' }) {
   const {
-    currentUser, strictAuthMode, adminProfile, stats, activity, fleet, bookings,
-    ledger, chargingStations, notifications, pilotMetrics, reconcileTransaction, pushToast,
+    currentUser, strictAuthMode, adminProfile, stats, activity, fleet, drivers, bookings,
+    ledger, chargingStations, notifications, pilotMetrics, organizations, auditLogs,
+    storageMode, wsConnected, reconcileTransaction, createOrganization, pushToast,
   } = useApp();
 
-  const portalRole = strictAuthMode && currentUser?.role ? currentUser.role : adminProfile;
-  const role = currentUser?.role || adminProfile || 'management';
+  const portalRole = strictAuthMode && currentUser?.role ? currentUser.role : (currentUser?.role || adminProfile || 'super_admin');
+  const role = currentUser?.role || adminProfile || 'super_admin';
   const canOperateAdmin = hasPermission(portalRole, 'operations.read.own');
   const canReadFinanceOnly = !canOperateAdmin && hasPermission(portalRole, 'payments.read.own');
 
@@ -35,7 +44,15 @@ export default function AdminApp({ initialTab = 'overview' }) {
   const canExportReports = hasPermission(role, 'reports.export.own');
   const canReconcilePayments = hasPermission(role, 'payments.reconcile.own');
 
-  const [tab, setTab] = React.useState(initialTab);
+  const [tab, setTab] = useState(initialTab);
+  const [orgQuery, setOrgQuery] = useState('');
+  const [newOrgOpen, setNewOrgOpen] = useState(false);
+  const [orgName, setOrgName] = useState('');
+  const [orgRegion, setOrgRegion] = useState('');
+
+  const visibleOrganizations = useMemo(() => organizations.filter(org =>
+    `${org.id} ${org.name} ${org.region}`.toLowerCase().includes(orgQuery.toLowerCase()),
+  ), [organizations, orgQuery]);
 
   if (!canOperateAdmin && canReadFinanceOnly) {
     return (
@@ -49,7 +66,7 @@ export default function AdminApp({ initialTab = 'overview' }) {
     return (
       <div className="mx-auto mt-10 max-w-xl px-4">
         <Alert variant="destructive">
-          <AlertDescription>This account does not have access to the Admin/Client cooperative portal.</AlertDescription>
+          <AlertDescription>This account does not have access to the Admin Web Portal.</AlertDescription>
         </Alert>
       </div>
     );
@@ -66,48 +83,86 @@ export default function AdminApp({ initialTab = 'overview' }) {
     pushToast('Operations summary downloaded as CSV.');
   }
 
+  async function handleCreateOrg(e) {
+    e.preventDefault();
+    const res = await createOrganization({ name: orgName, region: orgRegion });
+    if (res) {
+      setOrgName('');
+      setOrgRegion('');
+      setNewOrgOpen(false);
+    }
+  }
+
   return (
-    <AdminLayout
-      role={role}
-      adminProfile={adminProfile}
-      activeBookingsCount={stats.activeBookings}
-      hasPerm={hasPermission}
-      activeTab={tab}
-      onSelectTab={setTab}
-      canExportReports={canExportReports}
-      onExportSummary={exportSummary}
-    >
-      {tab === 'overview' && (
-        <AdminOverviewPage
-          stats={stats}
-          pilotMetrics={pilotMetrics}
-          activity={activity}
-          fleet={fleet}
-          chargingStations={chargingStations}
-          bookings={bookings}
-          notifications={notifications}
-          ledger={ledger}
-          canViewPayments={canViewPayments}
-          canReconcilePayments={canReconcilePayments}
-          onNavigate={setTab}
-          onReconcile={reconcileTransaction}
-        />
-      )}
-      {tab === 'map' && <CorridorFleetMap fleet={fleet} chargingStations={chargingStations} tall />}
-      {tab === 'bookings' && <BookingsPage />}
-      {tab === 'vehicles' && <VehiclesPage />}
-      {tab === 'drivers' && <DriversPage />}
-      {tab === 'charging' && <EvChargingPage />}
-      {tab === 'areas' && <ServiceAreasPage />}
-      {tab === 'passengers' && <PassengersPage />}
-      {(tab === 'payments' || tab === 'remittance') && (
-        <FinancePage
-          key={tab === 'remittance' ? 'remittances' : 'ledger'}
-          initialTab={tab === 'remittance' ? 'remittances' : 'ledger'}
-          embedded
-        />
-      )}
-      {tab === 'governance' && <GovernancePage />}
-    </AdminLayout>
+    <>
+      <AdminLayout
+        role={role}
+        adminProfile={adminProfile}
+        activeBookingsCount={stats.activeBookings}
+        storageMode={storageMode}
+        wsConnected={wsConnected}
+        hasPerm={hasPermission}
+        activeTab={tab}
+        onSelectTab={setTab}
+        canExportReports={canExportReports}
+        onExportSummary={exportSummary}
+      >
+        {tab === 'overview' && (
+          <AdminOverviewPage
+            stats={stats}
+            pilotMetrics={pilotMetrics}
+            activity={activity}
+            fleet={fleet}
+            chargingStations={chargingStations}
+            bookings={bookings}
+            notifications={notifications}
+            ledger={ledger}
+            canViewPayments={canViewPayments}
+            canReconcilePayments={canReconcilePayments}
+            onNavigate={setTab}
+            onReconcile={reconcileTransaction}
+          />
+        )}
+        {tab === 'map' && <CorridorFleetMap fleet={fleet} chargingStations={chargingStations} tall />}
+        {tab === 'analytics' && <AnalyticsReportsPage activity={activity} drivers={drivers} pilotMetrics={pilotMetrics} />}
+        {tab === 'bookings' && <BookingsPage />}
+        {tab === 'vehicles' && <VehiclesPage />}
+        {tab === 'drivers' && <DriversPage />}
+        {tab === 'passengers' && <PassengersPage />}
+        {tab === 'charging' && <EvChargingPage />}
+        {tab === 'areas' && <ServiceAreasPage />}
+        {(tab === 'payments' || tab === 'remittance') && (
+          <FinancePage
+            key={tab === 'remittance' ? 'remittances' : 'ledger'}
+            initialTab={tab === 'remittance' ? 'remittances' : 'ledger'}
+            embedded
+          />
+        )}
+        {tab === 'users' && <UsersManagementPage title="User Management (All Roles)" />}
+        {tab === 'dispatchers' && <UsersManagementPage filterRole="dispatch" title="Dispatcher Management" />}
+        {tab === 'organizations' && (
+          <OrganizationsPage
+            query={orgQuery}
+            setQuery={setOrgQuery}
+            visibleOrganizations={visibleOrganizations}
+            onOpenNewOrg={() => setNewOrgOpen(true)}
+          />
+        )}
+        {tab === 'access' && <RolesPermissionsPage />}
+        {tab === 'governance' && <GovernancePage />}
+        {tab === 'audit' && <AuditLogsPage auditLogs={auditLogs} />}
+        {tab === 'settings' && <SystemBackupPage />}
+      </AdminLayout>
+
+      <AddOrganizationModal
+        open={newOrgOpen}
+        onOpenChange={setNewOrgOpen}
+        orgName={orgName}
+        setOrgName={setOrgName}
+        orgRegion={orgRegion}
+        setOrgRegion={setOrgRegion}
+        onSubmit={handleCreateOrg}
+      />
+    </>
   );
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Building2, Car, CloudOff, Database, Lock, Radio, RefreshCw, ShieldCheck, User, Wifi, Zap,
+  Building2, Car, CloudOff, Database, Lock, Radio, RefreshCw, User, Wifi, Zap,
 } from 'lucide-react';
 import { useApp } from '@/app/context.jsx';
 import { Badge } from '@/components/ui/badge.jsx';
@@ -11,12 +11,8 @@ import { Label } from '@/components/ui/label.jsx';
 import { Switch } from '@/components/ui/switch.jsx';
 import { cn } from '@/lib/utils.js';
 
-const superAdminTabs = [
-  { id: 'super-admin', label: 'Super Admin', icon: ShieldCheck },
-];
-
 const adminTabs = [
-  { id: 'admin-client', label: 'Admin', icon: Building2 },
+  { id: 'admin-client', label: 'Admin Portal', icon: Building2 },
 ];
 
 const dispatchTabs = [
@@ -46,11 +42,9 @@ export default function TopBar() {
   const isMobileAuthed = passengerAuthenticated || driverAuthenticated;
   const tabs = isMobileSurface
     ? (!isMobileAuthed ? mobileDefaultTabs : workspace === 'driver' ? driverTabs : passengerTabs)
-    : appSurface === 'super-admin'
-      ? superAdminTabs
-      : appSurface === 'dispatch'
-        ? dispatchTabs
-        : adminTabs;
+    : appSurface === 'dispatch'
+      ? dispatchTabs
+      : adminTabs;
   const presetAccounts = isMobileSurface
     ? (workspace === 'driver'
       ? [
@@ -61,28 +55,23 @@ export default function TopBar() {
         ['Passenger (Alex)', 'alex.santos@passenger.ph'],
         ['Driver (Marco · EV-01)', 'marco.reyes@buktramco.ph'],
       ])
-    : appSurface === 'super-admin'
+    : appSurface === 'dispatch'
       ? [
-        ['Tech Admin', 'techadmin@buktramco.ph'],
+        ['Dispatch', 'dispatch@buktramco.ph'],
       ]
-      : appSurface === 'dispatch'
-        ? [
-          ['Dispatch', 'dispatch@buktramco.ph'],
-        ]
-        : [
-          ['Management', 'management@buktramco.ph'],
-          ['Finance', 'finance@buktramco.ph'],
-        ];
+      : [
+        ['Super Admin (Tech)', 'techadmin@buktramco.ph'],
+        ['Management', 'management@buktramco.ph'],
+        ['Finance', 'finance@buktramco.ph'],
+      ];
 
   const [authOpen, setAuthOpen] = React.useState(false);
   const [email, setEmail] = React.useState(
     isMobileSurface
       ? (workspace === 'driver' ? 'marco.reyes@buktramco.ph' : 'alex.santos@passenger.ph')
-      : appSurface === 'super-admin'
-        ? 'techadmin@buktramco.ph'
-        : appSurface === 'dispatch'
-          ? 'dispatch@buktramco.ph'
-          : 'management@buktramco.ph',
+      : appSurface === 'dispatch'
+        ? 'dispatch@buktramco.ph'
+        : 'techadmin@buktramco.ph',
   );
   const [password, setPassword] = React.useState('buktramco2026');
   const [authError, setAuthError] = React.useState('');
@@ -118,11 +107,9 @@ export default function TopBar() {
                   : workspace === 'driver'
                     ? (import.meta.env.DEV ? 'DRIVER APP · :5174' : 'DRIVER APP')
                     : (import.meta.env.DEV ? 'PASSENGER APP · :5174' : 'PASSENGER APP'))
-                : appSurface === 'super-admin'
-                  ? (import.meta.env.DEV ? 'SUPER ADMIN · :5175' : 'SUPER ADMIN PORTAL')
-                  : appSurface === 'dispatch'
-                    ? (import.meta.env.DEV ? 'DISPATCH PORTAL · :5176' : 'DISPATCH PORTAL')
-                    : (import.meta.env.DEV ? 'ADMIN PORTAL · :5173' : 'ADMIN PORTAL')}
+                : appSurface === 'dispatch'
+                  ? (import.meta.env.DEV ? 'DISPATCH PORTAL · :5176' : 'DISPATCH PORTAL')
+                  : (import.meta.env.DEV ? 'ADMIN PORTAL · :5173' : 'ADMIN PORTAL')}
             </div>
           </div>
 

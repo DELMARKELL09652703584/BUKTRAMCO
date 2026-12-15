@@ -76,30 +76,28 @@ export const ROLE_PERMISSIONS = Object.freeze({
 });
 
 export const PORTAL_PERMISSIONS = Object.freeze({
-  'super-admin': ROLE_PERMISSIONS.super_admin,
-  'admin-client': ROLE_PERMISSIONS.management,
+  'admin-client': ROLE_PERMISSIONS.super_admin,
   dispatch: ROLE_PERMISSIONS.dispatch,
   user: ROLE_PERMISSIONS.passenger,
   driver: ROLE_PERMISSIONS.driver,
 });
 
 export const ADMIN_CLIENT_PROFILES = Object.freeze({
+  super_admin: ROLE_PERMISSIONS.super_admin,
   management: ROLE_PERMISSIONS.management,
   dispatch: ROLE_PERMISSIONS.dispatch,
   finance: ROLE_PERMISSIONS.finance,
 });
 
-export function roleForWorkspace(workspace, adminProfile = 'management') {
-  if (workspace === 'super-admin') return 'super_admin';
+export function roleForWorkspace(workspace, adminProfile = 'super_admin') {
   if (workspace === 'dispatch') return 'dispatch';
   if (workspace === 'user') return 'passenger';
   if (workspace === 'driver') return 'driver';
   if (workspace === 'admin-client') return adminProfile;
-  return 'management';
+  return 'super_admin';
 }
 
 export function workspaceForRole(role) {
-  if (role === 'super_admin') return 'super-admin';
   if (role === 'dispatch') return 'dispatch';
   if (role === 'passenger') return 'user';
   if (role === 'driver') return 'driver';

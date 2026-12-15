@@ -4,14 +4,12 @@ import { hasPermission } from '@/app/permissions.js';
 import AdminApp from '@/admin/AdminApp.jsx';
 import DispatcherApp from '@/dispatcher/DispatcherApp.jsx';
 import DriverApp from '@/driver/DriverApp.jsx';
-import SuperAdminApp from '@/super-admin/SuperAdminApp.jsx';
 import UserApp from '@/user/UserApp.jsx';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert.jsx';
 import { ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils.js';
 
 const portalRequirements = {
-  'super-admin': 'platform.overview.read',
   'admin-client': 'operations.read.own',
   dispatch: 'dispatch.manage.own',
   user: 'rides.read.own',
@@ -26,24 +24,18 @@ function Workspace() {
       user: <UserApp />,
       driver: <DriverApp />,
     }
-    : appSurface === 'super-admin'
+    : appSurface === 'dispatch'
       ? {
-        'super-admin': <SuperAdminApp />,
+        dispatch: <DispatcherApp />,
       }
-      : appSurface === 'dispatch'
-        ? {
-          dispatch: <DispatcherApp />,
-        }
-        : {
-          'admin-client': <AdminApp />,
-        };
+      : {
+        'admin-client': <AdminApp />,
+      };
   const surfaceLabel = appSurface === 'mobile'
     ? 'Mobile App :5174'
-    : appSurface === 'super-admin'
-      ? 'Super Admin :5175'
-      : appSurface === 'dispatch'
-        ? 'Dispatch :5176'
-        : 'Admin Web :5173';
+    : appSurface === 'dispatch'
+      ? 'Dispatch :5176'
+      : 'Admin Portal :5173';
 
   const roleOrPortal = strictAuthMode && currentUser?.role ? currentUser.role : workspace;
   const permitted = Boolean(views[workspace]) && hasPermission(roleOrPortal, portalRequirements[workspace]);

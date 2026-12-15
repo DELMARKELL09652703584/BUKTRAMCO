@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
  */
 export default function AuditLogsPage({ auditLogs }) {
   return (
-    <Card className="super-admin-surface-card">
+    <Card className="admin-surface-card">
       <CardHeader>
         <CardTitle>Platform audit trail</CardTitle>
         <CardDescription>Immutable actions logged by backend REST endpoints</CardDescription>

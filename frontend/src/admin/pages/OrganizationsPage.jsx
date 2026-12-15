@@ -1,10 +1,15 @@
 import React from 'react';
 import { Plus, Search } from 'lucide-react';
+import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
 import { Input } from '@/components/ui/input.jsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
-import { OrganizationStatusBadge } from '@/super-admin/components/OrganizationsCard.jsx';
+
+function OrganizationStatusBadge({ status }) {
+  const variant = status === 'Pilot active' ? 'success' : status === 'Setup sample' ? 'warning' : 'outline';
+  return <Badge variant={variant} className="text-[10px] font-bold">{status}</Badge>;
+}
 
 /**
  * Multi-tenant Organization Directory page with search filter and new tenant trigger.
@@ -16,11 +21,11 @@ export default function OrganizationsPage({
   onOpenNewOrg,
 }) {
   return (
-    <Card className="super-admin-surface-card">
+    <Card className="admin-surface-card">
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
         <div>
           <CardTitle>Organization directory</CardTitle>
-          <CardDescription>Manage multi-tenant cooperatives</CardDescription>
+          <CardDescription>Manage cooperative tenants across BUKTRAMCO operations</CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">

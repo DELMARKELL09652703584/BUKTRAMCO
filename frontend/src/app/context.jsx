@@ -10,7 +10,6 @@ const AppCtx = createContext(null);
 export function useApp() { return useContext(AppCtx); }
 
 const SURFACE_WORKSPACES = {
-  'super-admin': ['super-admin'],
   admin: ['admin-client'],
   dispatch: ['dispatch'],
   mobile: ['user', 'driver'],
@@ -22,21 +21,18 @@ function initialWorkspaceForSurface(surface) {
     if (path.includes('driver')) return 'driver';
     return 'user';
   }
-  if (surface === 'super-admin') return 'super-admin';
   if (surface === 'dispatch') return 'dispatch';
   return 'admin-client';
 }
 
-function roleForSurfaceWorkspace(targetWorkspace, adminProfile = 'management') {
-  if (targetWorkspace === 'super-admin') return 'super_admin';
+function roleForSurfaceWorkspace(targetWorkspace, adminProfile = 'super_admin') {
   if (targetWorkspace === 'dispatch') return 'dispatch';
   if (targetWorkspace === 'user') return 'passenger';
   if (targetWorkspace === 'driver') return 'driver';
-  return adminProfile || 'management';
+  return adminProfile || 'super_admin';
 }
 
 function pathForWorkspace(targetWorkspace) {
-  if (targetWorkspace === 'super-admin') return '/super-admin';
   if (targetWorkspace === 'dispatch') return '/dispatch';
   if (targetWorkspace === 'admin-client') return '/admin';
   if (targetWorkspace === 'driver') return '/driver';
@@ -93,7 +89,7 @@ function persistStrictAuthFlag(enabled) {
 export function AppProvider({ children }) {
   const appSurface = getAppSurface();
   const [workspace, setWorkspaceState] = useState(() => initialWorkspaceForSurface(appSurface));
-  const [adminProfile, setAdminProfileState] = useState('management');
+  const [adminProfile, setAdminProfileState] = useState('super_admin');
   const [strictAuthMode, setStrictAuthMode] = useState(hasStrictAuthFlag);
   const [passengerAuthenticated, setPassengerAuthenticated] = useState(() => hasPortalAuthFlag('user'));
   const [driverAuthenticated, setDriverAuthenticated] = useState(() => hasPortalAuthFlag('driver'));
@@ -191,11 +187,9 @@ export function AppProvider({ children }) {
       if (err.status === 401) {
         const fallbackRole = appSurface === 'mobile'
           ? 'passenger'
-          : appSurface === 'super-admin'
-            ? 'super_admin'
-            : appSurface === 'dispatch'
-              ? 'dispatch'
-              : 'management';
+          : appSurface === 'dispatch'
+            ? 'dispatch'
+            : 'super_admin';
         const switched = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { role: fallbackRole }, token: '' });
         setStoredToken(switched.token);
         setCurrentUser(switched.user);
@@ -213,7 +207,7 @@ export function AppProvider({ children }) {
     async function init() {
       try {
         const startWs = initialWorkspaceForSurface(appSurface);
-        const expectedRole = roleForSurfaceWorkspace(startWs, 'management');
+        const expectedRole = roleForSurfaceWorkspace(startWs, 'super_admin');
         const allowedSpaces = SURFACE_WORKSPACES[appSurface];
         let token = getStoredToken();
         const mobileAuthed = hasPortalAuthFlag('user') || hasPortalAuthFlag('driver');
@@ -282,7 +276,7 @@ export function AppProvider({ children }) {
                 window.history.replaceState(null, '', targetPath);
               }
             }
-            if (['management', 'dispatch', 'finance'].includes(data.user.role)) {
+            if (['super_admin', 'management', 'dispatch', 'finance'].includes(data.user.role)) {
               setAdminProfileState(data.user.role);
             }
           }

@@ -20,7 +20,7 @@ export default function RolesPermissionsPage() {
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       {PORTAL_SCOPES.map(portal => (
-        <Card key={portal.id} className="super-admin-surface-card flex flex-col">
+        <Card key={portal.id} className="admin-surface-card flex flex-col">
           <CardHeader className="flex-row items-start justify-between gap-2 space-y-0 border-b border-[#edf3f0] pb-3.5">
             <div>
               <CardTitle>{portal.title}</CardTitle>

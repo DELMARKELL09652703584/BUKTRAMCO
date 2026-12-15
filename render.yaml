@@ -53,24 +53,7 @@ services:
           name: buktramco-api
           envVarKey: RENDER_EXTERNAL_URL
 
-  # 4. Super Admin Portal (:5175 equivalent)
-  - type: web
-    name: buktramco-super-admin
-    runtime: static
-    buildCommand: npm ci --include=dev && npm run build:super-admin
-    staticPublishPath: dist-super-admin
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: VITE_API_URL
-        fromService:
-          type: web
-          name: buktramco-api
-          envVarKey: RENDER_EXTERNAL_URL
-
-  # 5. Dispatch Web System (:5176 equivalent)
+  # 4. Dispatch Web System (:5176 equivalent)
   - type: web
     name: buktramco-dispatch
     runtime: static

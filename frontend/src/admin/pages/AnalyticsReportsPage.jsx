@@ -4,13 +4,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { cn, peso } from '@/lib/utils.js';
 
 /**
- * Super Admin Analytics & Operational Benchmarks page displaying 7-day channel
+ * Admin Analytics & Operational Benchmarks page displaying 7-day channel
  * volume bar chart, driver earnings leaderboard, and Slide 12 pilot SLA targets.
  */
 export default function AnalyticsReportsPage({ activity, drivers, pilotMetrics }) {
   return (
     <div className="space-y-5">
-      <Card className="super-admin-surface-card">
+      <Card className="admin-surface-card">
         <CardHeader>
           <CardTitle>7-Day Channel Volume</CardTitle>
           <CardDescription>Digital app bookings vs traditional street-hail volume</CardDescription>
@@ -33,7 +33,7 @@ export default function AnalyticsReportsPage({ activity, drivers, pilotMetrics }
       </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card className="super-admin-surface-card">
+        <Card className="admin-surface-card">
           <CardHeader className="border-b border-[#edf3f0] pb-3.5">
             <CardTitle>Driver Earnings Leaderboard</CardTitle>
             <CardDescription>Today&apos;s cooperative shift ranking</CardDescription>
@@ -50,7 +50,7 @@ export default function AnalyticsReportsPage({ activity, drivers, pilotMetrics }
                   </span>
                   <div>
                     <div className="font-extrabold text-[#12332c]">{d.name}</div>
-                    <div className="text-[10.5px] text-[#6d8c83]">{d.unit} · {d.tripsToday} trips</div>
+                    <div className="text-[10.5px] text-[#6d8c83]">{d.unit || 'Unassigned'} · {d.tripsToday} trips</div>
                   </div>
                 </div>
                 <div className="text-sm font-extrabold text-[#144736] tabular-nums">{peso(d.earnings)}</div>
@@ -59,7 +59,7 @@ export default function AnalyticsReportsPage({ activity, drivers, pilotMetrics }
           </CardContent>
         </Card>
 
-        <Card className="super-admin-surface-card">
+        <Card className="admin-surface-card">
           <CardHeader className="border-b border-[#edf3f0] pb-3.5">
             <CardTitle>Pilot SLA Targets (Slide 12)</CardTitle>
             <CardDescription>Live evaluation benchmark readouts</CardDescription>

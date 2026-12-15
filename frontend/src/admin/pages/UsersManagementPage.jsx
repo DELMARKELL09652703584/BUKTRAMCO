@@ -1,11 +1,11 @@
 import React from 'react';
 import { UserPlus } from 'lucide-react';
+import { CreateUserModal } from '@/admin/components/AdminModals.jsx';
 import { useApp } from '@/app/context.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
 import { Switch } from '@/components/ui/switch.jsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
-import { CreateUserModal } from '@/super-admin/components/SuperAdminModals.jsx';
 
 /**
  * RBAC User & Dispatcher account management page supporting role filtering,
@@ -45,11 +45,11 @@ export default function UsersManagementPage({ filterRole = null, title = 'User &
   }
 
   return (
-    <Card className="super-admin-surface-card">
+    <Card className="admin-surface-card">
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
         <div>
           <CardTitle>{title}</CardTitle>
-          <CardDescription>Create and manage authenticated RBAC accounts for Dispatchers, Finance, Management, Drivers, and Passengers</CardDescription>
+          <CardDescription>Create and manage authenticated RBAC accounts for Dispatchers, Management, Finance, Drivers, and Passengers</CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!filterRole && (

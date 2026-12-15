@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Switch } from '@/components/ui/switch.jsx';
 
 /**
- * Super Admin System Settings, Central Backend telemetry diagnostics,
+ * System Settings, Central Backend telemetry diagnostics,
  * and verified JSON Backup & Recovery console.
  */
 export default function SystemBackupPage() {
@@ -31,7 +31,7 @@ export default function SystemBackupPage() {
 
   return (
     <div className="space-y-5">
-      <Card className="super-admin-surface-card">
+      <Card className="admin-surface-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><DatabaseBackup size={18} className="text-[#184a3a]" /> Database Backup &amp; Recovery (Central Backend)</CardTitle>
           <CardDescription>Export full SHA-256 verified JSON state snapshot or restore from a previous backup</CardDescription>
@@ -45,7 +45,7 @@ export default function SystemBackupPage() {
         </CardContent>
       </Card>
 
-      <Card className="super-admin-surface-card">
+      <Card className="admin-surface-card">
         <CardHeader>
           <CardTitle>Central Backend Infrastructure Status</CardTitle>
         </CardHeader>
@@ -69,7 +69,7 @@ export default function SystemBackupPage() {
         </CardContent>
       </Card>
 
-      <Card className="super-admin-surface-card">
+      <Card className="admin-surface-card">
         <CardHeader>
           <CardTitle>System Governance Settings</CardTitle>
         </CardHeader>
