@@ -16,7 +16,7 @@ import './styles/driver.css';
  */
 export default function DriverApp() {
   const {
-    currentUser, driverAuthenticated, strictAuthMode, fleet, drivers, bookings, remittances, chargingStations, chargingSessions,
+    currentUser, driverAuthenticated, strictAuthMode, isOffline, fleet, drivers, bookings, remittances, chargingStations, chargingSessions,
     switchDriverAccount, loginWithCredentials, logoutDriver, acceptTrip, declineTrip, advanceTrip, createStreetHail,
     updateDriverAvailability, updateVehicleTelemetry, startChargingSession, completeChargingSession,
     logDowntime, submitRemittance, pushToast,
@@ -88,6 +88,41 @@ export default function DriverApp() {
   const currentBattery = vehicle?.battery ?? 80;
   const driverOnline = Boolean(activeDriver?.online);
   const activeCharging = chargingSessions.find(s => s.vehicleId === vehicle?.id && s.status === 'charging');
+  const vehicleId = vehicle?.id || '';
+  const lastAutoGpsRef = React.useRef(0);
+  const telemetryUpdaterRef = React.useRef(updateVehicleTelemetry);
+
+  React.useEffect(() => {
+    telemetryUpdaterRef.current = updateVehicleTelemetry;
+  }, [updateVehicleTelemetry]);
+
+  // Automatic continuous GPS tracking via geolocation.watchPosition while driver is online & sharing
+  React.useEffect(() => {
+    if (!isSignedIn || !driverOnline || !gpsSharing || !vehicleId || isOffline) return undefined;
+    if (typeof navigator === 'undefined' || !navigator.geolocation?.watchPosition) return undefined;
+
+    const watchId = navigator.geolocation.watchPosition(
+      ({ coords }) => {
+        const now = Date.now();
+        if (now - lastAutoGpsRef.current < 8000) return;
+        lastAutoGpsRef.current = now;
+        const speedKph = Number.isFinite(coords.speed) && coords.speed >= 0
+          ? Math.round(coords.speed * 3.6)
+          : 25;
+        telemetryUpdaterRef.current(vehicleId, {
+          lat: Number(coords.latitude.toFixed(6)),
+          lng: Number(coords.longitude.toFixed(6)),
+          speedKph,
+        }).catch(() => {});
+      },
+      () => {
+        // Silent fallback: driver still has manual Share GPS button if browser permission is denied
+      },
+      { enableHighAccuracy: true, maximumAge: 6000, timeout: 10000 },
+    );
+
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [isSignedIn, driverOnline, gpsSharing, vehicleId, isOffline]);
 
   const cashCollectedToday = completedTodayTrips.filter(t => t.payment === 'Cash').reduce((sum, t) => sum + Number(t.fare || 0), 0);
   const qrCollectedToday = completedTodayTrips.filter(t => t.payment === 'QR Ph').reduce((sum, t) => sum + Number(t.fare || 0), 0);

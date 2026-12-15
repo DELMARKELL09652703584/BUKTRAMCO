@@ -1,6 +1,8 @@
 import React from 'react';
 import { Lock, LogIn, LogOut, Mail, Phone, Sparkles, User, UserPlus } from 'lucide-react';
 import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
+import ChangePasswordCard from '@/components/mobile/ChangePasswordCard.jsx';
+import NotificationAlertsCard from '@/components/mobile/NotificationAlertsCard.jsx';
 import UpdateAppCard from '@/components/mobile/UpdateAppCard.jsx';
 import { InitialsAvatar } from '@/components/mobile/MobilePrimitives.jsx';
 import { Button } from '@/components/ui/button.jsx';
@@ -114,6 +116,10 @@ export default function UserAccountPage({
               Save Profile Changes
             </Button>
           </form>
+
+          <ChangePasswordCard />
+
+          <NotificationAlertsCard />
 
           <div className="rounded-2xl border border-emerald-950/[0.07] bg-white p-4 text-xs shadow-xs">
             <div className="font-extrabold text-[#12332c]">Pilot Service Coverage</div>

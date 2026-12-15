@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ArrowRight, Car, Lock, Mail, Phone, ShieldCheck, User, Zap,
 } from 'lucide-react';
+import ForgotPasswordPanel from '@/components/mobile/ForgotPasswordPanel.jsx';
 import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { AuthField, PrivacyConsentCheck } from '@/user/components/AuthFields.jsx';
@@ -32,7 +33,7 @@ export default function UserAuthPage({
   submitting = false,
   errorMessage = '',
 }) {
-  const mode = authMode === 'register' ? 'register' : 'login';
+  const mode = authMode === 'register' ? 'register' : authMode === 'forgot' ? 'forgot' : 'login';
   const passReady = regPass.length >= 6;
 
   return (
@@ -50,12 +51,14 @@ export default function UserAuthPage({
             <Zap size={21} fill="currentColor" className="text-emerald-200" />
           </div>
           <h1 className="mt-3 text-[20px] font-extrabold tracking-tight text-[#102924]">
-            {mode === 'login' ? 'Sign in to BUKTRAMCO' : 'Create Rider Account'}
+            {mode === 'login' ? 'Sign in to BUKTRAMCO' : mode === 'forgot' ? 'Reset Password' : 'Create Rider Account'}
           </h1>
           <p className="mt-0.5 text-[11.5px] font-medium text-[#5c7d73]">
             {mode === 'login'
               ? 'Rider & Driver Portal · Valencia & Malaybalay EV Taxi'
-              : 'Book clean electric taxis and track verified receipts'}
+              : mode === 'forgot'
+                ? 'Verify your registered email with a 6-digit reset code'
+                : 'Book clean electric taxis and track verified receipts'}
           </p>
         </div>
 
@@ -68,7 +71,13 @@ export default function UserAuthPage({
           </div>
         )}
 
-        {mode === 'login' ? (
+        {mode === 'forgot' ? (
+          <ForgotPasswordPanel
+            initialEmail={loginEmail}
+            onBackToLogin={() => setAuthMode('login')}
+            onCompleted={email => setLoginEmail(email)}
+          />
+        ) : mode === 'login' ? (
           <form
             onSubmit={onLogin}
             className="space-y-4 rounded-3xl border border-emerald-950/[0.07] bg-white p-5 shadow-[0_14px_34px_-12px_rgba(15,42,42,0.1)] sm:p-6"
@@ -89,6 +98,15 @@ export default function UserAuthPage({
               <AuthField
                 id="user-login-pass"
                 label="Password"
+                hint={
+                  <button
+                    type="button"
+                    onClick={() => setAuthMode('forgot')}
+                    className="font-bold text-[#184a3a] hover:underline cursor-pointer"
+                  >
+                    Forgot password?
+                  </button>
+                }
                 icon={Lock}
                 type="password"
                 value={loginPass}

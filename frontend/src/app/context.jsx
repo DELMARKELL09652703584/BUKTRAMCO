@@ -3,6 +3,7 @@ import {
   apiRequest, enqueueOfflineAction, getOfflineQueue, getStoredToken, getWsBaseUrl, saveOfflineQueue, setStoredToken,
 } from '@/lib/api.js';
 import { workspaceForRole } from '@/app/permissions.js';
+import { isSoundAlertsEnabled, playNotificationChime, sendBrowserNotification, setSoundAlertsEnabled } from '@/lib/alerts.js';
 import { applyPwaUpdate, getAppBuildId, registerPwaUpdates } from '@/lib/pwaUpdate.js';
 import { getAppSurface } from '@/lib/utils.js';
 
@@ -42,6 +43,8 @@ function pathForWorkspace(targetWorkspace) {
 const PORTAL_AUTH_KEYS = {
   user: 'buktramco_passenger_authed',
   driver: 'buktramco_driver_authed',
+  'admin-client': 'buktramco_admin_authed',
+  dispatch: 'buktramco_dispatch_authed',
 };
 
 function hasPortalAuthFlag(portalWorkspace) {
@@ -91,8 +94,13 @@ export function AppProvider({ children }) {
   const [workspace, setWorkspaceState] = useState(() => initialWorkspaceForSurface(appSurface));
   const [adminProfile, setAdminProfileState] = useState('super_admin');
   const [strictAuthMode, setStrictAuthMode] = useState(hasStrictAuthFlag);
+  const [allowDemoSwitch, setAllowDemoSwitch] = useState(true);
   const [passengerAuthenticated, setPassengerAuthenticated] = useState(() => hasPortalAuthFlag('user'));
   const [driverAuthenticated, setDriverAuthenticated] = useState(() => hasPortalAuthFlag('driver'));
+  const [webPortalAuthenticated, setWebPortalAuthenticated] = useState(
+    () => hasPortalAuthFlag('admin-client') || hasPortalAuthFlag('dispatch'),
+  );
+  const [soundAlertsEnabled, setSoundAlertsState] = useState(isSoundAlertsEnabled);
   const [currentUser, setCurrentUser] = useState(null);
   const [storageMode, setStorageMode] = useState('local-json');
   const [wsConnected, setWsConnected] = useState(false);
@@ -136,6 +144,10 @@ export function AppProvider({ children }) {
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const pwaUpdaterRef = useRef(null);
   const wsRef = useRef(null);
+  const currentUserRef = useRef(null);
+  useEffect(() => {
+    currentUserRef.current = currentUser;
+  }, [currentUser]);
 
   const isOffline = simulatedOffline || browserOffline;
 
@@ -143,6 +155,16 @@ export function AppProvider({ children }) {
     const id = Date.now() + Math.random();
     setToasts(t => [...t, { id, text, tone }]);
     setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3200);
+  }, []);
+  const pushToastRef = useRef(pushToast);
+  useEffect(() => {
+    pushToastRef.current = pushToast;
+  }, [pushToast]);
+
+  const toggleSoundAlerts = useCallback((enabled) => {
+    setSoundAlertsEnabled(enabled);
+    setSoundAlertsState(enabled);
+    if (enabled) playNotificationChime('status');
   }, []);
 
   const applyBootstrap = useCallback((data) => {
@@ -185,52 +207,68 @@ export function AppProvider({ children }) {
       return data;
     } catch (err) {
       if (err.status === 401) {
-        const fallbackRole = appSurface === 'mobile'
-          ? 'passenger'
-          : appSurface === 'dispatch'
-            ? 'dispatch'
-            : 'super_admin';
-        const switched = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { role: fallbackRole }, token: '' });
-        setStoredToken(switched.token);
-        setCurrentUser(switched.user);
-        const data = await apiRequest('/api/bootstrap', { token: switched.token });
-        applyBootstrap(data);
-        return data;
+        setStoredToken('');
+        setCurrentUser(null);
+        setPassengerAuthenticated(false);
+        setDriverAuthenticated(false);
+        setWebPortalAuthenticated(false);
+        Object.keys(PORTAL_AUTH_KEYS).forEach(k => persistPortalAuthFlag(k, false));
+        persistStrictAuthFlag(false);
+        return null;
       }
       setApiConnected(false);
       throw err;
     }
-  }, [appSurface, applyBootstrap]);
+  }, [applyBootstrap]);
 
   useEffect(() => {
     let active = true;
+    async function clearToLoginGate(startWs) {
+      persistPortalAuthFlag('user', false);
+      persistPortalAuthFlag('driver', false);
+      persistPortalAuthFlag(startWs, false);
+      setPassengerAuthenticated(false);
+      setDriverAuthenticated(false);
+      setWebPortalAuthenticated(false);
+      setStoredToken('');
+      setCurrentUser(null);
+      setWorkspaceState(startWs);
+      try {
+        const health = await apiRequest('/api/health', { token: '' });
+        if (active && health?.storageMode) setStorageMode(health.storageMode);
+      } catch {
+        // Keep login screen visible even while API wakes up
+      }
+    }
+
     async function init() {
       try {
         const startWs = initialWorkspaceForSurface(appSurface);
-        const expectedRole = roleForSurfaceWorkspace(startWs, 'super_admin');
         const allowedSpaces = SURFACE_WORKSPACES[appSurface];
-        let token = getStoredToken();
-        const mobileAuthed = hasPortalAuthFlag('user') || hasPortalAuthFlag('driver');
-        if (appSurface === 'mobile' && (!mobileAuthed || !token)) {
-          setWorkspaceState('user');
-          persistPortalAuthFlag('user', false);
-          persistPortalAuthFlag('driver', false);
-          setPassengerAuthenticated(false);
-          setDriverAuthenticated(false);
-          try {
-            const health = await apiRequest('/api/health', { token: '' });
-            if (active && health?.storageMode) setStorageMode(health.storageMode);
-          } catch {
-            // Keep clean login state until rider or driver signs in
+
+        try {
+          const demoInfo = await apiRequest('/api/auth/demo-accounts', { token: '' });
+          if (active && typeof demoInfo?.allowDemoSwitch === 'boolean') {
+            setAllowDemoSwitch(demoInfo.allowDemoSwitch);
           }
+        } catch {
+          // Ignore if health/demo-accounts is waking up
+        }
+
+        const token = getStoredToken();
+        const mobileAuthed = hasPortalAuthFlag('user') || hasPortalAuthFlag('driver');
+        const webPortalKey = appSurface === 'dispatch' ? 'dispatch' : 'admin-client';
+        const webAuthed = hasPortalAuthFlag(webPortalKey);
+
+        if (appSurface === 'mobile' && (!mobileAuthed || !token)) {
+          await clearToLoginGate('user');
           return;
         }
-        if (!token) {
-          const switched = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { role: expectedRole }, token: '' });
-          token = switched.token;
-          setStoredToken(token);
-          if (active) setCurrentUser(switched.user);
+        if (appSurface !== 'mobile' && (!webAuthed || !token)) {
+          await clearToLoginGate(webPortalKey);
+          return;
         }
+
         const data = await apiRequest('/api/bootstrap', { token });
         if (active) {
           applyBootstrap(data);
@@ -248,27 +286,17 @@ export function AppProvider({ children }) {
                 setPassengerAuthenticated(!isDriver);
                 if (isDriver) setStrictAuthMode(true);
               } else {
-                // Non-mobile role tokens in shared localStorage should return to unified mobile login
-                persistPortalAuthFlag('user', false);
-                persistPortalAuthFlag('driver', false);
-                setPassengerAuthenticated(false);
-                setDriverAuthenticated(false);
-                setStoredToken('');
-                setCurrentUser(null);
-                setWorkspaceState('user');
+                await clearToLoginGate('user');
                 return;
               }
             } else if (allowedSpaces.includes(ws)) {
               resolvedWs = ws;
               setWorkspaceState(ws);
+              persistPortalAuthFlag(ws, true);
+              setWebPortalAuthenticated(true);
             } else {
-              // Ensure token matches current web environment surface (Admin 5173, Super Admin 5175, Dispatch 5176)
-              const switched = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { role: expectedRole }, token: '' });
-              setStoredToken(switched.token);
-              setCurrentUser(switched.user);
-              const fresh = await apiRequest('/api/bootstrap', { token: switched.token });
-              applyBootstrap(fresh);
-              setWorkspaceState(startWs);
+              await clearToLoginGate(webPortalKey);
+              return;
             }
             if (appSurface !== 'mobile' && typeof window !== 'undefined') {
               const targetPath = pathForWorkspace(resolvedWs);
@@ -321,6 +349,24 @@ export function AppProvider({ children }) {
           try {
             const msg = JSON.parse(evt.data);
             if (msg?.event && msg.event !== 'ws.connected' && msg.event !== 'pong') {
+              const actor = currentUserRef.current;
+              const p = msg.payload || {};
+              if (actor?.role === 'driver' && (msg.event === 'booking.created' || msg.event === 'booking.driver_selected')) {
+                const isForMe = !p.selectedDriverId || p.selectedDriverId === actor.driverId || p.driverId === actor.driverId;
+                if (isForMe) {
+                  playNotificationChime('booking');
+                  sendBrowserNotification('New BUKTRAMCO Ride Request', `${p.pickup || 'Pickup'} -> ${p.dropoff || 'Dropoff'}`, p.id);
+                  pushToastRef.current?.('New ride request waiting for driver confirmation!');
+                }
+              } else if ((actor?.role === 'dispatch' || actor?.role === 'super_admin' || actor?.role === 'management') && msg.event === 'booking.created') {
+                playNotificationChime('booking');
+                sendBrowserNotification('New Corridor Booking', `${p.pickup || ''} -> ${p.dropoff || ''}`, p.id);
+              } else if (actor?.role === 'passenger' && (msg.event === 'booking.accepted' || msg.event === 'booking.updated')) {
+                if (!p.passengerUserId || p.passengerUserId === actor.id) {
+                  playNotificationChime('status');
+                  sendBrowserNotification('BUKTRAMCO Trip Update', `Trip ${p.id || ''} is now ${p.status || 'updated'}.`, p.id);
+                }
+              }
               refreshBootstrap().catch(() => {});
             }
           } catch {
@@ -490,6 +536,9 @@ export function AppProvider({ children }) {
       persistPortalAuthFlag('user', false);
       setDriverAuthenticated(true);
       setPassengerAuthenticated(false);
+    } else {
+      persistPortalAuthFlag(targetWorkspace, true);
+      setWebPortalAuthenticated(true);
     }
     setWorkspaceState(targetWorkspace);
     if (['management', 'dispatch', 'finance'].includes(res.user.role)) {
@@ -499,6 +548,63 @@ export function AppProvider({ children }) {
     pushToast(`Signed in as ${res.user.fullName} (${res.user.role}).`);
     return res.user;
   }, [pushToast, refreshBootstrap]);
+
+  const loginDemoRole = useCallback(async (role, expectedWorkspace = null) => {
+    const res = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { role }, token: '' });
+    const targetWorkspace = workspaceForRole(res.user.role);
+    if (expectedWorkspace && targetWorkspace !== expectedWorkspace) {
+      throw new Error(`Role ${res.user.role} belongs to another portal.`);
+    }
+    setStoredToken(res.token);
+    setCurrentUser(res.user);
+    setStrictAuthMode(true);
+    persistStrictAuthFlag(true);
+    persistPortalAuthFlag(targetWorkspace, true);
+    setWebPortalAuthenticated(true);
+    setWorkspaceState(targetWorkspace);
+    if (['super_admin', 'management', 'dispatch', 'finance'].includes(res.user.role)) {
+      setAdminProfileState(res.user.role);
+    }
+    await refreshBootstrap(res.token);
+    pushToast(`Signed in as ${res.user.fullName} (${res.user.role}).`);
+    return res.user;
+  }, [pushToast, refreshBootstrap]);
+
+  const logoutWebPortal = useCallback(() => {
+    persistPortalAuthFlag('admin-client', false);
+    persistPortalAuthFlag('dispatch', false);
+    persistStrictAuthFlag(false);
+    setWebPortalAuthenticated(false);
+    setStrictAuthMode(false);
+    setStoredToken('');
+    setCurrentUser(null);
+    pushToast('Signed out of portal session.');
+  }, [pushToast]);
+
+  const changePassword = useCallback(async ({ currentPassword, newPassword }) => {
+    const res = await apiRequest('/api/auth/change-password', {
+      method: 'POST',
+      body: { currentPassword, newPassword },
+    });
+    pushToast(res?.message || 'Password updated successfully.');
+    return res;
+  }, [pushToast]);
+
+  const requestPasswordReset = useCallback(async (email) => {
+    return apiRequest('/api/auth/forgot-password/request', {
+      method: 'POST',
+      body: { email },
+      token: '',
+    });
+  }, []);
+
+  const resetPasswordWithCode = useCallback(async ({ email, code, newPassword }) => {
+    return apiRequest('/api/auth/forgot-password/reset', {
+      method: 'POST',
+      body: { email, code, newPassword },
+      token: '',
+    });
+  }, []);
 
   const registerPassenger = useCallback(async ({ fullName, email, password, phone, ra10173Consent }) => {
     const res = await apiRequest('/api/auth/register', {
@@ -1039,8 +1145,12 @@ export function AppProvider({ children }) {
     setAdminProfile: switchAdminProfile,
     strictAuthMode,
     setStrictAuthMode,
+    allowDemoSwitch,
     passengerAuthenticated,
     driverAuthenticated,
+    webPortalAuthenticated,
+    soundAlertsEnabled,
+    toggleSoundAlerts,
     currentUser,
     storageMode,
     wsConnected,
@@ -1090,9 +1200,14 @@ export function AppProvider({ children }) {
     applyAppUpdate,
     refreshBootstrap,
     loginWithCredentials,
+    loginDemoRole,
     registerPassenger,
     logoutPassenger,
     logoutDriver,
+    logoutWebPortal,
+    changePassword,
+    requestPasswordReset,
+    resetPasswordWithCode,
     updateProfile,
     switchDriverAccount,
     createBooking,

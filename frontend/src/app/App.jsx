@@ -1,4 +1,5 @@
 import TopBar from '@/components/layout/TopBar.jsx';
+import WebPortalAuthPage from '@/components/portal/WebPortalAuthPage.jsx';
 import { AppProvider, useApp } from '@/app/context.jsx';
 import { hasPermission } from '@/app/permissions.js';
 import AdminApp from '@/admin/AdminApp.jsx';
@@ -17,7 +18,7 @@ const portalRequirements = {
 };
 
 function Workspace() {
-  const { appSurface, workspace, currentUser, strictAuthMode, loading } = useApp();
+  const { appSurface, workspace, currentUser, webPortalAuthenticated, strictAuthMode, loading } = useApp();
   const isMobileViewport = appSurface === 'mobile';
   const views = appSurface === 'mobile'
     ? {
@@ -51,6 +52,8 @@ function Workspace() {
           <div className="mx-auto mt-14 max-w-md rounded-2xl border border-border bg-white p-6 text-center text-sm text-muted-foreground shadow-sm">
             Connecting to BUKTRAMCO Mobility OS API...
           </div>
+        ) : !isMobileViewport && !webPortalAuthenticated ? (
+          <WebPortalAuthPage surface={appSurface} />
         ) : permitted ? (
           views[workspace]
         ) : (

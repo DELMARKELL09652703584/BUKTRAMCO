@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Router } from 'express';
 import { env } from '../config/env.js';
 import { ROLE_PERMISSIONS } from '../config/permissions.js';
@@ -6,6 +7,12 @@ import { requireAuth, sanitizeUser, signAuthToken } from '../middleware/auth.js'
 import { pushAudit, readState, updateState } from '../services/store.js';
 
 const router = Router();
+const passwordResets = new Map();
+const RESET_TTL_MS = 10 * 60 * 1000;
+
+function hashResetCode(code) {
+  return crypto.createHash('sha256').update(String(code).trim()).digest('hex');
+}
 
 router.get('/demo-accounts', async (_req, res, next) => {
   try {
@@ -163,6 +170,117 @@ router.patch('/profile', requireAuth, async (req, res, next) => {
     if (result.error) return res.status(result.status).json({ error: result.error });
     const token = signAuthToken(result.user);
     return res.json({ token, user: sanitizeUser(result.user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/change-password', requireAuth, async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ error: 'Current password and new password are required.' });
+    }
+    if (String(newPassword).length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+    }
+    const result = await updateState(s => {
+      const user = s.users.find(u => u.id === req.user.id);
+      if (!user) return { status: 404, error: 'User account not found.' };
+      if (!verifyPassword(currentPassword, user.passwordHash)) {
+        return { status: 401, error: 'Current password is incorrect.' };
+      }
+      user.passwordHash = hashPassword(String(newPassword));
+      pushAudit(s, req.user, 'auth.password_change', 'user', user.id, { role: user.role });
+      return { ok: true };
+    });
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    return res.json({ ok: true, message: 'Password updated successfully.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/forgot-password/request', async (req, res, next) => {
+  try {
+    const normalizedEmail = String(req.body?.email || '').trim().toLowerCase();
+    if (!normalizedEmail) {
+      return res.status(400).json({ error: 'Registered email address is required.' });
+    }
+    const now = Date.now();
+    for (const [key, entry] of passwordResets.entries()) {
+      if (entry.expiresAt <= now) passwordResets.delete(key);
+    }
+
+    const state = await readState();
+    const user = state.users.find(
+      u => u.email.toLowerCase() === normalizedEmail && u.isActive !== false
+    );
+    if (!user) {
+      return res.json({
+        ok: true,
+        expiresInMinutes: 10,
+        message: 'If that email exists in BUKTRAMCO, a 6-digit verification code has been issued.',
+      });
+    }
+
+    const code = String(crypto.randomInt(100000, 999999));
+    passwordResets.set(normalizedEmail, {
+      codeHash: hashResetCode(code),
+      expiresAt: now + RESET_TTL_MS,
+      userId: user.id,
+    });
+    await updateState(s => {
+      pushAudit(s, user, 'auth.password_reset_requested', 'user', user.id, { email: user.email });
+    });
+
+    return res.json({
+      ok: true,
+      expiresInMinutes: 10,
+      ...(env.allowDemoSwitch ? { resetCode: code, delivery: 'pilot-code' } : { delivery: 'admin-assisted' }),
+      message: env.allowDemoSwitch
+        ? '6-digit verification code generated for pilot password recovery (expires in 10 minutes).'
+        : 'Verification code issued. Contact BUKTRAMCO Admin or check your dispatch recovery channel.',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/forgot-password/reset', async (req, res, next) => {
+  try {
+    const normalizedEmail = String(req.body?.email || '').trim().toLowerCase();
+    const code = String(req.body?.code || '').trim();
+    const newPassword = String(req.body?.newPassword || '');
+    if (!normalizedEmail || !code || !newPassword) {
+      return res.status(400).json({ error: 'Email, 6-digit reset code, and new password are required.' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+    }
+
+    const entry = passwordResets.get(normalizedEmail);
+    if (!entry || entry.expiresAt <= Date.now()) {
+      passwordResets.delete(normalizedEmail);
+      return res.status(400).json({ error: 'Reset code is invalid or has expired. Request a new code.' });
+    }
+    const candidateHash = Buffer.from(hashResetCode(code), 'hex');
+    const storedHash = Buffer.from(entry.codeHash, 'hex');
+    if (candidateHash.length !== storedHash.length || !crypto.timingSafeEqual(candidateHash, storedHash)) {
+      return res.status(400).json({ error: 'Incorrect 6-digit verification code.' });
+    }
+
+    const result = await updateState(s => {
+      const user = s.users.find(u => u.id === entry.userId && u.isActive !== false);
+      if (!user) return { status: 404, error: 'Account is no longer active.' };
+      user.passwordHash = hashPassword(newPassword);
+      pushAudit(s, user, 'auth.password_reset_completed', 'user', user.id, { email: user.email });
+      return { ok: true };
+    });
+    if (result.error) return res.status(result.status).json({ error: result.error });
+
+    passwordResets.delete(normalizedEmail);
+    return res.json({ ok: true, message: 'Password reset complete. You can now sign in with your new password.' });
   } catch (err) {
     next(err);
   }

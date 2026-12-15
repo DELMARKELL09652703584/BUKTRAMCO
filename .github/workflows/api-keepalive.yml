@@ -1,0 +1,18 @@
+name: Render API Keepalive
+
+on:
+  schedule:
+    # Ping every 10 minutes to reduce Render free-tier cold starts during operating hours
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping BUKTRAMCO API health endpoint
+        run: |
+          STATUS=$(curl -s -o /tmp/health.json -w "%{http_code}" https://buktramco-api.onrender.com/api/health)
+          echo "HTTP Status: $STATUS"
+          cat /tmp/health.json
+          test "$STATUS" = "200"

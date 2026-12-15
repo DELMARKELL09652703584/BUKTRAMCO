@@ -19,17 +19,68 @@ export function peso(n) {
 }
 
 export const PILOT_LANDMARKS = [
-  { name: 'Valencia City Plaza', municipality: 'Valencia City', x: 62, y: 48, kmMarker: 0 },
-  { name: 'Valencia Public Market', municipality: 'Valencia City', x: 66, y: 52, kmMarker: 2 },
-  { name: 'Valencia Charging Hub', municipality: 'Valencia City', x: 70, y: 55, kmMarker: 3 },
-  { name: 'Lumbo', municipality: 'Valencia City', x: 60, y: 58, kmMarker: 4 },
-  { name: 'San Carlos', municipality: 'Valencia City', x: 72, y: 44, kmMarker: 9 },
-  { name: 'Aglayan', municipality: 'Malaybalay City', x: 52, y: 35, kmMarker: 14 },
-  { name: 'Casisang', municipality: 'Malaybalay City', x: 35, y: 22, kmMarker: 21 },
-  { name: 'Malaybalay Terminal', municipality: 'Malaybalay City', x: 44, y: 28, kmMarker: 23 },
-  { name: 'Malaybalay Public Market', municipality: 'Malaybalay City', x: 42, y: 25, kmMarker: 24 },
-  { name: 'Sumpong', municipality: 'Malaybalay City', x: 34, y: 18, kmMarker: 27 },
+  { name: 'Valencia City Plaza', municipality: 'Valencia City', x: 62, y: 48, lat: 7.9064, lng: 125.0942, kmMarker: 0 },
+  { name: 'Valencia Public Market', municipality: 'Valencia City', x: 66, y: 52, lat: 7.9041, lng: 125.0928, kmMarker: 2 },
+  { name: 'Valencia Charging Hub', municipality: 'Valencia City', x: 70, y: 55, lat: 7.9012, lng: 125.0985, kmMarker: 3 },
+  { name: 'Lumbo', municipality: 'Valencia City', x: 60, y: 58, lat: 7.8935, lng: 125.0890, kmMarker: 4 },
+  { name: 'San Carlos', municipality: 'Valencia City', x: 72, y: 44, lat: 7.9320, lng: 125.1095, kmMarker: 9 },
+  { name: 'Aglayan', municipality: 'Malaybalay City', x: 52, y: 35, lat: 8.0422, lng: 125.1342, kmMarker: 14 },
+  { name: 'Casisang', municipality: 'Malaybalay City', x: 35, y: 22, lat: 8.1325, lng: 125.1255, kmMarker: 21 },
+  { name: 'Malaybalay Terminal', municipality: 'Malaybalay City', x: 44, y: 28, lat: 8.1510, lng: 125.1288, kmMarker: 23 },
+  { name: 'Malaybalay Public Market', municipality: 'Malaybalay City', x: 42, y: 25, lat: 8.1575, lng: 125.1278, kmMarker: 24 },
+  { name: 'Sumpong', municipality: 'Malaybalay City', x: 34, y: 18, lat: 8.1690, lng: 125.1180, kmMarker: 27 },
 ];
+
+export const CORRIDOR_CENTER = [8.03, 125.11];
+
+export function isBukidnonCoord(lat, lng) {
+  const nLat = Number(lat);
+  const nLng = Number(lng);
+  return Number.isFinite(nLat) && Number.isFinite(nLng) && nLat >= 5 && nLat <= 12 && nLng >= 120 && nLng <= 128;
+}
+
+export function percentToBukidnonLatLng(x = 50, y = 50) {
+  const clampedX = Math.max(0, Math.min(100, Number(x) || 50));
+  const clampedY = Math.max(0, Math.min(100, Number(y) || 50));
+  const lat = 7.65 + ((100 - clampedY) / 100) * (8.20 - 7.65);
+  const lng = 124.95 + (clampedX / 100) * (125.18 - 124.95);
+  return [Number(lat.toFixed(6)), Number(lng.toFixed(6))];
+}
+
+export function toCorridorLatLng(point) {
+  if (!point) return [7.9064, 125.0942];
+  if (isBukidnonCoord(point.currentLat, point.currentLng)) {
+    return [Number(point.currentLat), Number(point.currentLng)];
+  }
+  if (isBukidnonCoord(point.lat, point.lng)) {
+    return [Number(point.lat), Number(point.lng)];
+  }
+  const label = String(point.name || point.label || point.pickup || point.address || '').toLowerCase();
+  if (label) {
+    const landmark = findPilotLandmark(label);
+    if (landmark) return [landmark.lat, landmark.lng];
+    if (label.includes('malaybalay')) return [8.1510, 125.1288];
+    if (label.includes('valencia')) return [7.9012, 125.0985];
+    if (label.includes('maramag')) return [7.7625, 125.0048];
+  }
+  if (point.x !== undefined || point.y !== undefined || point.lng !== undefined || point.lat !== undefined) {
+    return percentToBukidnonLatLng(point.x ?? point.lng ?? 50, point.y ?? point.lat ?? 50);
+  }
+  return [7.9064, 125.0942];
+}
+
+export function findNearestLandmark(lat, lng) {
+  let best = PILOT_LANDMARKS[0];
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (const lm of PILOT_LANDMARKS) {
+    const dist = Math.hypot(lm.lat - Number(lat), lm.lng - Number(lng));
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = lm;
+    }
+  }
+  return best;
+}
 
 export function findPilotLandmark(label, fallback = null) {
   const normalized = String(label || '').trim().toLowerCase();

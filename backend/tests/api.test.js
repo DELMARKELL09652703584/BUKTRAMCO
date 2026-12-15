@@ -313,4 +313,50 @@ test('Admin provisions Driver profile + login credentials and newly created Driv
   });
   assert.equal(updatedLogin.status, 200);
   assert.equal(updatedLogin.data.user.driverId, created.data.driver.id);
+
+  // Driver changes own password via authenticated endpoint
+  const changeRes = await api('/api/auth/change-password', {
+    method: 'POST',
+    token: updatedLogin.data.token,
+    body: { currentPassword: 'newPass2026', newPassword: 'selfChanged2026' },
+  });
+  assert.equal(changeRes.status, 200);
+
+  const wrongOld = await api('/api/auth/change-password', {
+    method: 'POST',
+    token: updatedLogin.data.token,
+    body: { currentPassword: 'wrongPassword', newPassword: 'anotherPass2026' },
+  });
+  assert.equal(wrongOld.status, 401);
+
+  // Forgot password flow via 6-digit verification code
+  const reqReset = await api('/api/auth/forgot-password/request', {
+    method: 'POST',
+    body: { email: 'carlo.new@buktramco.ph' },
+  });
+  assert.equal(reqReset.status, 200);
+  assert.ok(reqReset.data.resetCode);
+
+  const badCode = await api('/api/auth/forgot-password/reset', {
+    method: 'POST',
+    body: { email: 'carlo.new@buktramco.ph', code: '000000', newPassword: 'recoveredPass2026' },
+  });
+  assert.equal(badCode.status, 400);
+
+  const completeReset = await api('/api/auth/forgot-password/reset', {
+    method: 'POST',
+    body: {
+      email: 'carlo.new@buktramco.ph',
+      code: reqReset.data.resetCode,
+      newPassword: 'recoveredPass2026',
+    },
+  });
+  assert.equal(completeReset.status, 200);
+
+  const recoveredLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'carlo.new@buktramco.ph', password: 'recoveredPass2026' },
+  });
+  assert.equal(recoveredLogin.status, 200);
+  assert.equal(recoveredLogin.data.user.driverId, created.data.driver.id);
 });

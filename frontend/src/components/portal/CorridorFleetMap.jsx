@@ -1,22 +1,119 @@
-import React from 'react';
-import { BatteryCharging, CarFront } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { LocateFixed } from 'lucide-react';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
-import { cn } from '@/lib/utils.js';
+import { createCorridorLeafletMap, escapeHtml } from '@/lib/leafletMap.js';
+import { cn, CORRIDOR_CENTER, toCorridorLatLng } from '@/lib/utils.js';
+
+const FLEET_COLOR_HEX = {
+  available: '#059669',
+  'on-trip': '#0284c7',
+  assigned: '#0284c7',
+  charging: '#f59e0b',
+  'low-battery': '#e11d48',
+  maintenance: '#e11d48',
+  offline: '#64748b',
+};
 
 /**
- * Unified Sayre Highway live EV fleet and charging hub map shared between
- * Admin Dashboard and Dispatch Web System.
+ * Interactive OpenStreetMap + Leaflet fleet map shared between Admin Dashboard
+ * and Dispatch Web System showing real Bukidnon Sayre Highway EV locations
+ * and charging hubs.
  */
 export default function CorridorFleetMap({
   fleet = [],
   chargingStations = [],
   tall = false,
   title = 'Live fleet overview',
-  description = 'Sayre Highway service corridor & charging hubs',
+  description = 'OpenStreetMap · Sayre Highway corridor & charging hubs',
   badgeText = 'Telemetry active',
   rightTag,
 }) {
+  const mapElRef = useRef(null);
+  const instanceRef = useRef(null);
+  const fittedInitialRef = useRef(false);
+
+  useEffect(() => {
+    if (!mapElRef.current) return undefined;
+    const ctrl = createCorridorLeafletMap(mapElRef.current, {
+      center: CORRIDOR_CENTER,
+      zoom: 11,
+      zoomControl: true,
+      scrollWheelZoom: false,
+    });
+    instanceRef.current = ctrl;
+    fittedInitialRef.current = false;
+    return () => {
+      ctrl.destroy();
+      instanceRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const ctrl = instanceRef.current;
+    if (!ctrl) return;
+    const { L, layerGroup, map } = ctrl;
+    layerGroup.clearLayers();
+
+    const boundsPoints = [];
+
+    chargingStations.forEach(st => {
+      const coords = toCorridorLatLng(st);
+      boundsPoints.push(coords);
+      const icon = L.divIcon({
+        className: 'buktramco-pin',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+        html: `<div style="width:28px;height:28px;border-radius:9px;background:#f59e0b;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.28);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:800;">⚡</div>`,
+      });
+      const marker = L.marker(coords, { icon }).addTo(layerGroup);
+      marker.bindTooltip(`${st.name} · ${st.availableBays}/${st.totalBays} bays`, { direction: 'top', offset: [0, -10] });
+      marker.bindPopup(
+        `<div style="font-family:sans-serif;font-size:12px;line-height:1.4"><strong>${escapeHtml(st.name)}</strong><br/>Bays Free: <b>${escapeHtml(st.availableBays)}/${escapeHtml(st.totalBays)}</b><br/>Rate: ₱${escapeHtml(st.pricePerKwh)}/kWh</div>`
+      );
+    });
+
+    fleet.forEach(v => {
+      const coords = toCorridorLatLng(v);
+      boundsPoints.push(coords);
+      const bg = FLEET_COLOR_HEX[v.status] || FLEET_COLOR_HEX.offline;
+      const isLiveTrip = v.status === 'on-trip' || v.status === 'assigned';
+      const ring = isLiveTrip
+        ? '<span style="position:absolute;inset:-5px;border-radius:9999px;border:2px solid rgba(2,132,199,0.55);animation:ping 1.6s cubic-bezier(0,0,0.2,1) infinite;"></span>'
+        : '';
+      const icon = L.divIcon({
+        className: 'buktramco-pin',
+        iconSize: [44, 28],
+        iconAnchor: [22, 14],
+        html: `<div style="position:relative;display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:9999px;background:${bg};border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.28);color:#fff;font-size:10px;font-weight:800;white-space:nowrap;">${ring}<span>${escapeHtml(v.id)}</span></div>`,
+      });
+      const marker = L.marker(coords, { icon }).addTo(layerGroup);
+      marker.bindTooltip(`${v.id} · ${v.battery}% · ${v.rangeKm} km · ${v.driver}`, { direction: 'top', offset: [0, -10] });
+      marker.bindPopup(
+        `<div style="font-family:sans-serif;font-size:12px;line-height:1.45"><strong>${escapeHtml(v.id)} (${escapeHtml(v.plateNo || 'EV')})</strong><br/>Driver: ${escapeHtml(v.driver || 'Unassigned')}<br/>Status: <b>${escapeHtml(v.status)}</b><br/>Battery: <b>${escapeHtml(v.battery)}%</b> (${escapeHtml(v.rangeKm)} km)<br/><span style="color:#64748b;font-size:10px">${coords[0].toFixed(4)}, ${coords[1].toFixed(4)}</span></div>`
+      );
+    });
+
+    if (!fittedInitialRef.current && boundsPoints.length >= 2) {
+      map.fitBounds(boundsPoints, { padding: [34, 34], maxZoom: 13 });
+      fittedInitialRef.current = true;
+    }
+  }, [fleet, chargingStations]);
+
+  const handleRecenter = () => {
+    const ctrl = instanceRef.current;
+    if (!ctrl) return;
+    const pts = [
+      ...chargingStations.map(toCorridorLatLng),
+      ...fleet.map(toCorridorLatLng),
+    ];
+    if (pts.length >= 2) {
+      ctrl.map.fitBounds(pts, { padding: [34, 34], maxZoom: 13 });
+    } else {
+      ctrl.map.setView(CORRIDOR_CENTER, 11);
+    }
+  };
+
   return (
     <Card>
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0">
@@ -36,87 +133,22 @@ export default function CorridorFleetMap({
         )}
       </CardHeader>
       <CardContent>
-        <div className={cn('relative overflow-hidden rounded-xl border border-emerald-950/[0.08] bg-[#ecf3ef]', tall ? 'h-[440px]' : 'h-[260px]')}>
-          <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
-            <defs>
-              <pattern id="portal-grid" width="10" height="10" patternUnits="userSpaceOnUse">
-                <path d="M 10 0 L 0 0 0 10" fill="none" stroke="#d9e7e0" strokeWidth="0.3" />
-              </pattern>
-            </defs>
-            <rect width="100" height="100" fill="#edf3f0" />
-            <rect width="100" height="100" fill="url(#portal-grid)" />
+        <div className={cn('relative overflow-hidden rounded-xl border border-emerald-950/[0.08] bg-[#e6efe9]', tall ? 'h-[440px]' : 'h-[260px]')}>
+          <div ref={mapElRef} className="h-full w-full" />
 
-            {/* Soft valley greens */}
-            <path d="M 0 0 L 34 0 C 28 18, 18 28, 0 35 Z" fill="#d9ece1" />
-            <path d="M 74 34 C 85 30, 94 42, 100 54 L 100 100 L 72 100 C 66 80, 68 55, 74 34 Z" fill="#dceee4" />
-
-            {/* Pulangi River */}
-            <path d="M 76 0 C 73 22, 82 38, 71 58 S 79 82, 73 100" fill="none" stroke="#c3e0ea" strokeWidth="2.8" />
-
-            {/* Local Roads */}
-            <g stroke="#ffffff" strokeWidth="1.5" opacity="0.92">
-              <path d="M 20 20 L 45 50 L 40 90" fill="none" />
-              <line x1="50" y1="10" x2="50" y2="90" />
-              <line x1="5" y1="50" x2="95" y2="50" />
-            </g>
-
-            {/* Sayre Highway Arterial */}
-            <path d="M 10 72 C 25 60, 36 54, 50 45 S 75 28, 92 18" fill="none" stroke="#ffffff" strokeWidth="4.4" strokeLinecap="round" />
-            <path d="M 10 72 C 25 60, 36 54, 50 45 S 75 28, 92 18" fill="none" stroke="#f7d98e" strokeWidth="2.2" strokeLinecap="round" />
-
-            <text x="14" y="18" fontSize="3.2" fontWeight="800" letterSpacing="0.4" fill="#68887e">MALAYBALAY</text>
-            <text x="58" y="68" fontSize="3.2" fontWeight="800" letterSpacing="0.4" fill="#68887e">VALENCIA</text>
-            <text x="32" y="86" fontSize="2.7" fontWeight="700" letterSpacing="0.3" fill="#7d9890">MARAMAG (PHASE II)</text>
-            <text x="74" y="40" fontSize="2.3" fill="#749eb2" fontStyle="italic">Pulangi River</text>
-          </svg>
-
-          {/* Charging Hubs */}
-          {chargingStations.map(st => (
-            <div
-              key={st.id}
-              title={`${st.name} (${st.availableBays}/${st.totalBays} bays free)`}
-              className="group absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${st.lng}%`, top: `${st.lat}%` }}
-            >
-              <div className="flex h-6 w-6 items-center justify-center rounded-lg border-2 border-white bg-amber-500 text-white shadow-sm">
-                <BatteryCharging size={12} />
-              </div>
-              <div className="pointer-events-none absolute left-1/2 top-full z-20 mt-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#12332c] px-2.5 py-1 text-[10px] font-semibold text-white shadow-md group-hover:block">
-                {st.name} · {st.availableBays}/{st.totalBays} bays
-              </div>
-            </div>
-          ))}
-
-          {/* Fleet EV Pins */}
-          {fleet.map(v => {
-            const toneClass = v.status === 'available'
-              ? 'bg-emerald-600'
-              : v.status === 'on-trip' || v.status === 'assigned'
-                ? 'bg-sky-600'
-                : v.status === 'charging'
-                  ? 'bg-amber-500'
-                  : v.status === 'low-battery' || v.status === 'maintenance'
-                    ? 'bg-rose-500'
-                    : 'bg-slate-400';
-
-            return (
-              <div
-                key={v.id}
-                className="group absolute -translate-x-1/2 -translate-y-full"
-                style={{ left: `${v.lng}%`, top: `${v.lat}%` }}
-              >
-                <div className={cn('relative flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-white shadow-md transition-transform group-hover:scale-110', toneClass)}>
-                  <CarFront size={13} />
-                </div>
-                <div className="pointer-events-none absolute left-1/2 top-full z-20 mt-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#12332c] px-2.5 py-1 text-[10px] font-semibold text-white shadow-md group-hover:block">
-                  {v.id} · {v.battery}% · {v.rangeKm} km · {v.driver}
-                </div>
-              </div>
-            );
-          })}
+          {/* Re-center Button */}
+          <button
+            type="button"
+            onClick={handleRecenter}
+            title="Fit Valencia ↔ Malaybalay fleet in view"
+            className="absolute right-3 top-3 z-[400] inline-flex items-center gap-1.5 rounded-lg border border-emerald-950/10 bg-white/95 px-2.5 py-1.5 text-[11px] font-bold text-[#144736] shadow-sm backdrop-blur-sm transition hover:bg-white cursor-pointer"
+          >
+            <LocateFixed size={13} className="text-emerald-600" />
+            Reset View
+          </button>
 
           {/* Legend */}
-          <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-xl border border-emerald-950/[0.08] bg-white/95 px-3 py-1.5 text-[10.5px] font-bold text-[#47685e] shadow-sm backdrop-blur-sm">
+          <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3 rounded-xl border border-emerald-950/[0.08] bg-white/95 px-3 py-1.5 text-[10.5px] font-bold text-[#47685e] shadow-sm backdrop-blur-sm">
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-600" />Available</span>
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-sky-600" />On trip</span>
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-500" />Charging</span>

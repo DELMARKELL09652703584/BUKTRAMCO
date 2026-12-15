@@ -1,11 +1,12 @@
-import React from 'react';
-import { LocateFixed, MapPin } from 'lucide-react';
-import { cn } from '@/lib/utils.js';
+import React, { useEffect, useRef } from 'react';
+import { LocateFixed } from 'lucide-react';
+import { createCorridorLeafletMap, escapeHtml } from '@/lib/leafletMap.js';
+import { cn, CORRIDOR_CENTER, findNearestLandmark, PILOT_LANDMARKS, toCorridorLatLng } from '@/lib/utils.js';
 
 /**
- * Shared light cartographic EV corridor map used across Passenger booking/tracking
- * and Driver active-ride views. Renders Sayre Highway, pilot landmark pins, curved
- * route lines, nearby EV icons, and live assigned unit tracking without pin overlap.
+ * Interactive OpenStreetMap + Leaflet corridor map shared across Passenger
+ * booking/tracking and Driver active-ride views. Preserves click-to-pin pickup/dropoff
+ * selection, live route polyline, nearby EV icons, and real-time assigned EV tracking.
  */
 export default function CorridorMap({
   pickupName = '',
@@ -25,15 +26,144 @@ export default function CorridorMap({
   heightClass = 'h-[154px]',
   showRoute = true,
 }) {
-  const safePickup = pickupPin || { x: 62, y: 48, name: 'Valencia City Plaza' };
-  const safeDrop = dropoffPin || { x: 42, y: 25, name: 'Malaybalay Public Market' };
-  const midX = (safePickup.x + safeDrop.x) / 2;
-  const midY = Math.max(10, (safePickup.y + safeDrop.y) / 2 - 9);
-  const routePath = `M ${safePickup.x} ${safePickup.y} Q ${midX} ${midY} ${safeDrop.x} ${safeDrop.y}`;
+  const mapElRef = useRef(null);
+  const instanceRef = useRef(null);
+  const onLandmarkClickRef = useRef(onLandmarkClick);
+
+  useEffect(() => {
+    onLandmarkClickRef.current = onLandmarkClick;
+  }, [onLandmarkClick]);
+
+  const fitKeyRef = useRef('');
+
+  useEffect(() => {
+    if (!mapElRef.current) return undefined;
+    const ctrl = createCorridorLeafletMap(mapElRef.current, {
+      center: CORRIDOR_CENTER,
+      zoom: 12,
+      zoomControl: false,
+      scrollWheelZoom: false,
+    });
+    instanceRef.current = ctrl;
+    fitKeyRef.current = '';
+
+    if (interactive) {
+      ctrl.map.on('click', event => {
+        const nearest = findNearestLandmark(event.latlng.lat, event.latlng.lng);
+        if (nearest) onLandmarkClickRef.current?.(nearest.name);
+      });
+    }
+
+    return () => {
+      ctrl.destroy();
+      instanceRef.current = null;
+    };
+  }, [interactive]);
+
+  useEffect(() => {
+    const ctrl = instanceRef.current;
+    if (!ctrl) return;
+    const { L, layerGroup, map } = ctrl;
+    layerGroup.clearLayers();
+
+    const safePickup = toCorridorLatLng(pickupPin || { name: pickupName || 'Valencia City Plaza' });
+    const safeDrop = toCorridorLatLng(dropoffPin || { name: dropoffName || 'Malaybalay Public Market' });
+
+    if (showRoute) {
+      L.polyline([safePickup, safeDrop], {
+        color: '#ffffff',
+        weight: 6,
+        opacity: 0.9,
+      }).addTo(layerGroup);
+      L.polyline([safePickup, safeDrop], {
+        color: '#184a3a',
+        weight: 3.5,
+        opacity: 0.95,
+        dashArray: interactive ? '6 5' : undefined,
+      }).addTo(layerGroup);
+    }
+
+    nearbyUnits.forEach(unit => {
+      const coords = toCorridorLatLng(unit);
+      const icon = L.divIcon({
+        className: 'buktramco-pin',
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+        html: `<div style="width:22px;height:22px;border-radius:9999px;background:#ffffff;border:1.5px solid #184a3a;box-shadow:0 2px 5px rgba(0,0,0,0.22);display:flex;align-items:center;justify-content:center;font-size:11px;">🚕</div>`,
+      });
+      L.marker(coords, { icon })
+        .bindTooltip(`${unit.id} · ${unit.model || 'EV Taxi'}`)
+        .addTo(layerGroup);
+    });
+
+    if (interactive) {
+      const displayLandmarks = landmarks.length ? landmarks : PILOT_LANDMARKS;
+      displayLandmarks.forEach(pin => {
+        const coords = toCorridorLatLng(pin);
+        const isPickup = pickupName.toLowerCase().includes(pin.name.toLowerCase());
+        const isDrop = dropoffName.toLowerCase().includes(pin.name.toLowerCase());
+        const shortName = escapeHtml(pin.name.split(' ')[0]);
+
+        const html = isPickup || isDrop
+          ? `<div style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;border:2px solid #fff;padding:2px 8px;font-size:10px;font-weight:800;color:#fff;background:${isPickup ? '#147451' : '#f59e0b'};box-shadow:0 2px 7px rgba(0,0,0,0.28);white-space:nowrap;"><span style="width:5px;height:5px;border-radius:9999px;background:#fff;"></span>${shortName}</div>`
+          : `<div style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;border:1.5px solid #c3dad1;padding:2px 6px;font-size:9px;font-weight:700;color:#1d473d;background:rgba(255,255,255,0.95);box-shadow:0 1px 4px rgba(0,0,0,0.16);white-space:nowrap;"><span style="width:5px;height:5px;border-radius:9999px;background:#4b7c6d;"></span>${shortName}</div>`;
+
+        const marker = L.marker(coords, {
+          icon: L.divIcon({
+            className: 'buktramco-pin',
+            iconSize: isPickup || isDrop ? [74, 22] : [64, 20],
+            iconAnchor: isPickup || isDrop ? [37, 11] : [32, 10],
+            html,
+          }),
+          zIndexOffset: isPickup || isDrop ? 500 : 10,
+        }).addTo(layerGroup);
+
+        marker.on('click', e => {
+          L.DomEvent.stopPropagation(e);
+          onLandmarkClickRef.current?.(pin.name);
+        });
+      });
+    } else {
+      const pickupIcon = L.divIcon({
+        className: 'buktramco-pin',
+        iconSize: [64, 22],
+        iconAnchor: [32, 11],
+        html: '<div style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;border:2px solid #fff;background:#147451;padding:2px 8px;font-size:10px;font-weight:800;color:#fff;box-shadow:0 2px 7px rgba(0,0,0,0.28);">Pickup</div>',
+      });
+      const dropIcon = L.divIcon({
+        className: 'buktramco-pin',
+        iconSize: [58, 22],
+        iconAnchor: [29, 11],
+        html: '<div style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;border:2px solid #fff;background:#f59e0b;padding:2px 8px;font-size:10px;font-weight:800;color:#fff;box-shadow:0 2px 7px rgba(0,0,0,0.28);">Drop</div>',
+      });
+      L.marker(safePickup, { icon: pickupIcon }).addTo(layerGroup);
+      L.marker(safeDrop, { icon: dropIcon }).addTo(layerGroup);
+    }
+
+    const fitPoints = [safePickup, safeDrop];
+    if (assignedUnit) {
+      const unitCoords = toCorridorLatLng(assignedUnit);
+      fitPoints.push(unitCoords);
+      const unitIcon = L.divIcon({
+        className: 'buktramco-pin',
+        iconSize: [56, 24],
+        iconAnchor: [28, 12],
+        html: `<div style="position:relative;display:inline-flex;align-items:center;gap:3px;border-radius:9999px;border:2px solid #fff;background:#0284c7;padding:2px 8px;font-size:10px;font-weight:800;color:#fff;box-shadow:0 3px 9px rgba(0,0,0,0.3);"><span style="position:absolute;inset:-5px;border-radius:9999px;border:2px solid rgba(56,189,248,0.6);animation:ping 1.5s infinite;"></span>${escapeHtml(assignedUnit.id)}</div>`,
+      });
+      L.marker(unitCoords, { icon: unitIcon, zIndexOffset: 700 })
+        .bindTooltip(`${assignedUnit.id} Live GPS`)
+        .addTo(layerGroup);
+    }
+
+    const fitKey = `${safePickup.join(',')}|${safeDrop.join(',')}|${interactive}`;
+    if (fitKeyRef.current !== fitKey) {
+      fitKeyRef.current = fitKey;
+      map.fitBounds(fitPoints, { padding: [26, 26], maxZoom: 14 });
+    }
+  }, [pickupName, dropoffName, pickupPin, dropoffPin, interactive, landmarks, nearbyUnits, assignedUnit, showRoute]);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-emerald-950/[0.08] bg-white shadow-xs">
-      {/* Clean top map control bar — prevents overlapping top landmarks */}
       {interactive ? (
         <div className="flex items-center justify-between gap-2 border-b border-emerald-950/[0.06] bg-white px-3 py-1.5">
           <div className="inline-flex items-center gap-0.5 rounded-full bg-[#f1f6f4] p-0.5">
@@ -80,182 +210,15 @@ export default function CorridorMap({
         )
       )}
 
-      <div className={cn('relative w-full select-none bg-[#ecf3ef]', heightClass)}>
-        {/* Stylized Bukidnon Corridor SVG Cartography */}
-        <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
-          <rect width="100" height="100" fill="#edf3f0" />
+      <div className={cn('relative w-full select-none bg-[#e6efe9]', heightClass)}>
+        <div ref={mapElRef} className="h-full w-full" />
 
-          {/* Soft agricultural & valley blocks */}
-          <path d="M 0 0 L 36 0 C 31 18, 19 26, 0 34 Z" fill="#d9ece1" />
-          <path d="M 75 34 C 86 30, 94 42, 100 54 L 100 100 L 72 100 C 66 80, 68 55, 75 34 Z" fill="#dceee4" />
-          <circle cx="52" cy="74" r="13" fill="#e1f0e7" />
-
-          {/* Pulangi river valley curve */}
-          <path d="M 8 86 C 30 74, 54 80, 88 93" fill="none" stroke="#cbe3e9" strokeWidth="3.2" strokeLinecap="round" />
-
-          {/* Secondary town road grid */}
-          <g stroke="#ffffff" strokeWidth="1.2" opacity="0.9">
-            <line x1="10" y1="28" x2="64" y2="28" />
-            <line x1="26" y1="6" x2="26" y2="56" />
-            <line x1="48" y1="14" x2="48" y2="84" />
-            <line x1="42" y1="54" x2="92" y2="54" />
-            <line x1="66" y1="30" x2="66" y2="86" />
-            <line x1="20" y1="64" x2="84" y2="36" />
-          </g>
-
-          {/* Sayre Highway arterial corridor with crisp white casing */}
-          <path
-            d="M 26 10 C 36 20, 46 30, 56 42 C 63 49, 71 60, 77 78"
-            fill="none"
-            stroke="#ffffff"
-            strokeWidth="4.6"
-            strokeLinecap="round"
-          />
-          <path
-            d="M 26 10 C 36 20, 46 30, 56 42 C 63 49, 71 60, 77 78"
-            fill="none"
-            stroke="#f7d98e"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          />
-
-          {/* Active Route Arc */}
-          {showRoute && (
-            <>
-              <path
-                d={routePath}
-                fill="none"
-                stroke="#ffffff"
-                strokeWidth="3.8"
-                strokeLinecap="round"
-                opacity="0.95"
-              />
-              <path
-                d={routePath}
-                fill="none"
-                stroke="#184a3a"
-                strokeWidth="2.1"
-                strokeLinecap="round"
-                strokeDasharray={interactive ? '2.6 1.8' : undefined}
-              />
-            </>
-          )}
-
-          {/* Corridor Labels placed outside pin clusters */}
-          <text x="5" y="13" fontSize="3.4" fontWeight="800" letterSpacing="0.4" fill="#68887e">
-            MALAYBALAY
-          </text>
-          <text x="71" y="71" fontSize="3.4" fontWeight="800" letterSpacing="0.4" fill="#68887e">
-            VALENCIA CITY
-          </text>
-        </svg>
-
-        {/* Nearby Available EV Cab Markers */}
-        {nearbyUnits.map((unit, idx) => (
-          <div
-            key={unit.id}
-            title={`${unit.id} · ${unit.model || 'EV Taxi'}`}
-            style={{ left: `${unit.lng}%`, top: `${unit.lat}%` }}
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
-          >
-            <div
-              className="flex h-5 w-5 items-center justify-center rounded-full border border-emerald-950/15 bg-white/95 shadow-sm"
-              style={{ transform: `rotate(${(idx % 2 === 0 ? -22 : 24)}deg)` }}
-            >
-              <svg viewBox="0 0 20 12" className="h-3 w-3 text-[#184a3a]">
-                <rect x="2" y="2" width="16" height="8" rx="3" fill="currentColor" />
-                <rect x="5" y="3.5" width="7" height="5" rx="1.2" fill="#d9f5e8" />
-              </svg>
-            </div>
-          </div>
-        ))}
-
-        {/* Interactive Landmarks or Static Origin/Drop Pins */}
-        {interactive ? (
-          landmarks.slice(0, 7).map((pin, index) => {
-            const isPickup = pickupName.toLowerCase().includes(pin.name.toLowerCase());
-            const isDrop = dropoffName.toLowerCase().includes(pin.name.toLowerCase());
-            const shortName = pin.name.split(' ')[0];
-            // Show secondary label only for well-spaced landmarks to prevent cluster overlap
-            const showIdleLabel = index === 0 || index === 4 || index === 5;
-            return (
-              <button
-                type="button"
-                key={pin.name}
-                onClick={() => onLandmarkClick?.(pin.name)}
-                title={`${pin.name} (${pin.municipality})`}
-                style={{ left: `${pin.x}%`, top: `${pin.y}%` }}
-                className={cn(
-                  'group absolute -translate-x-1/2 -translate-y-1/2 transition-transform hover:scale-110 cursor-pointer',
-                  (isPickup || isDrop) && 'z-20',
-                )}
-              >
-                {isPickup || isDrop ? (
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded-full border-2 border-white px-2 py-0.5 text-[9px] font-bold text-white shadow-md',
-                      isPickup ? 'bg-[#147451]' : 'bg-amber-500',
-                    )}
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                    {shortName}
-                  </span>
-                ) : showIdleLabel ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[#c3dad1] bg-white/95 px-1.5 py-0.5 text-[8.5px] font-semibold text-[#2d574c] shadow-xs group-hover:border-[#184a3a] group-hover:text-[#184a3a]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#6e998b]" />
-                    {shortName}
-                  </span>
-                ) : (
-                  <span className="flex h-5 w-5 items-center justify-center">
-                    <span className="h-2.5 w-2.5 rounded-full border-2 border-white bg-[#4b7c6d] shadow-xs group-hover:bg-[#184a3a]" />
-                  </span>
-                )}
-              </button>
-            );
-          })
-        ) : (
-          <>
-            <div
-              style={{ left: `${safePickup.x}%`, top: `${safePickup.y}%` }}
-              className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
-            >
-              <span className="inline-flex items-center gap-1 rounded-full border-2 border-white bg-[#147451] px-2 py-0.5 text-[9px] font-bold text-white shadow-md">
-                <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                Pickup
-              </span>
-            </div>
-            <div
-              style={{ left: `${safeDrop.x}%`, top: `${safeDrop.y}%` }}
-              className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
-            >
-              <span className="inline-flex items-center gap-1 rounded-full border-2 border-white bg-amber-500 px-2 py-0.5 text-[9px] font-bold text-white shadow-md">
-                <MapPin size={9} />
-                Drop
-              </span>
-            </div>
-          </>
-        )}
-
-        {/* Pulsing Live Assigned EV Unit */}
-        {assignedUnit && (
-          <div
-            style={{ left: `${assignedUnit.lng}%`, top: `${assignedUnit.lat}%` }}
-            className="absolute z-20 -translate-x-1/2 -translate-y-1/2"
-          >
-            <span className="absolute -inset-1.5 animate-ping rounded-full bg-sky-400/50" />
-            <span className="relative inline-flex items-center gap-1 rounded-full border-2 border-white bg-sky-600 px-2 py-0.5 text-[9px] font-extrabold text-white shadow-md">
-              {assignedUnit.id}
-            </span>
-          </div>
-        )}
-
-        {/* Floating GPS Crosshair Action */}
         {interactive && onUseGps && (
           <button
             type="button"
             onClick={onUseGps}
             title="Use current browser GPS for pickup"
-            className="absolute bottom-2.5 right-2.5 z-20 inline-flex items-center gap-1 rounded-full border border-emerald-950/10 bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#184a3a] shadow-md transition hover:bg-white active:scale-95 cursor-pointer"
+            className="absolute bottom-2.5 right-2.5 z-[400] inline-flex items-center gap-1 rounded-full border border-emerald-950/10 bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#184a3a] shadow-md transition hover:bg-white active:scale-95 cursor-pointer"
           >
             <LocateFixed size={12} className="text-emerald-600" />
             <span>GPS</span>

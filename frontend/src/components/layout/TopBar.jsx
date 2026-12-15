@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Building2, Car, CloudOff, Database, Lock, Radio, RefreshCw, User, Wifi, Zap,
+  Bell, BellOff, Building2, Car, CloudOff, Database, Lock, LogOut, Radio, RefreshCw, User, Wifi, Zap,
 } from 'lucide-react';
 import { useApp } from '@/app/context.jsx';
 import { Badge } from '@/components/ui/badge.jsx';
@@ -33,13 +33,15 @@ const driverTabs = [
 
 export default function TopBar() {
   const {
-    appSurface, workspace, passengerAuthenticated, driverAuthenticated, currentUser, storageMode, wsConnected, strictAuthMode, setStrictAuthMode,
+    appSurface, workspace, passengerAuthenticated, driverAuthenticated, webPortalAuthenticated, allowDemoSwitch,
+    soundAlertsEnabled, toggleSoundAlerts, currentUser, storageMode, wsConnected, strictAuthMode, setStrictAuthMode,
     isOffline, simulatedOffline, setSimulatedOffline, offlineQueue, syncOfflineQueue,
-    loginWithCredentials, toasts,
+    loginWithCredentials, logoutWebPortal, toasts,
   } = useApp();
 
   const isMobileSurface = appSurface === 'mobile';
   const isMobileAuthed = passengerAuthenticated || driverAuthenticated;
+  const isWebAuthed = !isMobileSurface && webPortalAuthenticated;
   const tabs = isMobileSurface
     ? (!isMobileAuthed ? mobileDefaultTabs : workspace === 'driver' ? driverTabs : passengerTabs)
     : appSurface === 'dispatch'
@@ -132,16 +134,32 @@ export default function TopBar() {
 
         <div className="flex shrink-0 items-center justify-end gap-1.5 sm:flex-wrap sm:gap-2">
           {/* Connectivity resilience simulator & sync */}
-          <div className="hidden items-center gap-2 rounded-xl border border-emerald-950/[0.08] bg-[#f7faf9] px-3 py-1.5 text-[11px] font-bold text-[#4e6e65] lg:flex">
-            <Wifi size={13} className={isOffline ? 'text-amber-600' : 'text-emerald-600'} />
-            <span>Offline sim</span>
-            <Switch checked={simulatedOffline} onCheckedChange={setSimulatedOffline} aria-label="Simulate offline buffering mode" />
-            {offlineQueue.length > 0 && !isOffline && (
-              <Button size="sm" variant="secondary" onClick={syncOfflineQueue} className="h-6 px-2 text-[10px]">
-                <RefreshCw size={11} /> Sync ({offlineQueue.length})
-              </Button>
-            )}
-          </div>
+          {(isWebAuthed || isMobileAuthed) && (
+            <div className="hidden items-center gap-2 rounded-xl border border-emerald-950/[0.08] bg-[#f7faf9] px-3 py-1.5 text-[11px] font-bold text-[#4e6e65] lg:flex">
+              <Wifi size={13} className={isOffline ? 'text-amber-600' : 'text-emerald-600'} />
+              <span>Offline sim</span>
+              <Switch checked={simulatedOffline} onCheckedChange={setSimulatedOffline} aria-label="Simulate offline buffering mode" />
+              {offlineQueue.length > 0 && !isOffline && (
+                <Button size="sm" variant="secondary" onClick={syncOfflineQueue} className="h-6 px-2 text-[10px]">
+                  <RefreshCw size={11} /> Sync ({offlineQueue.length})
+                </Button>
+              )}
+            </div>
+          )}
+
+          {isWebAuthed && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => toggleSoundAlerts(!soundAlertsEnabled)}
+              title={soundAlertsEnabled ? 'Sound alerts enabled' : 'Sound alerts muted'}
+              className="h-8 gap-1.5 rounded-xl border-emerald-950/15 px-2.5 text-[11px] font-bold text-[#184a3a] sm:h-9"
+            >
+              {soundAlertsEnabled ? <Bell size={13} className="text-emerald-600" /> : <BellOff size={13} className="text-slate-400" />}
+              <span className="hidden md:inline">{soundAlertsEnabled ? 'Alerts On' : 'Muted'}</span>
+            </Button>
+          )}
 
           {/* Isolated Portal Indicator */}
           {tabs.map(t => {
@@ -157,73 +175,102 @@ export default function TopBar() {
             );
           })}
 
-          {/* Real RBAC Sign-In Modal */}
-          <Dialog open={authOpen} onOpenChange={setAuthOpen}>
-            <DialogTrigger asChild>
+          {/* Real RBAC Sign-In Modal & Web Sign Out */}
+          {isWebAuthed && (
+            <>
+              <Dialog open={authOpen} onOpenChange={setAuthOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className={cn(
+                      'h-8 gap-1.5 rounded-xl px-2.5 text-[11px] font-bold sm:h-9 sm:gap-2 sm:px-3 sm:text-xs',
+                      strictAuthMode
+                        ? 'border-[#184a3a] bg-[#184a3a] text-white hover:bg-[#12382c] hover:text-white'
+                        : 'border-emerald-950/15 bg-white text-[#102924] hover:bg-[#f4f8f6]',
+                    )}
+                  >
+                    <Lock size={12} className="sm:h-[13px] sm:w-[13px]" />
+                    <span className="max-w-[84px] truncate sm:max-w-[110px]">{currentUser?.fullName?.split(' ')[0] || 'Account'}</span>
+                    <span className={cn(
+                      'hidden rounded-md px-1.5 py-0.5 text-[9px] font-extrabold uppercase sm:inline',
+                      strictAuthMode ? 'bg-white/20 text-white' : 'bg-[#e8f2ee] text-[#184a3a]',
+                    )}>
+                      {currentUser?.role?.replace('_', ' ') || 'guest'}
+                    </span>
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Account &amp; RBAC Session</DialogTitle>
+                    <DialogDescription>
+                      Sign in with another verified BUKTRAMCO operator account or lock strict portal access.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="rounded-xl border border-border bg-[#f7fbf9] p-3.5 text-xs text-[#456a62]">
+                    <div><span className="font-bold text-[#12332c]">Signed in:</span> {currentUser?.fullName} ({currentUser?.role})</div>
+                    <div className="mt-1"><span className="font-bold text-[#12332c]">Organization:</span> {currentUser?.organizationId}</div>
+                    <div className="mt-2.5 flex items-center justify-between border-t border-border pt-2.5">
+                      <span className="font-medium">Strict RBAC Portal Lock</span>
+                      <Switch checked={strictAuthMode} onCheckedChange={setStrictAuthMode} />
+                    </div>
+                  </div>
+                  <form onSubmit={handleLogin} className="space-y-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="login-email">Email</Label>
+                      <Input id="login-email" value={email} onChange={e => setEmail(e.target.value)} required />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="login-pass">Password</Label>
+                      <Input id="login-pass" type="password" value={password} onChange={e => setPassword(e.target.value)} required />
+                    </div>
+                    {authError && <p className="text-xs font-semibold text-rose-600">{authError}</p>}
+                    {allowDemoSwitch && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {presetAccounts.map(([label, addr]) => (
+                          <button
+                            type="button"
+                            key={addr}
+                            onClick={() => { setEmail(addr); setPassword('buktramco2026'); }}
+                            className="rounded-lg border border-border bg-[#f7fbf9] px-2.5 py-1 text-[10.5px] font-bold text-[#184a3a] hover:bg-secondary cursor-pointer"
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-2 pt-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="border-rose-200 text-rose-700 hover:bg-rose-50"
+                        onClick={() => { setAuthOpen(false); logoutWebPortal(); }}
+                      >
+                        <LogOut size={13} className="mr-1.5" />
+                        Sign Out
+                      </Button>
+                      <div className="flex gap-2">
+                        <Button type="button" variant="outline" onClick={() => setAuthOpen(false)}>Close</Button>
+                        <Button type="submit">Switch Account</Button>
+                      </div>
+                    </div>
+                  </form>
+                </DialogContent>
+              </Dialog>
+
               <Button
+                type="button"
                 size="sm"
                 variant="outline"
-                className={cn(
-                  'h-8 gap-1.5 rounded-xl px-2.5 text-[11px] font-bold sm:h-9 sm:gap-2 sm:px-3 sm:text-xs',
-                  strictAuthMode
-                    ? 'border-[#184a3a] bg-[#184a3a] text-white hover:bg-[#12382c] hover:text-white'
-                    : 'border-emerald-950/15 bg-white text-[#102924] hover:bg-[#f4f8f6]',
-                )}
+                onClick={logoutWebPortal}
+                title="Sign out and lock portal"
+                className="h-8 gap-1 rounded-xl border-rose-200/80 px-2.5 text-[11px] font-bold text-rose-700 hover:bg-rose-50 sm:h-9"
               >
-                <Lock size={12} className="sm:h-[13px] sm:w-[13px]" />
-                <span className="max-w-[84px] truncate sm:max-w-[110px]">{currentUser?.fullName?.split(' ')[0] || 'Account'}</span>
-                <span className={cn(
-                  'hidden rounded-md px-1.5 py-0.5 text-[9px] font-extrabold uppercase sm:inline',
-                  strictAuthMode ? 'bg-white/20 text-white' : 'bg-[#e8f2ee] text-[#184a3a]',
-                )}>
-                  {currentUser?.role?.replace('_', ' ') || 'guest'}
-                </span>
+                <LogOut size={13} />
+                <span className="hidden xl:inline">Sign Out</span>
               </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Account & RBAC Session</DialogTitle>
-                <DialogDescription>
-                  Sign in with a verified JWT account for strict role isolation, or keep demo switching active.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="rounded-xl border border-border bg-[#f7fbf9] p-3.5 text-xs text-[#456a62]">
-                <div><span className="font-bold text-[#12332c]">Signed in:</span> {currentUser?.fullName} ({currentUser?.role})</div>
-                <div className="mt-1"><span className="font-bold text-[#12332c]">Organization:</span> {currentUser?.organizationId}</div>
-                <div className="mt-2.5 flex items-center justify-between border-t border-border pt-2.5">
-                  <span className="font-medium">Strict RBAC Portal Lock</span>
-                  <Switch checked={strictAuthMode} onCheckedChange={setStrictAuthMode} />
-                </div>
-              </div>
-              <form onSubmit={handleLogin} className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="login-email">Email</Label>
-                  <Input id="login-email" value={email} onChange={e => setEmail(e.target.value)} required />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="login-pass">Password (demo: buktramco2026)</Label>
-                  <Input id="login-pass" type="password" value={password} onChange={e => setPassword(e.target.value)} required />
-                </div>
-                {authError && <p className="text-xs font-semibold text-rose-600">{authError}</p>}
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {presetAccounts.map(([label, addr]) => (
-                    <button
-                      type="button"
-                      key={addr}
-                      onClick={() => { setEmail(addr); setPassword('buktramco2026'); }}
-                      className="rounded-lg border border-border bg-[#f7fbf9] px-2.5 py-1 text-[10.5px] font-bold text-[#184a3a] hover:bg-secondary cursor-pointer"
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <Button type="button" variant="outline" onClick={() => setAuthOpen(false)}>Close</Button>
-                  <Button type="submit">Sign in</Button>
-                </div>
-              </form>
-            </DialogContent>
-          </Dialog>
+            </>
+          )}
         </div>
       </div>
       </header>

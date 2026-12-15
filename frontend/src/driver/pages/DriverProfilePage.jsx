@@ -1,6 +1,8 @@
 import React from 'react';
 import { AlertTriangle, LogOut } from 'lucide-react';
+import ChangePasswordCard from '@/components/mobile/ChangePasswordCard.jsx';
 import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
+import NotificationAlertsCard from '@/components/mobile/NotificationAlertsCard.jsx';
 import UpdateAppCard from '@/components/mobile/UpdateAppCard.jsx';
 import { InitialsAvatar } from '@/components/mobile/MobilePrimitives.jsx';
 import { Alert, AlertDescription } from '@/components/ui/alert.jsx';
@@ -69,11 +71,15 @@ export default function DriverProfilePage({
 
       <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-950/[0.07] bg-white p-3.5 text-xs shadow-xs">
         <div>
-          <div className="font-extrabold text-[#12332c]">Live GPS Location Sharing</div>
-          <div className="text-[10.5px] text-[#6d8c83]">Streams telemetry coordinates to Dispatch</div>
+          <div className="font-extrabold text-[#12332c]">Automatic Live GPS Sharing</div>
+          <div className="text-[10.5px] text-[#6d8c83]">Auto-streams coordinates every ~8s while Online</div>
         </div>
         <Switch checked={gpsSharing} onCheckedChange={setGpsSharing} />
       </div>
+
+      <NotificationAlertsCard />
+
+      <ChangePasswordCard />
 
       <div className="space-y-2.5 rounded-2xl border border-emerald-950/[0.07] bg-white p-4 text-xs shadow-xs">
         <div className="text-xs font-extrabold text-[#12332c]">Charging Stations Directory</div>

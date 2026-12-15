@@ -1,6 +1,7 @@
 import React from 'react';
-import { Banknote, CheckCircle2, CreditCard, Download, Receipt, ShieldCheck, Wallet } from 'lucide-react';
+import { Banknote, CheckCircle2, Copy, CreditCard, Download, Receipt, ShieldCheck, Wallet, Webhook } from 'lucide-react';
 import { useApp } from '@/app/context.jsx';
+import { getApiBaseUrl } from '@/lib/api.js';
 import { hasPermission } from '@/app/permissions.js';
 import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
 import { Alert, AlertDescription } from '@/components/ui/alert.jsx';
@@ -193,8 +194,31 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                 </div>
               </CardHeader>
               <CardContent className="space-y-3 text-xs font-medium text-[#2c4b66]">
-                <div>• PayMongo or Maya Checkout via signed webhooks (`POST /api/payments/webhooks/gateway`)</div>
+                <div>• PayMongo or Maya Checkout via signed webhooks (<code className="rounded bg-sky-100 px-1.5 py-0.5 text-[11px] font-bold">x-webhook-signature</code>)</div>
                 <div>• Automated verification and reconciliation once provider fees &amp; settlement terms are validated</div>
+                <div className="space-y-1.5 rounded-xl border border-sky-200 bg-white p-3">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-[#1f3d56]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Webhook size={13} className="text-sky-600" />
+                      Webhook Receiver Endpoint
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const base = getApiBaseUrl() || (typeof window !== 'undefined' ? window.location.origin : '');
+                        const url = `${base}/api/payments/webhooks/gateway`;
+                        navigator.clipboard?.writeText(url);
+                        pushToast('Copied gateway webhook URL.');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 hover:bg-sky-100 cursor-pointer"
+                    >
+                      <Copy size={11} /> Copy URL
+                    </button>
+                  </div>
+                  <code className="block break-all rounded-lg bg-[#f4f8ff] px-2.5 py-1.5 text-[10.5px] font-bold text-[#183b5c]">
+                    {`${getApiBaseUrl() || (typeof window !== 'undefined' ? window.location.origin : '')}/api/payments/webhooks/gateway`}
+                  </code>
+                </div>
                 {canManageGov && (
                   <div className="space-y-2.5 rounded-xl border border-sky-200 bg-white p-3.5">
                     <div className="flex items-center justify-between gap-2">
