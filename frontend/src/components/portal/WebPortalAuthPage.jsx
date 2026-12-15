@@ -12,7 +12,7 @@ const PORTAL_META = {
     title: 'BUKTRAMCO Web Portal',
     subtitle: 'Authorized staff sign-in for Super Admin, Cooperative Admin, Board, Operations, Finance, Dispatch, Fleet, and Support.',
     expectedWorkspaces: ['admin-client', 'dispatch'],
-    defaultEmail: 'coopadmin@buktramco.ph',
+    defaultEmail: 'dsaro-ay@aclcbukidnon.com',
     icon: Building2,
   },
   dispatch: {
