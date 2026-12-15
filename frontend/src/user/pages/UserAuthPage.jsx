@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ArrowRight, Car, Lock, LogIn, Mail, Navigation, Phone, User, UserPlus, Zap,
+  ArrowRight, Car, Lock, LogIn, Mail, Phone, User, UserPlus,
 } from 'lucide-react';
 import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
 import { Button } from '@/components/ui/button.jsx';
@@ -37,34 +37,8 @@ export default function UserAuthPage({
   const passReady = regPass.length >= 6;
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-[410px] flex-col justify-between space-y-4 pb-3">
+    <div className="mx-auto flex min-h-full w-full max-w-[410px] flex-col justify-between space-y-4 pb-3 pt-1">
       <div className="space-y-3.5">
-        {/* Atmospheric Brand Hero Banner */}
-        <div className="relative overflow-hidden rounded-[1.35rem] bg-gradient-to-br from-[#1a5743] via-[#134234] to-[#0a261e] p-5 text-white shadow-[0_14px_30px_-10px_rgba(16,52,41,0.42)]">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-emerald-300/15 blur-2xl" />
-          <div aria-hidden="true" className="pointer-events-none absolute -bottom-10 -left-8 h-28 w-28 rounded-full bg-teal-300/10 blur-xl" />
-
-          <div className="relative flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[9.5px] font-extrabold tracking-[0.15em] text-emerald-100 backdrop-blur-xs">
-              <Zap size={10} fill="currentColor" className="text-emerald-300" />
-              <span>BUKTRAMCO EV TAXI</span>
-            </span>
-            <span className="inline-flex items-center gap-1 text-[9.5px] font-bold tracking-[0.12em] text-emerald-200/85">
-              <Navigation size={10} />
-              <span>VALENCIA ↔ MALAYBALAY</span>
-            </span>
-          </div>
-
-          <h1 className="relative mt-3 text-[21px] font-extrabold leading-tight tracking-tight text-white">
-            {mode === 'login' ? 'Welcome back' : 'Create Rider Account'}
-          </h1>
-          <p className="relative mt-1 text-[12px] leading-relaxed text-emerald-100/85">
-            {mode === 'login'
-              ? 'Sign in with your Rider account or Admin-issued Driver credentials.'
-              : 'Book clean electric taxis, schedule rides, and track verified receipts.'}
-          </p>
-        </div>
-
         {/* Tactile Segmented Auth Switcher */}
         <div
           role="tablist"
