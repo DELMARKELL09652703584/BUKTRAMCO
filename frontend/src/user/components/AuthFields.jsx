@@ -33,12 +33,11 @@ export function AuthField({
           <span className="text-[10.5px] font-semibold text-[#5a8578]">{hint}</span>
         )}
       </div>
-      <div className="group flex h-11 items-center gap-2.5 rounded-xl border border-[#d6e5de] bg-[#f7faf9] px-3 transition-all focus-within:border-[#184a3a] focus-within:bg-white focus-within:ring-3 focus-within:ring-emerald-950/10">
+      <div className="group flex h-12 items-center gap-2.5 rounded-2xl border border-[#d6e5de] bg-[#f7faf9] px-2.5 transition-all focus-within:border-[#184a3a] focus-within:bg-white focus-within:shadow-[0_4px_14px_-4px_rgba(24,74,58,0.16)] focus-within:ring-3 focus-within:ring-emerald-950/10">
         {Icon && (
-          <Icon
-            size={16}
-            className="shrink-0 text-[#6e8f85] transition-colors group-focus-within:text-[#184a3a]"
-          />
+          <span className="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-xl bg-[#e9f2ee] text-[#3f6b5e] transition-colors group-focus-within:bg-[#184a3a] group-focus-within:text-white">
+            <Icon size={15} />
+          </span>
         )}
         <input
           id={id}
@@ -49,16 +48,16 @@ export function AuthField({
           required={required}
           minLength={minLength}
           autoComplete={autoComplete}
-          className="h-full min-w-0 flex-1 bg-transparent text-[13px] font-medium text-[#102924] placeholder:text-[#8ea9a0] focus:outline-none"
+          className="h-full min-w-0 flex-1 bg-transparent px-1 text-[13.5px] font-medium text-[#102924] placeholder:text-[#90aba2] focus:outline-none"
         />
         {isPassword && (
           <button
             type="button"
             aria-label={showPassword ? 'Hide password' : 'Show password'}
             onClick={() => setShowPassword(v => !v)}
-            className="shrink-0 rounded-lg p-1 text-[#6e8f85] transition hover:bg-[#e8f2ee] hover:text-[#184a3a] cursor-pointer"
+            className="mr-0.5 shrink-0 rounded-lg p-1.5 text-[#6e8f85] transition hover:bg-[#e8f2ee] hover:text-[#184a3a] cursor-pointer"
           >
-            {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
         )}
       </div>
