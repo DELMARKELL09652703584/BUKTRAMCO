@@ -46,6 +46,8 @@ export function CreateUserModal({
   setFullName,
   email,
   setEmail,
+  password,
+  setPassword,
   role,
   setRole,
   driverId,
@@ -60,11 +62,12 @@ export function CreateUserModal({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Create RBAC User Account</DialogTitle>
-          <DialogDescription>New accounts use password <code>buktramco2026</code> by default unless set below.</DialogDescription>
+          <DialogDescription>Set a custom password or leave blank to use default <code>buktramco2026</code>.</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-3">
           <div><Label>Full name</Label><Input value={fullName} onChange={e => setFullName(e.target.value)} required className="mt-1" /></div>
           <div><Label>Email</Label><Input type="email" value={email} onChange={e => setEmail(e.target.value)} required className="mt-1" /></div>
+          <div><Label>Password (optional, min. 6 chars)</Label><Input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="buktramco2026" minLength={6} className="mt-1" /></div>
           <div>
             <Label>Role</Label>
             <select value={role} onChange={e => setRole(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-input bg-white px-3 text-sm">

@@ -35,6 +35,7 @@ export default function DriverTripsPage({
   qrVerified,
   setQrVerified,
   netSettlementPhp,
+  strictAuthMode,
   onSwitchDriver,
   onOpenLogin,
   onAdjustBattery,
@@ -55,6 +56,7 @@ export default function DriverTripsPage({
         drivers={drivers}
         activeDriver={activeDriver}
         driverOnline={driverOnline}
+        strictAuthMode={strictAuthMode}
         onSwitchDriver={onSwitchDriver}
         onOpenLogin={onOpenLogin}
       />

@@ -42,21 +42,28 @@ function pathForWorkspace(targetWorkspace) {
   return '/passenger';
 }
 
-const PASSENGER_AUTH_KEY = 'buktramco_passenger_authed';
+const PORTAL_AUTH_KEYS = {
+  user: 'buktramco_passenger_authed',
+  driver: 'buktramco_driver_authed',
+};
 
-function hasPassengerAuthFlag() {
+function hasPortalAuthFlag(portalWorkspace) {
+  const key = PORTAL_AUTH_KEYS[portalWorkspace];
+  if (!key) return false;
   try {
-    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(PASSENGER_AUTH_KEY) === '1';
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(key) === '1';
   } catch {
     return false;
   }
 }
 
-function persistPassengerAuthFlag(enabled) {
+function persistPortalAuthFlag(portalWorkspace, enabled) {
+  const key = PORTAL_AUTH_KEYS[portalWorkspace];
+  if (!key) return;
   try {
     if (typeof sessionStorage === 'undefined') return;
-    if (enabled) sessionStorage.setItem(PASSENGER_AUTH_KEY, '1');
-    else sessionStorage.removeItem(PASSENGER_AUTH_KEY);
+    if (enabled) sessionStorage.setItem(key, '1');
+    else sessionStorage.removeItem(key);
   } catch {
     // ignore storage errors
   }
@@ -67,7 +74,8 @@ export function AppProvider({ children }) {
   const [workspace, setWorkspaceState] = useState(() => initialWorkspaceForSurface(appSurface));
   const [adminProfile, setAdminProfileState] = useState('management');
   const [strictAuthMode, setStrictAuthMode] = useState(false);
-  const [passengerAuthenticated, setPassengerAuthenticated] = useState(hasPassengerAuthFlag);
+  const [passengerAuthenticated, setPassengerAuthenticated] = useState(() => hasPortalAuthFlag('user'));
+  const [driverAuthenticated, setDriverAuthenticated] = useState(() => hasPortalAuthFlag('driver'));
   const [currentUser, setCurrentUser] = useState(null);
   const [storageMode, setStorageMode] = useState('local-json');
   const [wsConnected, setWsConnected] = useState(false);
@@ -184,7 +192,7 @@ export function AppProvider({ children }) {
         const expectedRole = roleForSurfaceWorkspace(startWs, 'management');
         const allowedSpaces = SURFACE_WORKSPACES[appSurface];
         let token = getStoredToken();
-        if (appSurface === 'mobile' && startWs === 'user' && !hasPassengerAuthFlag()) {
+        if (appSurface === 'mobile' && !hasPortalAuthFlag(startWs)) {
           try {
             const health = await apiRequest('/api/health', { token: '' });
             if (active && health?.storageMode) setStorageMode(health.storageMode);
@@ -381,16 +389,23 @@ export function AppProvider({ children }) {
     }
   }, [pushToast, refreshBootstrap]);
 
-  const loginWithCredentials = useCallback(async (email, password, lockStrict = true) => {
+  const loginWithCredentials = useCallback(async (email, password, lockStrict = true, expectedWorkspace = null) => {
     const res = await apiRequest('/api/auth/login', { method: 'POST', body: { email, password }, token: '' });
+    const targetWorkspace = workspaceForRole(res.user.role);
+    if (expectedWorkspace && targetWorkspace !== expectedWorkspace) {
+      throw new Error(`Account (${res.user.role.replace('_', ' ')}) cannot sign into the ${expectedWorkspace} app.`);
+    }
     setStoredToken(res.token);
     setCurrentUser(res.user);
     setStrictAuthMode(lockStrict);
     if (res.user.role === 'passenger') {
-      persistPassengerAuthFlag(true);
+      persistPortalAuthFlag('user', true);
       setPassengerAuthenticated(true);
+    } else if (res.user.role === 'driver') {
+      persistPortalAuthFlag('driver', true);
+      setDriverAuthenticated(true);
     }
-    setWorkspaceState(workspaceForRole(res.user.role));
+    setWorkspaceState(targetWorkspace);
     if (['management', 'dispatch', 'finance'].includes(res.user.role)) {
       setAdminProfileState(res.user.role);
     }
@@ -408,7 +423,7 @@ export function AppProvider({ children }) {
     setStoredToken(res.token);
     setCurrentUser(res.user);
     setStrictAuthMode(true);
-    persistPassengerAuthFlag(true);
+    persistPortalAuthFlag('user', true);
     setPassengerAuthenticated(true);
     setWorkspaceState('user');
     await refreshBootstrap(res.token);
@@ -416,27 +431,42 @@ export function AppProvider({ children }) {
     return res.user;
   }, [pushToast, refreshBootstrap]);
 
-  const enterDemoPassenger = useCallback(async () => {
-    const res = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { role: 'passenger' }, token: '' });
+  const enterDemoPortal = useCallback(async (portalWorkspace, role, toastLabel) => {
+    const res = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { role }, token: '' });
     setStoredToken(res.token);
     setCurrentUser(res.user);
     setStrictAuthMode(false);
-    persistPassengerAuthFlag(true);
-    setPassengerAuthenticated(true);
-    setWorkspaceState('user');
+    persistPortalAuthFlag(portalWorkspace, true);
+    if (portalWorkspace === 'user') setPassengerAuthenticated(true);
+    if (portalWorkspace === 'driver') setDriverAuthenticated(true);
+    setWorkspaceState(portalWorkspace);
     await refreshBootstrap(res.token);
-    pushToast(`Signed in as demo rider ${res.user.fullName}.`);
+    pushToast(`Signed in as ${toastLabel} ${res.user.fullName}.`);
     return res.user;
   }, [pushToast, refreshBootstrap]);
 
-  const logoutPassenger = useCallback(() => {
-    persistPassengerAuthFlag(false);
-    setPassengerAuthenticated(false);
+  const enterDemoPassenger = useCallback(
+    () => enterDemoPortal('user', 'passenger', 'demo rider'),
+    [enterDemoPortal],
+  );
+
+  const enterDemoDriver = useCallback(
+    () => enterDemoPortal('driver', 'driver', 'demo driver'),
+    [enterDemoPortal],
+  );
+
+  const logoutPortal = useCallback((portalWorkspace, label) => {
+    persistPortalAuthFlag(portalWorkspace, false);
+    if (portalWorkspace === 'user') setPassengerAuthenticated(false);
+    if (portalWorkspace === 'driver') setDriverAuthenticated(false);
     setStrictAuthMode(false);
     setStoredToken('');
     setCurrentUser(null);
-    pushToast('Signed out of passenger account.');
+    pushToast(`Signed out of ${label} account.`);
   }, [pushToast]);
+
+  const logoutPassenger = useCallback(() => logoutPortal('user', 'passenger'), [logoutPortal]);
+  const logoutDriver = useCallback(() => logoutPortal('driver', 'driver'), [logoutPortal]);
 
   const updateProfile = useCallback(async (payload) => {
     try {
@@ -639,8 +669,24 @@ export function AppProvider({ children }) {
     try {
       const res = await apiRequest('/api/drivers', { method: 'POST', body: payload });
       await refreshBootstrap();
-      pushToast(`Driver ${res.driver.name} added.`);
+      pushToast(
+        res.account
+          ? `Driver ${res.driver.name} added with login ${res.account.email}.`
+          : `Driver ${res.driver.name} added.`,
+      );
       return res.driver;
+    } catch (err) {
+      pushToast(err.message, 'error');
+      return null;
+    }
+  }, [pushToast, refreshBootstrap]);
+
+  const provisionDriverAccount = useCallback(async (driverId, payload) => {
+    try {
+      const res = await apiRequest(`/api/drivers/${driverId}/account`, { method: 'POST', body: payload });
+      await refreshBootstrap();
+      pushToast(`Driver login saved (${res.account.email}).`);
+      return res.account;
     } catch (err) {
       pushToast(err.message, 'error');
       return null;
@@ -926,6 +972,7 @@ export function AppProvider({ children }) {
     strictAuthMode,
     setStrictAuthMode,
     passengerAuthenticated,
+    driverAuthenticated,
     currentUser,
     storageMode,
     wsConnected,
@@ -972,7 +1019,9 @@ export function AppProvider({ children }) {
     loginWithCredentials,
     registerPassenger,
     enterDemoPassenger,
+    enterDemoDriver,
     logoutPassenger,
+    logoutDriver,
     updateProfile,
     switchDriverAccount,
     createBooking,
@@ -988,6 +1037,7 @@ export function AppProvider({ children }) {
     submitFeedback,
     updateDriverAvailability,
     createDriver,
+    provisionDriverAccount,
     updateDriver,
     updateVehicleTelemetry,
     createVehicle,

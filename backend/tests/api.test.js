@@ -263,3 +263,54 @@ test('Dispatch EV Range Guard, Automatic Matching, Cancel, WebSockets, Charging 
   assert.ok(receivedEvents.some(e => e.event === 'booking.created'));
   assert.ok(receivedEvents.some(e => e.event === 'booking.cancelled'));
 });
+
+test('Admin provisions Driver profile + login credentials and newly created Driver signs in via /api/auth/login', async () => {
+  const adminAuth = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'management@buktramco.ph', password: 'buktramco2026' },
+  });
+  assert.equal(adminAuth.status, 200);
+  const adminToken = adminAuth.data.token;
+
+  const created = await api('/api/drivers', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      name: 'Carlo Mendoza',
+      licenseNo: 'K02-26-881234',
+      phone: '09175559988',
+      email: 'carlo.mendoza@buktramco.ph',
+      password: 'driverPass2026',
+    },
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.data.driver.name, 'Carlo Mendoza');
+  assert.equal(created.data.account.email, 'carlo.mendoza@buktramco.ph');
+  assert.equal(created.data.account.role, 'driver');
+  assert.equal(created.data.account.driverId, created.data.driver.id);
+
+  // Driver signs into Driver Mobile App with Admin-issued credentials
+  const driverLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'carlo.mendoza@buktramco.ph', password: 'driverPass2026' },
+  });
+  assert.equal(driverLogin.status, 200);
+  assert.equal(driverLogin.data.user.role, 'driver');
+  assert.equal(driverLogin.data.user.driverId, created.data.driver.id);
+
+  // Admin resets credentials cleanly
+  const resetRes = await api(`/api/drivers/${created.data.driver.id}/account`, {
+    method: 'POST',
+    token: adminToken,
+    body: { email: 'carlo.new@buktramco.ph', password: 'newPass2026' },
+  });
+  assert.equal(resetRes.status, 200);
+  assert.equal(resetRes.data.account.email, 'carlo.new@buktramco.ph');
+
+  const updatedLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'carlo.new@buktramco.ph', password: 'newPass2026' },
+  });
+  assert.equal(updatedLogin.status, 200);
+  assert.equal(updatedLogin.data.user.driverId, created.data.driver.id);
+});

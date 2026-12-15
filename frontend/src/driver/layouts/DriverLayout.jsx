@@ -19,6 +19,7 @@ export default function DriverLayout({
   activeTab,
   onTabChange,
   onToggleAvailability,
+  isAuthenticated = true,
   children,
 }) {
   const navTabs = [
@@ -28,7 +29,7 @@ export default function DriverLayout({
     { id: 'profile', icon: UserCheck, label: 'Profile', badge: 0 },
   ];
 
-  const headerRight = canUpdateAvailability && activeDriver ? (
+  const headerRight = isAuthenticated && canUpdateAvailability && activeDriver ? (
     <button
       type="button"
       onClick={() => onToggleAvailability(activeDriver.id, !driverOnline)}
@@ -52,11 +53,15 @@ export default function DriverLayout({
 
   return (
     <MobileShell
-      brandSubtitle={`${vehicle?.id || 'EV'} · ${vehicle?.plate || 'TAXI'} · DRIVER`}
+      brandSubtitle={
+        isAuthenticated
+          ? `${vehicle?.id || 'EV'} · ${vehicle?.plate || 'TAXI'} · DRIVER`
+          : 'DRIVER PORTAL · ADMIN PROVISIONED'
+      }
       headerRight={headerRight}
       batteryPct={currentBattery}
       charging={Boolean(activeCharging)}
-      tabs={navTabs}
+      tabs={isAuthenticated ? navTabs : []}
       activeTab={activeTab}
       onTabChange={onTabChange}
     >

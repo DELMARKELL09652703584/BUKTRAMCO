@@ -3,6 +3,7 @@ import { useApp } from '@/app/context.jsx';
 import { hasPermission } from '@/app/permissions.js';
 import DriverModals from '@/driver/components/DriverModals.jsx';
 import DriverLayout from '@/driver/layouts/DriverLayout.jsx';
+import DriverAuthPage from '@/driver/pages/DriverAuthPage.jsx';
 import DriverEarningsPage from '@/driver/pages/DriverEarningsPage.jsx';
 import DriverProfilePage from '@/driver/pages/DriverProfilePage.jsx';
 import DriverSchedulePage from '@/driver/pages/DriverSchedulePage.jsx';
@@ -16,8 +17,8 @@ import './styles/driver.css';
  */
 export default function DriverApp() {
   const {
-    currentUser, fleet, drivers, bookings, remittances, chargingStations, chargingSessions,
-    switchDriverAccount, loginWithCredentials, acceptTrip, declineTrip, advanceTrip, createStreetHail,
+    currentUser, driverAuthenticated, strictAuthMode, fleet, drivers, bookings, remittances, chargingStations, chargingSessions,
+    switchDriverAccount, loginWithCredentials, enterDemoDriver, logoutDriver, acceptTrip, declineTrip, advanceTrip, createStreetHail,
     updateDriverAvailability, updateVehicleTelemetry, startChargingSession, completeChargingSession,
     logDowntime, submitRemittance, pushToast,
   } = useApp();
@@ -28,8 +29,9 @@ export default function DriverApp() {
   const canUpdateAvailability = hasPermission(role, 'shift.availability.update.own') || hasPermission('driver', 'shift.availability.update.own');
   const canReadEarnings = hasPermission(role, 'earnings.read.own') || hasPermission('driver', 'earnings.read.own');
 
+  const isSignedIn = Boolean(driverAuthenticated && currentUser && currentUser.role === 'driver');
   const activeDriver = drivers.find(d => d.id === currentUser?.driverId) || drivers[0] || null;
-  const vehicle = fleet.find(u => u.id === activeDriver?.unit) || fleet[0] || null;
+  const vehicle = activeDriver?.unit ? (fleet.find(u => u.id === activeDriver.unit) || null) : null;
   const driverTrips = bookings.filter(b => b.driverId === activeDriver?.id || b.selectedDriverId === activeDriver?.id);
 
   const pendingRequests = driverTrips.filter(b => b.status === 'pending');
@@ -67,6 +69,10 @@ export default function DriverApp() {
   const [driverLoginOpen, setDriverLoginOpen] = React.useState(false);
   const [drvEmail, setDrvEmail] = React.useState('marco.reyes@buktramco.ph');
   const [drvPass, setDrvPass] = React.useState('buktramco2026');
+  const [portalEmail, setPortalEmail] = React.useState('');
+  const [portalPass, setPortalPass] = React.useState('');
+  const [portalSubmitting, setPortalSubmitting] = React.useState(false);
+  const [portalError, setPortalError] = React.useState('');
 
   const [streetHailOpen, setStreetHailOpen] = React.useState(false);
   const [hailPickup, setHailPickup] = React.useState(vehicle?.location || 'Valencia City Plaza');
@@ -158,11 +164,48 @@ export default function DriverApp() {
   async function handleDriverLogin(e) {
     e.preventDefault();
     try {
-      await loginWithCredentials(drvEmail, drvPass, false);
+      await loginWithCredentials(drvEmail, drvPass, true);
       setDriverLoginOpen(false);
     } catch (err) {
       pushToast(err.message, 'error');
     }
+  }
+
+  async function handlePortalLogin(e) {
+    e.preventDefault();
+    setPortalError('');
+    setPortalSubmitting(true);
+    try {
+      await loginWithCredentials(portalEmail, portalPass, true, 'driver');
+      setPortalPass('');
+      setTab('home');
+    } catch (err) {
+      setPortalError(err.message);
+      pushToast(err.message, 'error');
+    } finally {
+      setPortalSubmitting(false);
+    }
+  }
+
+  async function handleDemoDriverContinue() {
+    setPortalError('');
+    setPortalSubmitting(true);
+    try {
+      await enterDemoDriver();
+      setTab('home');
+    } catch (err) {
+      setPortalError(err.message);
+      pushToast(err.message, 'error');
+    } finally {
+      setPortalSubmitting(false);
+    }
+  }
+
+  function handleDriverLogout() {
+    logoutDriver();
+    setPortalPass('');
+    setPortalError('');
+    setTab('home');
   }
 
   async function confirmDecline(e) {
@@ -216,6 +259,36 @@ export default function DriverApp() {
 
   const netSettlementPhp = Math.max(0, (Number(fareInput) || 0) - (Number(discountInput) || 0));
 
+  if (!isSignedIn) {
+    return (
+      <DriverLayout
+        vehicle={null}
+        activeDriver={null}
+        canUpdateAvailability={false}
+        driverOnline={false}
+        currentBattery={100}
+        activeCharging={false}
+        pendingCount={0}
+        scheduledCount={0}
+        activeTab="home"
+        onTabChange={setTab}
+        onToggleAvailability={() => {}}
+        isAuthenticated={false}
+      >
+        <DriverAuthPage
+          email={portalEmail}
+          setEmail={setPortalEmail}
+          password={portalPass}
+          setPassword={setPortalPass}
+          onLogin={handlePortalLogin}
+          onDemoLogin={handleDemoDriverContinue}
+          submitting={portalSubmitting}
+          errorMessage={portalError}
+        />
+      </DriverLayout>
+    );
+  }
+
   return (
     <>
       <DriverLayout
@@ -258,6 +331,7 @@ export default function DriverApp() {
             qrVerified={qrVerified}
             setQrVerified={setQrVerified}
             netSettlementPhp={netSettlementPhp}
+            strictAuthMode={strictAuthMode}
             onSwitchDriver={switchDriverAccount}
             onOpenLogin={() => setDriverLoginOpen(true)}
             onAdjustBattery={(id, battery) => updateVehicleTelemetry(id, { battery })}
@@ -311,11 +385,13 @@ export default function DriverApp() {
         {tab === 'profile' && (
           <DriverProfilePage
             activeDriver={activeDriver}
+            currentUser={currentUser}
             vehicle={vehicle}
             driverOnline={driverOnline}
             gpsSharing={gpsSharing}
             setGpsSharing={setGpsSharing}
             chargingStations={chargingStations}
+            onLogout={handleDriverLogout}
           />
         )}
       </DriverLayout>

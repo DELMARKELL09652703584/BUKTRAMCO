@@ -1,4 +1,5 @@
 import React from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog.jsx';
 import { Input } from '@/components/ui/input.jsx';
@@ -87,13 +88,17 @@ export function AddVehicleModal({
 }
 
 /**
- * Dialog for registering a new licensed driver and assigning an optional EV unit.
+ * Dialog for registering a new licensed driver with Admin-issued login credentials and optional EV unit.
  */
 export function AddDriverModal({
   open,
   onOpenChange,
   name,
   setName,
+  email,
+  setEmail,
+  password,
+  setPassword,
   licenseNo,
   setLicenseNo,
   phone,
@@ -103,17 +108,61 @@ export function AddDriverModal({
   fleet,
   onSubmit,
 }) {
+  const [showPass, setShowPass] = React.useState(false);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Register Cooperative Driver</DialogTitle>
-          <DialogDescription>Add a licensed BUKTRAMCO driver and optionally assign an EV unit.</DialogDescription>
+          <DialogDescription>
+            Create the driver roster profile and Driver App login credentials used to sign in on <code>/driver</code>.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-3">
-          <div><Label>Full name</Label><Input value={name} onChange={e => setName(e.target.value)} required className="mt-1" /></div>
-          <div><Label>LTO Driver License No.</Label><Input value={licenseNo} onChange={e => setLicenseNo(e.target.value)} required className="mt-1" /></div>
-          <div><Label>Mobile number (stored masked)</Label><Input value={phone} onChange={e => setPhone(e.target.value)} placeholder="09171234567" className="mt-1" /></div>
+          <div><Label>Full name</Label><Input value={name} onChange={e => setName(e.target.value)} placeholder="Juan Dela Cruz" required className="mt-1" /></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><Label>LTO Driver License No.</Label><Input value={licenseNo} onChange={e => setLicenseNo(e.target.value)} required className="mt-1" /></div>
+            <div><Label>Mobile number</Label><Input value={phone} onChange={e => setPhone(e.target.value)} placeholder="09171234567" className="mt-1" /></div>
+          </div>
+          <div className="rounded-xl border border-emerald-950/[0.08] bg-[#f7fbf9] p-3 space-y-2.5">
+            <div className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#184a3a]">
+              Driver App Account Credentials
+            </div>
+            <div>
+              <Label>Driver login email</Label>
+              <Input
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="driver.name@buktramco.ph"
+                required
+                className="mt-1 bg-white"
+              />
+            </div>
+            <div>
+              <Label>Initial password (min. 6 chars)</Label>
+              <div className="relative mt-1">
+                <Input
+                  type={showPass ? 'text' : 'password'}
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  placeholder="Create driver password"
+                  minLength={6}
+                  required
+                  className="bg-white pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass(v => !v)}
+                  aria-label={showPass ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6d8c83] hover:text-[#184a3a] cursor-pointer"
+                >
+                  {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
+            </div>
+          </div>
           <div>
             <Label>Assign EV unit (optional)</Label>
             <select value={unit} onChange={e => setUnit(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-input bg-white px-3 text-sm">
@@ -123,7 +172,47 @@ export function AddDriverModal({
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit">Add driver</Button>
+            <Button type="submit">Create driver account</Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * Dialog for Admin to provision or reset a driver's Driver App login email and password.
+ */
+export function DriverAccountModal({
+  driver,
+  onClose,
+  email,
+  setEmail,
+  password,
+  setPassword,
+  onSubmit,
+}) {
+  return (
+    <Dialog open={Boolean(driver)} onOpenChange={open => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Driver Login Credentials · {driver?.name}</DialogTitle>
+          <DialogDescription>
+            Set or reset the Driver App email and password for {driver?.id}.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} className="space-y-3">
+          <div>
+            <Label>Driver login email</Label>
+            <Input type="email" value={email} onChange={e => setEmail(e.target.value)} required className="mt-1" />
+          </div>
+          <div>
+            <Label>New password (min. 6 chars)</Label>
+            <Input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={6} required className="mt-1" />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="submit">Save credentials</Button>
           </div>
         </form>
       </DialogContent>

@@ -9,6 +9,7 @@ export default function DriverIdentityBar({
   drivers,
   activeDriver,
   driverOnline,
+  strictAuthMode = false,
   onSwitchDriver,
   onOpenLogin,
 }) {
@@ -22,19 +23,27 @@ export default function DriverIdentityBar({
           online={driverOnline}
         />
         <div className="min-w-0 flex-1">
-          <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#6d8c83]">Active Driver</div>
-          <select
-            aria-label="Driver shift switcher"
-            value={activeDriver?.id || 'DRV-01'}
-            onChange={e => onSwitchDriver(e.target.value)}
-            className="w-full truncate bg-transparent text-xs font-extrabold text-[#12332c] outline-none cursor-pointer"
-          >
-            {drivers.map(d => (
-              <option key={d.id} value={d.id}>
-                {d.name} ({d.unit || 'Unassigned'})
-              </option>
-            ))}
-          </select>
+          <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#6d8c83]">
+            {strictAuthMode ? 'Verified Driver' : 'Active Driver'}
+          </div>
+          {strictAuthMode ? (
+            <div className="truncate text-xs font-extrabold text-[#12332c]">
+              {activeDriver?.name} ({activeDriver?.unit || 'Unassigned'})
+            </div>
+          ) : (
+            <select
+              aria-label="Driver shift switcher"
+              value={activeDriver?.id || 'DRV-01'}
+              onChange={e => onSwitchDriver(e.target.value)}
+              className="w-full truncate bg-transparent text-xs font-extrabold text-[#12332c] outline-none cursor-pointer"
+            >
+              {drivers.map(d => (
+                <option key={d.id} value={d.id}>
+                  {d.name} ({d.unit || 'Unassigned'})
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
       <button

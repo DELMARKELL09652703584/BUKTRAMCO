@@ -1,10 +1,19 @@
 import { Router } from 'express';
 import { roleHasPermission } from '../config/permissions.js';
+import { hashPassword } from '../data/seedState.js';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
 import { pushAudit, readState, updateState } from '../services/store.js';
 import { broadcastEvent } from '../services/wsHub.js';
 
 const router = Router();
+
+function nextDriverId(drivers) {
+  const maxNum = (drivers || []).reduce((max, d) => {
+    const match = String(d.id || '').match(/^DRV-(\d+)$/i);
+    return match ? Math.max(max, Number(match[1])) : max;
+  }, 0);
+  return `DRV-${String(maxNum + 1).padStart(2, '0')}`;
+}
 
 router.get('/', requireAuth, requirePermission('drivers.read.own'), async (req, res, next) => {
   try {
@@ -18,19 +27,27 @@ router.get('/', requireAuth, requirePermission('drivers.read.own'), async (req, 
 
 router.post('/', requireAuth, requirePermission('drivers.manage.own'), async (req, res, next) => {
   try {
-    const { name, licenseNo, phone = '+63 917 *** 0000', unit = null } = req.body || {};
+    const { name, licenseNo, phone = '+63 917 *** 0000', unit = null, email, password } = req.body || {};
     if (!name?.trim() || !licenseNo?.trim()) {
       return res.status(400).json({ error: 'Driver name and license number are required.' });
     }
+    const normalizedEmail = email?.trim() ? email.trim().toLowerCase() : '';
+    if (normalizedEmail && password !== undefined && String(password).length < 6) {
+      return res.status(400).json({ error: 'Driver password must be at least 6 characters.' });
+    }
     const result = await updateState(s => {
-      const id = `DRV-${String(s.drivers.length + 1).padStart(2, '0')}`;
+      if (normalizedEmail && s.users.some(u => u.email.toLowerCase() === normalizedEmail)) {
+        return { status: 409, error: 'Driver login email already exists.' };
+      }
+      const id = nextDriverId(s.drivers);
       const digits = String(phone).replace(/\D/g, '').slice(-4) || '0000';
+      const maskedPhone = phone.includes('*') ? phone : `+63 917 *** ${digits}`;
       const driver = {
         id,
         organizationId: req.user.organizationId,
         name: name.trim(),
         licenseNo: licenseNo.trim().toUpperCase(),
-        phoneMasked: phone.includes('*') ? phone : `+63 917 *** ${digits}`,
+        phoneMasked: maskedPhone,
         unit: unit || null,
         online: false,
         tripsToday: 0,
@@ -49,9 +66,86 @@ router.post('/', requireAuth, requirePermission('drivers.manage.own'), async (re
       }
       s.drivers.push(driver);
       pushAudit(s, req.user, 'driver.create', 'driver', id, { name: driver.name, unit });
-      return { driver };
+
+      let safeAccount = null;
+      if (normalizedEmail) {
+        const userAccount = {
+          id: `USR-${id}`,
+          organizationId: req.user.organizationId,
+          fullName: driver.name,
+          email: normalizedEmail,
+          phoneMasked: maskedPhone,
+          role: 'driver',
+          driverId: id,
+          passwordHash: hashPassword(password || 'buktramco2026'),
+          ra10173ConsentAt: new Date().toISOString(),
+          isActive: true,
+        };
+        s.users.push(userAccount);
+        pushAudit(s, req.user, 'user.create', 'user', userAccount.id, { role: 'driver', driverId: id, email: normalizedEmail });
+        const { passwordHash: _p, ...safe } = userAccount;
+        safeAccount = safe;
+      }
+
+      return { driver, account: safeAccount };
     });
+    if (result.error) return res.status(result.status).json({ error: result.error });
     return res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/:id/account', requireAuth, requirePermission('drivers.manage.own'), async (req, res, next) => {
+  try {
+    const { email, password } = req.body || {};
+    const normalizedEmail = email?.trim() ? email.trim().toLowerCase() : '';
+    if (!normalizedEmail) {
+      return res.status(400).json({ error: 'Driver login email is required.' });
+    }
+    if (!password || String(password).length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    }
+    const result = await updateState(s => {
+      const driver = s.drivers.find(d => d.id === req.params.id && d.organizationId === req.user.organizationId);
+      if (!driver) return { status: 404, error: 'Driver not found.' };
+
+      const existingByDriver = s.users.find(u => u.role === 'driver' && u.driverId === driver.id);
+      const emailTaken = s.users.some(u => u.email.toLowerCase() === normalizedEmail && u.id !== existingByDriver?.id);
+      if (emailTaken) {
+        return { status: 409, error: 'Email is already assigned to another user account.' };
+      }
+
+      let account;
+      if (existingByDriver) {
+        existingByDriver.email = normalizedEmail;
+        existingByDriver.fullName = driver.name;
+        existingByDriver.passwordHash = hashPassword(password);
+        existingByDriver.isActive = true;
+        account = existingByDriver;
+        pushAudit(s, req.user, 'user.driver_credentials_reset', 'user', account.id, { driverId: driver.id, email: normalizedEmail });
+      } else {
+        account = {
+          id: `USR-${driver.id}`,
+          organizationId: driver.organizationId,
+          fullName: driver.name,
+          email: normalizedEmail,
+          phoneMasked: driver.phoneMasked,
+          role: 'driver',
+          driverId: driver.id,
+          passwordHash: hashPassword(password),
+          ra10173ConsentAt: new Date().toISOString(),
+          isActive: true,
+        };
+        s.users.push(account);
+        pushAudit(s, req.user, 'user.create', 'user', account.id, { role: 'driver', driverId: driver.id, email: normalizedEmail });
+      }
+
+      const { passwordHash: _p, ...safe } = account;
+      return { account: safe };
+    });
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    return res.status(200).json(result);
   } catch (err) {
     next(err);
   }

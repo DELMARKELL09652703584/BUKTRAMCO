@@ -205,7 +205,7 @@ export default function UserApp() {
     setAuthError('');
     setAuthSubmitting(true);
     try {
-      await loginWithCredentials(loginEmail, loginPass, false);
+      await loginWithCredentials(loginEmail, loginPass, false, 'user');
       setLoginPass('');
       setEditNameOverride(null);
       setAuthMode('profile');

@@ -17,6 +17,7 @@ export default function UsersManagementPage({ filterRole = null, title = 'User &
   const [addOpen, setAddOpen] = React.useState(false);
   const [fullName, setFullName] = React.useState('');
   const [email, setEmail] = React.useState('');
+  const [password, setPassword] = React.useState('');
   const [role, setRole] = React.useState(filterRole || 'dispatch');
   const [phone, setPhone] = React.useState('');
   const [driverId, setDriverId] = React.useState('');
@@ -26,10 +27,18 @@ export default function UsersManagementPage({ filterRole = null, title = 'User &
 
   async function handleCreate(e) {
     e.preventDefault();
-    const res = await createUser({ fullName, email, role, phone, driverId: role === 'driver' ? driverId : null });
+    const res = await createUser({
+      fullName,
+      email,
+      ...(password.trim() ? { password: password.trim() } : {}),
+      role,
+      phone,
+      driverId: role === 'driver' ? driverId : null,
+    });
     if (res) {
       setFullName('');
       setEmail('');
+      setPassword('');
       setPhone('');
       setAddOpen(false);
     }
@@ -104,6 +113,8 @@ export default function UsersManagementPage({ filterRole = null, title = 'User &
         setFullName={setFullName}
         email={email}
         setEmail={setEmail}
+        password={password}
+        setPassword={setPassword}
         role={role}
         setRole={setRole}
         driverId={driverId}
