@@ -13,14 +13,12 @@ Full-stack integrated ride-hailing, real-time fleet management, EV Range Guard d
 ```text
 frontend/src/
   app/                 App shell, permissions RBAC map, API-backed context
-  components/layout/   TopBar with portal switch, auth dialog, offline sync, demo guide
-  components/ui/       shadcn/ui primitives (Button, Card, Dialog, Tabs, Table, Select, Switch, etc.)
-  features/
-    super-admin/       Technical Admin, multi-tenant orgs, RBAC matrix, audit trail
-    admin/             Cooperative Admin portal (Overview, Fleet, Drivers, Charging, Service Areas, Finance, Governance)
-    dispatch/          Dispatch command center, hotline/street-hail entry, EV Range Guard
-    passenger/         Passenger app (GPS, map pins, landmarks, tracking, Cash/QR Ph, feedback)
-    driver/            Driver in-cab app (shift login, offers, navigation, meter settle, street hail, charging, remittance)
+  components/          Shared TopBar, PortalShell, MobileShell, corridor maps & shadcn/ui primitives
+  user/                User/Client Mobile App (components, pages, layouts, styles, UserApp.jsx)
+  driver/              Driver Mobile App (components, pages, layouts, styles, DriverApp.jsx)
+  dispatcher/          Dispatch Web System (components, pages, layouts, styles, DispatcherApp.jsx)
+  admin/               Admin Portal (components, pages, layouts, styles, AdminApp.jsx)
+  super-admin/         Super Admin Portal (components, pages, layouts, styles, SuperAdminApp.jsx)
 backend/
   src/config/          Environment & Supabase admin client, RBAC permissions
   src/middleware/      JWT authentication & permission enforcement

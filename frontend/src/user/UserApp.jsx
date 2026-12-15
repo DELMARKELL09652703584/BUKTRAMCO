@@ -1,0 +1,372 @@
+import React from 'react';
+import { useApp } from '@/app/context.jsx';
+import { hasPermission } from '@/app/permissions.js';
+import { estimateDemoFare, PILOT_LANDMARKS } from '@/lib/utils.js';
+import UserModals from '@/user/components/UserModals.jsx';
+import UserLayout from '@/user/layouts/UserLayout.jsx';
+import UserAccountPage from '@/user/pages/UserAccountPage.jsx';
+import UserHomePage from '@/user/pages/UserHomePage.jsx';
+import UserPaymentsPage from '@/user/pages/UserPaymentsPage.jsx';
+import UserTripsPage from '@/user/pages/UserTripsPage.jsx';
+import './styles/user.css';
+
+function defaultScheduleDateTime() {
+  const d = new Date(Date.now() + 2 * 3600 * 1000);
+  const pad = n => String(n).padStart(2, '0');
+  return {
+    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    time: `${pad(d.getHours())}:00`,
+  };
+}
+
+/**
+ * User / Client Mobile App root coordinator.
+ * Connects central context state to UserLayout, pages, components, and modals.
+ */
+export default function UserApp() {
+  const {
+    currentUser, bookings, drivers, bookingSchedules, rangePolicy, fleet, serviceAreas, governance, notifications, ledger,
+    createBooking, selectBookingDriver, cancelBooking, submitFeedback, setActiveTripId, loginWithCredentials,
+    registerPassenger, updateProfile, markAllNotificationsRead, pushToast,
+  } = useApp();
+
+  const role = currentUser?.role || 'passenger';
+  const canCreateRide = hasPermission(role, 'rides.create.own') || hasPermission('user', 'rides.create.own');
+
+  const [defaults] = React.useState(() => defaultScheduleDateTime());
+  const [pickup, setPickup] = React.useState('Valencia City Plaza');
+  const [dropoff, setDropoff] = React.useState('Malaybalay Public Market');
+  const [pinTarget, setPinTarget] = React.useState('dropoff');
+  const [scheduleMode, setScheduleMode] = React.useState('now');
+  const [scheduleDate, setScheduleDate] = React.useState(defaults.date);
+  const [scheduleTime, setScheduleTime] = React.useState(defaults.time);
+  const [selectedDriverId, setSelectedDriverId] = React.useState('DRV-01');
+  const [payment, setPayment] = React.useState('Cash');
+  const [discountNote, setDiscountNote] = React.useState('None');
+  const [locationStatus, setLocationStatus] = React.useState('');
+  const [tab, setTab] = React.useState('home');
+  const [tripFilter, setTripFilter] = React.useState('all');
+  const [rating, setRating] = React.useState(0);
+  const [comment, setComment] = React.useState('');
+  const [qrModalOpen, setQrModalOpen] = React.useState(false);
+  const [notifOpen, setNotifOpen] = React.useState(false);
+  const [bookingDismissed, setBookingDismissed] = React.useState(false);
+
+  const [authMode, setAuthMode] = React.useState('profile');
+  const [loginEmail, setLoginEmail] = React.useState('alex.santos@passenger.ph');
+  const [loginPass, setLoginPass] = React.useState('buktramco2026');
+  const [regName, setRegName] = React.useState('');
+  const [regEmail, setRegEmail] = React.useState('');
+  const [regPhone, setRegPhone] = React.useState('');
+  const [regPass, setRegPass] = React.useState('');
+  const [regConsent, setRegConsent] = React.useState(true);
+  const [editName, setEditName] = React.useState(currentUser?.fullName || 'Alex Santos');
+  const [editPhone, setEditPhone] = React.useState('');
+
+  const fareEstimate = dropoff.trim() ? estimateDemoFare(pickup, dropoff) : null;
+  const estDistanceKm = React.useMemo(() => {
+    const p = PILOT_LANDMARKS.find(l => pickup.toLowerCase().includes(l.name.toLowerCase()));
+    const d = PILOT_LANDMARKS.find(l => dropoff.toLowerCase().includes(l.name.toLowerCase()));
+    if (p && d) return Math.max(3, Math.abs(p.kmMarker - d.kmMarker) || 3);
+    return 8;
+  }, [pickup, dropoff]);
+  const requiredRangeKm = estDistanceKm + (rangePolicy?.pickupEstimateKm || 2) + (rangePolicy?.chargingAccessKm || 10) + (rangePolicy?.reserveKm || 10);
+  const scheduledIso = scheduleMode === 'scheduled' && scheduleDate && scheduleTime
+    ? new Date(`${scheduleDate}T${scheduleTime}`).toISOString()
+    : null;
+  const outsidePilot = /maramag|don carlos|quezon/i.test(`${pickup} ${dropoff}`);
+
+  const [renderBaseMs] = React.useState(() => Date.now());
+  const driverCards = React.useMemo(() => {
+    const startMs = scheduledIso ? new Date(scheduledIso).getTime() : renderBaseMs;
+    const endMs = startMs + Math.max(45, estDistanceKm * 3) * 60000;
+    return drivers.map(d => {
+      const hasRange = (d.rangeKm || 0) >= requiredRangeKm;
+      const isAvailNow = d.online && !['offline', 'maintenance', 'charging'].includes(d.status) && (scheduleMode === 'scheduled' || d.status === 'available');
+      const conflict = bookingSchedules.find(sl => {
+        if (sl.driverId !== d.id || !['reserved', 'active'].includes(sl.scheduleStatus)) return false;
+        const sStart = new Date(sl.scheduledStart).getTime();
+        const sEnd = new Date(sl.scheduledEnd).getTime();
+        return sStart < endMs && startMs < sEnd;
+      });
+      const eligible = Boolean(isAvailNow && hasRange && !conflict);
+      const reason = !d.online
+        ? 'Offline'
+        : ['offline', 'maintenance', 'charging'].includes(d.status)
+          ? `Unit ${d.status}`
+          : scheduleMode === 'now' && d.status !== 'available'
+            ? `Currently ${d.status}`
+            : !hasRange
+              ? `Range ${d.rangeKm}km < ${requiredRangeKm}km`
+              : conflict
+                ? `Booked (${conflict.bookingId})`
+                : 'Available';
+      return { ...d, eligible, reason };
+    }).sort((a, b) => Number(b.eligible) - Number(a.eligible) || (b.rating || 0) - (a.rating || 0));
+  }, [bookingSchedules, drivers, estDistanceKm, renderBaseMs, requiredRangeKm, scheduleMode, scheduledIso]);
+
+  const eligibleDriversCount = driverCards.filter(d => d.eligible).length;
+  const effectiveSelectedDriver = driverCards.find(d => d.id === selectedDriverId && d.eligible)
+    || driverCards.find(d => d.eligible)
+    || null;
+
+  const passengerTrips = bookings.filter(item =>
+    currentUser?.role === 'passenger'
+      ? (item.passengerUserId === currentUser.id || item.passenger === currentUser.fullName)
+      : true,
+  );
+  const activePassengerTrip = !bookingDismissed
+    ? passengerTrips.find(t => ['pending', 'accepted', 'confirmed', 'declined', 'driver-en-route', 'arrived', 'in-progress'].includes(t.status))
+      || (passengerTrips[0]?.status === 'completed' && !passengerTrips[0]?.feedback ? passengerTrips[0] : null)
+    : null;
+
+  const currentStatus = activePassengerTrip?.status;
+  const showTracking = activePassengerTrip && ['pending', 'accepted', 'confirmed', 'declined', 'driver-en-route', 'arrived', 'in-progress'].includes(currentStatus);
+  const showReceipt = activePassengerTrip && currentStatus === 'completed';
+  const assignedUnit = activePassengerTrip?.unit ? fleet.find(v => v.id === activePassengerTrip.unit) : null;
+  const passengerTripIds = new Set(passengerTrips.map(item => item.id));
+  const passengerPayments = ledger.filter(item => passengerTripIds.has(item.trip));
+  const totalSettledPhp = passengerPayments.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+  const unreadNotifs = notifications.filter(n => !n.read).length;
+
+  const pickupPin = PILOT_LANDMARKS.find(l => (activePassengerTrip?.pickup || pickup).toLowerCase().includes(l.name.toLowerCase())) || PILOT_LANDMARKS[0];
+  const dropoffPin = PILOT_LANDMARKS.find(l => (activePassengerTrip?.dropoff || dropoff).toLowerCase().includes(l.name.toLowerCase())) || PILOT_LANDMARKS[7];
+  const activeTripCount = passengerTrips.filter(t => ['pending', 'accepted', 'confirmed', 'driver-en-route', 'arrived', 'in-progress'].includes(t.status)).length;
+
+  function useCurrentLocation() {
+    if (!navigator.geolocation) {
+      setLocationStatus('Location unavailable. Select a pilot landmark on the map or below.');
+      return;
+    }
+    setLocationStatus('Requesting browser location permission...');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setPickup(`Valencia City Plaza (${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)})`);
+        setLocationStatus('GPS coordinates added to pickup.');
+      },
+      () => setLocationStatus('Location permission declined. Tap a landmark pin to set pickup.'),
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 },
+    );
+  }
+
+  function handleLandmarkPinClick(name) {
+    if (pinTarget === 'pickup') {
+      setPickup(name);
+      setPinTarget('dropoff');
+    } else {
+      setDropoff(name);
+    }
+  }
+
+  function swapRouteEndpoints() {
+    const nextPickup = dropoff;
+    const nextDropoff = pickup;
+    setPickup(nextPickup);
+    setDropoff(nextDropoff);
+  }
+
+  async function submit(e) {
+    e.preventDefault();
+    if (!pickup.trim()) { pushToast('Please enter a pickup location.', 'error'); return; }
+    if (!dropoff.trim()) { pushToast('Please enter a drop-off location.', 'error'); return; }
+    if (pickup.trim().toLowerCase() === dropoff.trim().toLowerCase()) {
+      pushToast('Pickup and drop-off must be different locations.', 'error');
+      return;
+    }
+    if (!effectiveSelectedDriver) {
+      pushToast('Please choose an available & eligible driver.', 'error');
+      return;
+    }
+    setBookingDismissed(false);
+    await createBooking({
+      pickup: pickup.trim(),
+      dropoff: dropoff.trim(),
+      payment,
+      discountNote,
+      selectedDriverId: effectiveSelectedDriver.id,
+      scheduledAt: scheduledIso,
+      passenger: currentUser?.fullName || 'Alex Santos',
+    });
+  }
+
+  async function handleSendRating() {
+    if (!activePassengerTrip || !rating) return;
+    await submitFeedback(activePassengerTrip.id, rating, comment);
+  }
+
+  async function handlePassengerLogin(e) {
+    e.preventDefault();
+    try {
+      await loginWithCredentials(loginEmail, loginPass, false);
+      setAuthMode('profile');
+    } catch (err) {
+      pushToast(err.message, 'error');
+    }
+  }
+
+  async function handlePassengerRegister(e) {
+    e.preventDefault();
+    try {
+      await registerPassenger({
+        fullName: regName,
+        email: regEmail,
+        phone: regPhone,
+        password: regPass,
+        ra10173Consent: regConsent,
+      });
+      setAuthMode('profile');
+    } catch (err) {
+      pushToast(err.message, 'error');
+    }
+  }
+
+  async function handleProfileSave(e) {
+    e.preventDefault();
+    await updateProfile({ fullName: editName, phone: editPhone, ra10173Consent: true });
+  }
+
+  return (
+    <>
+      <UserLayout
+        fullName={currentUser?.fullName}
+        unreadNotifs={unreadNotifs}
+        activeTripCount={activeTripCount}
+        activeTab={tab}
+        onTabChange={setTab}
+        onOpenNotifications={() => { setNotifOpen(true); markAllNotificationsRead(); }}
+      >
+        {tab === 'home' && (
+          <UserHomePage
+            firstName={(currentUser?.fullName || 'Alex').split(' ')[0]}
+            eligibleDriversCount={eligibleDriversCount}
+            showTracking={showTracking}
+            showReceipt={showReceipt}
+            canCreateRide={canCreateRide}
+            activePassengerTrip={activePassengerTrip}
+            passengerTripsCount={passengerTrips.length}
+            passengerPaymentsCount={passengerPayments.length}
+            onNavigateTab={setTab}
+            bookingProps={{
+              pickup,
+              setPickup,
+              dropoff,
+              setDropoff,
+              pinTarget,
+              setPinTarget,
+              pickupPin,
+              dropoffPin,
+              onLandmarkClick: handleLandmarkPinClick,
+              onUseGps: useCurrentLocation,
+              onSwapRoute: swapRouteEndpoints,
+              locationStatus,
+              scheduleMode,
+              setScheduleMode,
+              scheduleDate,
+              setScheduleDate,
+              scheduleTime,
+              setScheduleTime,
+              driverCards,
+              eligibleDriversCount,
+              effectiveSelectedDriver,
+              onSelectDriver: setSelectedDriverId,
+              fleet,
+              estDistanceKm,
+              fareEstimate,
+              outsidePilot,
+              payment,
+              setPayment,
+              discountNote,
+              setDiscountNote,
+              onOpenQrModal: () => setQrModalOpen(true),
+              onSubmit: submit,
+            }}
+            trackingProps={{
+              pickupPin,
+              dropoffPin,
+              assignedUnit,
+              driverCards,
+              onSelectDriver: selectBookingDriver,
+              onOpenQrModal: () => setQrModalOpen(true),
+              onCancelBooking: cancelBooking,
+            }}
+            receiptProps={{
+              rating,
+              setRating,
+              comment,
+              setComment,
+              onSubmitRating: handleSendRating,
+              onBookAnother: () => {
+                setBookingDismissed(true);
+                setActiveTripId(null);
+                setRating(0);
+                setComment('');
+              },
+            }}
+          />
+        )}
+
+        {tab === 'trips' && (
+          <UserTripsPage
+            passengerTrips={passengerTrips}
+            activeTripCount={activeTripCount}
+            tripFilter={tripFilter}
+            setTripFilter={setTripFilter}
+            onTrackLive={id => {
+              setBookingDismissed(false);
+              setActiveTripId(id);
+              setTab('home');
+            }}
+            onCancelBooking={cancelBooking}
+          />
+        )}
+
+        {tab === 'payments' && (
+          <UserPaymentsPage
+            passengerPayments={passengerPayments}
+            totalSettledPhp={totalSettledPhp}
+            onOpenQrModal={() => setQrModalOpen(true)}
+          />
+        )}
+
+        {tab === 'account' && (
+          <UserAccountPage
+            currentUser={currentUser}
+            serviceAreas={serviceAreas}
+            governance={governance}
+            authMode={authMode}
+            setAuthMode={setAuthMode}
+            editName={editName}
+            setEditName={setEditName}
+            editPhone={editPhone}
+            setEditPhone={setEditPhone}
+            onSaveProfile={handleProfileSave}
+            loginEmail={loginEmail}
+            setLoginEmail={setLoginEmail}
+            loginPass={loginPass}
+            setLoginPass={setLoginPass}
+            onLogin={handlePassengerLogin}
+            regName={regName}
+            setRegName={setRegName}
+            regEmail={regEmail}
+            setRegEmail={setRegEmail}
+            regPhone={regPhone}
+            setRegPhone={setRegPhone}
+            regPass={regPass}
+            setRegPass={setRegPass}
+            regConsent={regConsent}
+            setRegConsent={setRegConsent}
+            onRegister={handlePassengerRegister}
+          />
+        )}
+      </UserLayout>
+
+      <UserModals
+        qrModalOpen={qrModalOpen}
+        setQrModalOpen={setQrModalOpen}
+        notifOpen={notifOpen}
+        setNotifOpen={setNotifOpen}
+        notifications={notifications}
+      />
+    </>
+  );
+}

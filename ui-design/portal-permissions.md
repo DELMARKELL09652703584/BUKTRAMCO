@@ -13,12 +13,12 @@ Within the Admin/Client portal, the demo also previews three narrower staff prof
 
 ## Frontend organization
 
-- `frontend/src/features/super-admin/` contains the platform administration portal.
-- `frontend/src/features/admin/` contains the Admin/Client portal shell and cooperative dashboard.
-- `frontend/src/features/dispatch/` contains the Admin/Client dispatch workspace.
-- `frontend/src/features/passenger/` contains the User-facing rider interface.
-- `frontend/src/features/driver/` contains the phone-first Driver Mobile App interface.
-- `frontend/src/app/permissions.js` defines the prototype role-to-permission map; `App.jsx` and the feature screens use it to gate portal routes and sensitive controls.
+- `frontend/src/super-admin/` contains the Super Admin platform administration portal (`components/`, `pages/`, `layouts/`, `styles/`).
+- `frontend/src/admin/` contains the Admin/Client cooperative operations & finance portal (`components/`, `pages/`, `layouts/`, `styles/`).
+- `frontend/src/dispatcher/` contains the Dispatch Web System console (`components/`, `pages/`, `layouts/`, `styles/`).
+- `frontend/src/user/` contains the Passenger / Client Mobile App (`components/`, `pages/`, `layouts/`, `styles/`).
+- `frontend/src/driver/` contains the Driver Mobile App (`components/`, `pages/`, `layouts/`, `styles/`).
+- `frontend/src/app/permissions.js` defines the prototype role-to-permission map; `App.jsx` and the role portals use it to gate portal routes and sensitive controls.
 - `backend/src/` is reserved for API configuration, middleware, routes and services. `ui-design/` holds design references and interface policy separately from application code.
 
 ## Enforcement boundary

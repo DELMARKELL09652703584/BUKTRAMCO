@@ -1,11 +1,11 @@
 import TopBar from '@/components/layout/TopBar.jsx';
 import { AppProvider, useApp } from '@/app/context.jsx';
 import { hasPermission } from '@/app/permissions.js';
-import AdminClientPortal from '@/features/admin/AdminClientPortal.jsx';
-import DispatchConsole from '@/features/dispatch/DispatchConsole.jsx';
-import DriverApp from '@/features/driver/DriverApp.jsx';
-import PassengerApp from '@/features/passenger/PassengerApp.jsx';
-import SuperAdminDashboard from '@/features/super-admin/SuperAdminDashboard.jsx';
+import AdminApp from '@/admin/AdminApp.jsx';
+import DispatcherApp from '@/dispatcher/DispatcherApp.jsx';
+import DriverApp from '@/driver/DriverApp.jsx';
+import SuperAdminApp from '@/super-admin/SuperAdminApp.jsx';
+import UserApp from '@/user/UserApp.jsx';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert.jsx';
 import { ShieldAlert } from 'lucide-react';
 
@@ -21,19 +21,19 @@ function Workspace() {
   const { appSurface, workspace, currentUser, strictAuthMode, loading } = useApp();
   const views = appSurface === 'mobile'
     ? {
-      user: <PassengerApp />,
+      user: <UserApp />,
       driver: <DriverApp />,
     }
     : appSurface === 'super-admin'
       ? {
-        'super-admin': <SuperAdminDashboard />,
+        'super-admin': <SuperAdminApp />,
       }
       : appSurface === 'dispatch'
         ? {
-          dispatch: <DispatchConsole />,
+          dispatch: <DispatcherApp />,
         }
         : {
-          'admin-client': <AdminClientPortal />,
+          'admin-client': <AdminApp />,
         };
   const surfaceLabel = appSurface === 'mobile'
     ? 'Mobile Apps :5174'

@@ -1,0 +1,8 @@
+.super-admin-stack-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbfa 100%);
+}
+
+.super-admin-surface-card {
+  border-color: rgba(20, 71, 54, 0.08);
+  box-shadow: 0 2px 10px -3px rgba(15, 42, 42, 0.05);
+}

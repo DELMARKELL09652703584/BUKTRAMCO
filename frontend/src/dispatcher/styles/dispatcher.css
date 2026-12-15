@@ -1,0 +1,15 @@
+.dispatcher-command-header {
+  background: linear-gradient(135deg, #ffffff 0%, #f7fbf9 100%);
+  border: 1px solid rgba(20, 71, 54, 0.08);
+  box-shadow: 0 2px 12px -3px rgba(15, 42, 42, 0.05);
+}
+
+.dispatcher-queue-item {
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.dispatcher-queue-item--selected {
+  border-color: #184a3a;
+  background-color: #f2faf6;
+  box-shadow: 0 1px 6px -1px rgba(24, 74, 58, 0.14);
+}

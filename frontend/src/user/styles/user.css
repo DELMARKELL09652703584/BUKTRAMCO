@@ -1,0 +1,12 @@
+/* User / Client Mobile App scoped styles */
+.user-receipt-divider {
+  border-top: 1px dashed #cfe0d9;
+}
+
+.user-cta-gradient {
+  background: linear-gradient(90deg, #195340 0%, #123d2f 100%);
+}
+
+.user-cta-gradient:hover {
+  background: linear-gradient(90deg, #154837 0%, #0f3327 100%);
+}
