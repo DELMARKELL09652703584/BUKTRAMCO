@@ -3,9 +3,9 @@ import { Battery, BatteryCharging, Navigation, Wifi } from 'lucide-react';
 import { cn } from '@/lib/utils.js';
 
 /**
- * Shared centered smartphone device shell for both Passenger and Driver apps.
- * Ensures identical hardware frame dimensions, status bar, header, scroll canvas,
- * and native-style bottom tab navigation across laptop and desktop screens.
+ * Shared smartphone viewport shell for Passenger and Driver apps.
+ * Renders full-screen edge-to-edge on actual phones (< 640px) and preserves
+ * the centered 430px obsidian phone device frame on laptops and desktops.
  */
 export default function MobileShell({
   brandSubtitle,
@@ -18,13 +18,13 @@ export default function MobileShell({
   children,
 }) {
   return (
-    <div className="mx-auto flex w-full justify-center px-3 py-4 sm:py-5">
-      <div className="w-full max-w-[430px]">
-        {/* Sleek dark obsidian-emerald phone frame */}
-        <div className="rounded-[2.65rem] bg-gradient-to-b from-[#1a3830] via-[#122a24] to-[#0c1d19] p-[9px] shadow-[0_24px_56px_-14px_rgba(15,42,42,0.36),0_0_0_1px_rgba(255,255,255,0.12)_inset]">
-          <div className="flex h-[760px] flex-col overflow-hidden rounded-[2.1rem] bg-[#f4f7f6] ring-1 ring-black/10">
-            {/* Native-style Status Bar + Dynamic Island */}
-            <div className="flex shrink-0 items-center justify-between gap-2 bg-white px-5 pb-1.5 pt-3 text-[11px] font-bold tracking-tight text-[#122b25]">
+    <div className="mx-auto flex w-full min-h-0 flex-1 flex-col justify-start px-0 py-0 sm:flex-none sm:justify-center sm:px-3 sm:py-5">
+      <div className="flex w-full min-h-0 flex-1 flex-col sm:flex-none sm:max-w-[430px]">
+        {/* Edge-to-edge native viewport on phones; centered obsidian phone shell on laptops */}
+        <div className="flex min-h-0 flex-1 flex-col sm:flex-none sm:rounded-[2.65rem] sm:bg-gradient-to-b sm:from-[#1a3830] sm:via-[#122a24] sm:to-[#0c1d19] sm:p-[9px] sm:shadow-[0_24px_56px_-14px_rgba(15,42,42,0.36),0_0_0_1px_rgba(255,255,255,0.12)_inset]">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#f4f7f6] sm:h-[min(760px,calc(100dvh-110px))] sm:min-h-[600px] sm:flex-none sm:rounded-[2.1rem] sm:ring-1 sm:ring-black/10">
+            {/* Simulated Smartphone Status Bar + Dynamic Island (laptop/desktop preview only) */}
+            <div className="hidden shrink-0 items-center justify-between gap-2 bg-white px-5 pb-1.5 pt-3 text-[11px] font-bold tracking-tight text-[#122b25] sm:flex">
               <span className="flex-1 tabular-nums">9:41</span>
               <div
                 aria-hidden="true"
@@ -52,7 +52,7 @@ export default function MobileShell({
             </div>
 
             {/* Sticky App Header */}
-            <header className="flex shrink-0 items-center justify-between gap-2 border-b border-emerald-950/[0.06] bg-white/95 px-4 pb-2.5 pt-1 backdrop-blur-md">
+            <header className="flex shrink-0 items-center justify-between gap-2 border-b border-emerald-950/[0.06] bg-white/95 px-4 py-2.5 backdrop-blur-md sm:pb-2.5 sm:pt-1">
               <div className="flex min-w-0 items-center gap-2.5">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1b5643] to-[#11382c] text-white shadow-sm shadow-emerald-950/20">
                   <Navigation size={16} strokeWidth={2.2} />
@@ -72,14 +72,14 @@ export default function MobileShell({
             </header>
 
             {/* Scrollable Mobile Viewport Canvas */}
-            <div className="mobile-scroll flex-1 overflow-y-auto px-4 py-3.5">
+            <div className="mobile-scroll flex-1 overflow-y-auto px-3.5 py-3 sm:px-4 sm:py-3.5">
               {children}
             </div>
 
             {/* Sticky Bottom Tab Navigation */}
             <nav
               aria-label="Mobile navigation"
-              className="shrink-0 border-t border-emerald-950/[0.08] bg-white/95 px-2.5 pb-1.5 pt-1.5 backdrop-blur-md"
+              className="shrink-0 border-t border-emerald-950/[0.08] bg-white/95 px-2 pb-[calc(0.45rem+env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md sm:px-2.5 sm:pb-1.5"
             >
               <div
                 className="grid gap-1"
@@ -118,7 +118,7 @@ export default function MobileShell({
               </div>
               <div
                 aria-hidden="true"
-                className="mx-auto mt-1.5 h-1 w-24 rounded-full bg-[#132d27]/15"
+                className="mx-auto mt-1.5 hidden h-1 w-24 rounded-full bg-[#132d27]/15 sm:block"
               />
             </nav>
           </div>

@@ -8,6 +8,7 @@ import SuperAdminApp from '@/super-admin/SuperAdminApp.jsx';
 import UserApp from '@/user/UserApp.jsx';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert.jsx';
 import { ShieldAlert } from 'lucide-react';
+import { cn } from '@/lib/utils.js';
 
 const portalRequirements = {
   'super-admin': 'platform.overview.read',
@@ -47,9 +48,12 @@ function Workspace() {
   const permitted = Boolean(views[workspace]) && hasPermission(roleOrPortal, portalRequirements[workspace]);
 
   return (
-    <div className="min-h-screen bg-[#f4f7f6]">
+    <div className={cn(
+      'flex flex-col bg-[#f4f7f6]',
+      appSurface === 'mobile' ? 'h-dvh overflow-hidden sm:h-auto sm:min-h-dvh sm:overflow-visible' : 'min-h-dvh',
+    )}>
       <TopBar />
-      <main>
+      <main className={appSurface === 'mobile' ? 'flex flex-1 min-h-0 flex-col' : 'flex-1'}>
         {loading ? (
           <div className="mx-auto mt-14 max-w-md rounded-2xl border border-border bg-white p-6 text-center text-sm text-muted-foreground shadow-sm">
             Connecting to BUKTRAMCO Mobility OS API...

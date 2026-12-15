@@ -87,14 +87,14 @@ export default function TopBar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-emerald-950/[0.08] bg-white/95 shadow-[0_1px_8px_-2px_rgba(15,42,42,0.06)] backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1640px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#195340] to-[#0f3328] text-white shadow-sm shadow-emerald-950/20">
-            <Zap size={19} fill="currentColor" />
+      <div className="mx-auto flex max-w-[1640px] flex-nowrap items-center justify-between gap-2 px-3 py-2 sm:flex-wrap sm:gap-3 sm:px-6 sm:py-2.5">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#195340] to-[#0f3328] text-white shadow-sm shadow-emerald-950/20 sm:h-10 sm:w-10 sm:rounded-xl">
+            <Zap size={16} fill="currentColor" className="sm:h-[19px] sm:w-[19px]" />
           </div>
-          <div className="leading-tight">
-            <div className="text-[15px] font-extrabold tracking-[0.14em] text-[#102924]">BUKTRAMCO</div>
-            <div className="text-[10px] font-bold tracking-[0.18em] text-[#5c7c73]">
+          <div className={cn('min-w-0 leading-tight', appSurface === 'mobile' && 'hidden sm:block')}>
+            <div className="truncate text-[13px] font-extrabold tracking-[0.14em] text-[#102924] sm:text-[15px]">BUKTRAMCO</div>
+            <div className="truncate text-[9px] font-bold tracking-[0.16em] text-[#5c7c73] sm:text-[10px] sm:tracking-[0.18em]">
               {appSurface === 'mobile'
                 ? (import.meta.env.DEV ? 'MOBILE APPS · :5174' : 'MOBILE APPS')
                 : appSurface === 'super-admin'
@@ -116,13 +116,13 @@ export default function TopBar() {
           </Badge>
 
           {isOffline && (
-            <Badge variant="warning" className="gap-1">
-              <CloudOff size={11} /> Offline ({offlineQueue.length} buffered)
+            <Badge variant="warning" className="gap-1 text-[10px]">
+              <CloudOff size={11} /> <span className="hidden sm:inline">Offline</span> ({offlineQueue.length})
             </Badge>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-1.5 sm:flex-wrap sm:gap-2">
           {/* Connectivity resilience simulator & sync */}
           <div className="hidden items-center gap-2 rounded-xl border border-emerald-950/[0.08] bg-[#f7faf9] px-3 py-1.5 text-[11px] font-bold text-[#4e6e65] lg:flex">
             <Wifi size={13} className={isOffline ? 'text-amber-600' : 'text-emerald-600'} />
@@ -137,7 +137,7 @@ export default function TopBar() {
 
           {/* Isolated Portal Indicator or Mobile Switcher */}
           {tabs.length > 1 ? (
-            <div className="flex rounded-xl border border-emerald-950/[0.08] bg-[#f2f6f4] p-1">
+            <div className="flex rounded-xl border border-emerald-950/[0.08] bg-[#f2f6f4] p-0.5 sm:p-1">
               {tabs.map(t => {
                 const Icon = t.icon;
                 const active = workspace === t.id;
@@ -149,11 +149,12 @@ export default function TopBar() {
                     aria-pressed={active}
                     title={t.label}
                     className={cn(
-                      'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer',
+                      'flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-xs',
                       active ? 'bg-[#184a3a] text-white shadow-xs' : 'text-[#55756c] hover:bg-white/70',
                     )}
                   >
-                    <Icon size={14} />
+                    <Icon size={13} className="sm:h-3.5 sm:w-3.5" />
+                    <span className="sm:hidden">{t.id === 'user' ? 'User' : 'Driver'}</span>
                     <span className="hidden sm:inline">{t.label}</span>
                   </button>
                 );
@@ -165,9 +166,9 @@ export default function TopBar() {
               return (
                 <div
                   key={t.id}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#184a3a] px-3 py-2 text-xs font-bold text-white shadow-xs"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#184a3a] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-xs sm:px-3 sm:py-2 sm:text-xs"
                 >
-                  <Icon size={14} />
+                  <Icon size={13} className="sm:h-3.5 sm:w-3.5" />
                   <span className="hidden sm:inline">{t.label}</span>
                 </div>
               );
@@ -177,9 +178,9 @@ export default function TopBar() {
           {/* Real RBAC Sign-In Modal */}
           <Dialog open={authOpen} onOpenChange={setAuthOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" variant={strictAuthMode ? 'default' : 'outline'} className="h-9 gap-2 rounded-xl border-emerald-950/15 bg-white text-xs font-bold hover:bg-[#f4f8f6]">
-                <Lock size={13} />
-                <span className="max-w-[110px] truncate">{currentUser?.fullName?.split(' ')[0] || 'Account'}</span>
+              <Button size="sm" variant={strictAuthMode ? 'default' : 'outline'} className="h-8 gap-1.5 rounded-xl border-emerald-950/15 bg-white px-2.5 text-[11px] font-bold hover:bg-[#f4f8f6] sm:h-9 sm:gap-2 sm:px-3 sm:text-xs">
+                <Lock size={12} className="sm:h-[13px] sm:w-[13px]" />
+                <span className="max-w-[84px] truncate sm:max-w-[110px]">{currentUser?.fullName?.split(' ')[0] || 'Account'}</span>
                 <span className="hidden rounded-md bg-[#e8f2ee] px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-[#184a3a] sm:inline">
                   {currentUser?.role?.replace('_', ' ') || 'guest'}
                 </span>
