@@ -99,7 +99,11 @@ export default function TopBar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-emerald-950/[0.08] bg-white/95 shadow-[0_1px_8px_-2px_rgba(15,42,42,0.06)] backdrop-blur-md">
+    <>
+      <header className={cn(
+        'sticky top-0 z-40 border-b border-emerald-950/[0.08] bg-white/95 shadow-[0_1px_8px_-2px_rgba(15,42,42,0.06)] backdrop-blur-md',
+        isMobileSurface && 'hidden sm:block',
+      )}>
       <div className="mx-auto flex max-w-[1640px] flex-nowrap items-center justify-between gap-2 px-3 py-2 sm:flex-wrap sm:gap-3 sm:px-6 sm:py-2.5">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#195340] to-[#0f3328] text-white shadow-sm shadow-emerald-950/20 sm:h-10 sm:w-10 sm:rounded-xl">
@@ -235,9 +239,16 @@ export default function TopBar() {
           </Dialog>
         </div>
       </div>
+      </header>
 
-      {/* Toasts */}
-      <div aria-live="polite" className="pointer-events-none fixed left-4 right-4 top-20 z-50 ml-auto flex w-auto max-w-[360px] flex-col gap-2">
+      {/* Toasts (kept outside header so alerts still display on phones when mobile TopBar is hidden) */}
+      <div
+        aria-live="polite"
+        className={cn(
+          'pointer-events-none fixed left-4 right-4 z-50 ml-auto flex w-auto max-w-[360px] flex-col gap-2',
+          isMobileSurface ? 'top-16 sm:top-20' : 'top-20',
+        )}
+      >
         {toasts.map(t => (
           <div
             key={t.id}
@@ -250,6 +261,6 @@ export default function TopBar() {
           </div>
         ))}
       </div>
-    </header>
+    </>
   );
 }

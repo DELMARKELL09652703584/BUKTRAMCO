@@ -52,7 +52,7 @@ export default function MobileShell({
             </div>
 
             {/* Sticky App Header */}
-            <header className="flex shrink-0 items-center justify-between gap-2 border-b border-emerald-950/[0.06] bg-white/95 px-4 py-2.5 backdrop-blur-md sm:pb-2.5 sm:pt-1">
+            <header className="flex shrink-0 items-center justify-between gap-2 border-b border-emerald-950/[0.06] bg-white/95 px-4 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur-md sm:pb-2.5 sm:pt-1">
               <div className="flex min-w-0 items-center gap-2.5">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1b5643] to-[#11382c] text-white shadow-sm shadow-emerald-950/20">
                   <Navigation size={16} strokeWidth={2.2} />
