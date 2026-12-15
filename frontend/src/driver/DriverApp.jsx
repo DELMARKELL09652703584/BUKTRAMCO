@@ -3,7 +3,6 @@ import { useApp } from '@/app/context.jsx';
 import { hasPermission } from '@/app/permissions.js';
 import DriverModals from '@/driver/components/DriverModals.jsx';
 import DriverLayout from '@/driver/layouts/DriverLayout.jsx';
-import DriverAuthPage from '@/driver/pages/DriverAuthPage.jsx';
 import DriverEarningsPage from '@/driver/pages/DriverEarningsPage.jsx';
 import DriverProfilePage from '@/driver/pages/DriverProfilePage.jsx';
 import DriverSchedulePage from '@/driver/pages/DriverSchedulePage.jsx';
@@ -18,7 +17,7 @@ import './styles/driver.css';
 export default function DriverApp() {
   const {
     currentUser, driverAuthenticated, strictAuthMode, fleet, drivers, bookings, remittances, chargingStations, chargingSessions,
-    switchDriverAccount, loginWithCredentials, enterDemoDriver, logoutDriver, acceptTrip, declineTrip, advanceTrip, createStreetHail,
+    switchDriverAccount, loginWithCredentials, logoutDriver, acceptTrip, declineTrip, advanceTrip, createStreetHail,
     updateDriverAvailability, updateVehicleTelemetry, startChargingSession, completeChargingSession,
     logDowntime, submitRemittance, pushToast,
   } = useApp();
@@ -69,10 +68,6 @@ export default function DriverApp() {
   const [driverLoginOpen, setDriverLoginOpen] = React.useState(false);
   const [drvEmail, setDrvEmail] = React.useState('marco.reyes@buktramco.ph');
   const [drvPass, setDrvPass] = React.useState('buktramco2026');
-  const [portalEmail, setPortalEmail] = React.useState('');
-  const [portalPass, setPortalPass] = React.useState('');
-  const [portalSubmitting, setPortalSubmitting] = React.useState(false);
-  const [portalError, setPortalError] = React.useState('');
 
   const [streetHailOpen, setStreetHailOpen] = React.useState(false);
   const [hailPickup, setHailPickup] = React.useState(vehicle?.location || 'Valencia City Plaza');
@@ -171,40 +166,8 @@ export default function DriverApp() {
     }
   }
 
-  async function handlePortalLogin(e) {
-    e.preventDefault();
-    setPortalError('');
-    setPortalSubmitting(true);
-    try {
-      await loginWithCredentials(portalEmail, portalPass, true, 'driver');
-      setPortalPass('');
-      setTab('home');
-    } catch (err) {
-      setPortalError(err.message);
-      pushToast(err.message, 'error');
-    } finally {
-      setPortalSubmitting(false);
-    }
-  }
-
-  async function handleDemoDriverContinue() {
-    setPortalError('');
-    setPortalSubmitting(true);
-    try {
-      await enterDemoDriver();
-      setTab('home');
-    } catch (err) {
-      setPortalError(err.message);
-      pushToast(err.message, 'error');
-    } finally {
-      setPortalSubmitting(false);
-    }
-  }
-
   function handleDriverLogout() {
     logoutDriver();
-    setPortalPass('');
-    setPortalError('');
     setTab('home');
   }
 
@@ -259,35 +222,7 @@ export default function DriverApp() {
 
   const netSettlementPhp = Math.max(0, (Number(fareInput) || 0) - (Number(discountInput) || 0));
 
-  if (!isSignedIn) {
-    return (
-      <DriverLayout
-        vehicle={null}
-        activeDriver={null}
-        canUpdateAvailability={false}
-        driverOnline={false}
-        currentBattery={100}
-        activeCharging={false}
-        pendingCount={0}
-        scheduledCount={0}
-        activeTab="home"
-        onTabChange={setTab}
-        onToggleAvailability={() => {}}
-        isAuthenticated={false}
-      >
-        <DriverAuthPage
-          email={portalEmail}
-          setEmail={setPortalEmail}
-          password={portalPass}
-          setPassword={setPortalPass}
-          onLogin={handlePortalLogin}
-          onDemoLogin={handleDemoDriverContinue}
-          submitting={portalSubmitting}
-          errorMessage={portalError}
-        />
-      </DriverLayout>
-    );
-  }
+  if (!isSignedIn) return null;
 
   return (
     <>

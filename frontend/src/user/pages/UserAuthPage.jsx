@@ -47,12 +47,12 @@ export default function UserAuthPage({
             <span>BUKTRAMCO EV TAXI</span>
           </div>
           <h1 className="mt-2 text-xl font-extrabold tracking-tight">
-            {mode === 'login' ? 'Welcome Back, Rider' : 'Create Rider Account'}
+            {mode === 'login' ? 'Welcome to BUKTRAMCO' : 'Create Rider Account'}
           </h1>
           <p className="mt-1 text-xs leading-relaxed text-emerald-100/85">
             {mode === 'login'
-              ? 'Sign in to book electric taxis across Valencia & Malaybalay, track live drivers, and view fare receipts.'
-              : 'Register once to book EV taxis, schedule rides ahead, and keep verified Cash & QR Ph receipts.'}
+              ? 'Sign in with your Passenger account or your Admin-issued Driver email and password.'
+              : 'Riders can register below. Driver accounts are issued directly by BUKTRAMCO Admin.'}
           </p>
         </div>
 
@@ -96,7 +96,7 @@ export default function UserAuthPage({
                 type="email"
                 value={loginEmail}
                 onChange={e => setLoginEmail(e.target.value)}
-                placeholder="alex.santos@passenger.ph"
+                placeholder="Enter your email address"
                 className="mt-1 h-10 text-xs"
                 required
               />
@@ -130,8 +130,12 @@ export default function UserAuthPage({
               disabled={submitting}
               className="user-cta-gradient h-11 w-full rounded-xl text-xs font-extrabold"
             >
-              <LogIn size={14} /> {submitting ? 'Signing in...' : 'Sign In to Ride'}
+              <LogIn size={14} /> {submitting ? 'Signing in...' : 'Sign In'}
             </Button>
+
+            <p className="rounded-xl bg-[#f4f8f6] px-3 py-2 text-[10.5px] leading-relaxed text-[#4d6e64]">
+              <strong>Drivers:</strong> Sign in directly using the email and password created for you by BUKTRAMCO Admin.
+            </p>
 
             <div className="flex items-center gap-2 pt-0.5 text-[10px] font-semibold text-[#78928a]">
               <span className="h-px flex-1 bg-[#e3ece8]" />
@@ -230,7 +234,7 @@ export default function UserAuthPage({
       </div>
 
       <div className="space-y-3 pt-1">
-        <InstallAppBanner appLabel="BUKTRAMCO Passenger" />
+        <InstallAppBanner appLabel="BUKTRAMCO EV Taxi" />
         <div className="flex items-center justify-center gap-1.5 px-2 text-center text-[10.5px] font-medium text-[#6d8c83]">
           <ShieldCheck size={13} className="shrink-0 text-[#184a3a]" />
           <span>Accounts &amp; bookings are saved securely to BUKTRAMCO cloud database.</span>

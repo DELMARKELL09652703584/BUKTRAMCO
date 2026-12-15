@@ -128,7 +128,7 @@ export default function UserAccountPage({
             </p>
           </div>
 
-          <InstallAppBanner appLabel="BUKTRAMCO Passenger" />
+          <InstallAppBanner appLabel="BUKTRAMCO EV Taxi" />
         </>
       )}
 

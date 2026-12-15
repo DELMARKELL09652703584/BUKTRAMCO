@@ -20,36 +20,30 @@ const portalRequirements = {
 
 function Workspace() {
   const { appSurface, workspace, currentUser, strictAuthMode, loading } = useApp();
-  const isMobileViewport = appSurface === 'mobile' || appSurface === 'driver';
+  const isMobileViewport = appSurface === 'mobile';
   const views = appSurface === 'mobile'
     ? {
       user: <UserApp />,
       driver: <DriverApp />,
     }
-    : appSurface === 'driver'
+    : appSurface === 'super-admin'
       ? {
-        driver: <DriverApp />,
+        'super-admin': <SuperAdminApp />,
       }
-      : appSurface === 'super-admin'
+      : appSurface === 'dispatch'
         ? {
-          'super-admin': <SuperAdminApp />,
+          dispatch: <DispatcherApp />,
         }
-        : appSurface === 'dispatch'
-          ? {
-            dispatch: <DispatcherApp />,
-          }
-          : {
-            'admin-client': <AdminApp />,
-          };
+        : {
+          'admin-client': <AdminApp />,
+        };
   const surfaceLabel = appSurface === 'mobile'
-    ? 'Passenger App :5174'
-    : appSurface === 'driver'
-      ? 'Driver App :5177'
-      : appSurface === 'super-admin'
-        ? 'Super Admin :5175'
-        : appSurface === 'dispatch'
-          ? 'Dispatch :5176'
-          : 'Admin Web :5173';
+    ? 'Mobile App :5174'
+    : appSurface === 'super-admin'
+      ? 'Super Admin :5175'
+      : appSurface === 'dispatch'
+        ? 'Dispatch :5176'
+        : 'Admin Web :5173';
 
   const roleOrPortal = strictAuthMode && currentUser?.role ? currentUser.role : workspace;
   const permitted = Boolean(views[workspace]) && hasPermission(roleOrPortal, portalRequirements[workspace]);

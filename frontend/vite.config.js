@@ -22,19 +22,10 @@ const SURFACES = {
     port: 5174,
     outDir: 'dist-mobile',
     cacheName: '.vite-mobile',
-    appName: 'BUKTRAMCO Passenger',
+    appName: 'BUKTRAMCO EV Taxi',
     shortName: 'BUKTRAMCO',
     iconPrefix: 'passenger',
-    description: 'Book BUKTRAMCO EV taxis across Valencia City and Malaybalay City with live tracking and digital payments.',
-  },
-  driver: {
-    port: 5177,
-    outDir: 'dist-driver',
-    cacheName: '.vite-driver',
-    appName: 'BUKTRAMCO Driver',
-    shortName: 'BUKTRAMCO Driver',
-    iconPrefix: 'driver',
-    description: 'BUKTRAMCO Driver App for assigned shifts, EV telemetry, trip dispatch, and cooperative remittances.',
+    description: 'BUKTRAMCO EV Taxi mobile app for passengers and cooperative drivers across Valencia City and Malaybalay City.',
   },
   'super-admin': {
     port: 5175,
@@ -117,7 +108,7 @@ function buktramcoPwaPlugin(meta, outDirPath) {
 
 /**
  * Unified Vite config supporting all isolated surfaces via `--mode`:
- * admin (:5173), mobile/passenger (:5174), super-admin (:5175), dispatch (:5176), driver (:5177).
+ * admin (:5173), mobile (:5174), super-admin (:5175), dispatch (:5176).
  */
 export default defineConfig(({ mode }) => {
   const surface = SURFACES[mode] ? mode : 'admin';

@@ -23,6 +23,10 @@ const dispatchTabs = [
   { id: 'dispatch', label: 'Dispatch', icon: Radio },
 ];
 
+const mobileDefaultTabs = [
+  { id: 'mobile', label: 'Mobile App', icon: User },
+];
+
 const passengerTabs = [
   { id: 'user', label: 'Passenger App', icon: User },
 ];
@@ -33,47 +37,47 @@ const driverTabs = [
 
 export default function TopBar() {
   const {
-    appSurface, workspace, currentUser, storageMode, wsConnected, strictAuthMode, setStrictAuthMode,
+    appSurface, workspace, passengerAuthenticated, driverAuthenticated, currentUser, storageMode, wsConnected, strictAuthMode, setStrictAuthMode,
     isOffline, simulatedOffline, setSimulatedOffline, offlineQueue, syncOfflineQueue,
     loginWithCredentials, toasts,
   } = useApp();
 
-  const isMobileSurface = appSurface === 'mobile' || appSurface === 'driver';
-  const tabs = appSurface === 'driver'
-    ? driverTabs
-    : appSurface === 'mobile'
-      ? (workspace === 'driver' ? driverTabs : passengerTabs)
-      : appSurface === 'super-admin'
-        ? superAdminTabs
-        : appSurface === 'dispatch'
-          ? dispatchTabs
-          : adminTabs;
-  const presetAccounts = appSurface === 'driver' || (appSurface === 'mobile' && workspace === 'driver')
-    ? [
-      ['Driver (Marco · EV-01)', 'marco.reyes@buktramco.ph'],
-      ['Driver (Jessa · EV-02)', 'jessa.lim@buktramco.ph'],
-    ]
-    : appSurface === 'mobile'
+  const isMobileSurface = appSurface === 'mobile';
+  const isMobileAuthed = passengerAuthenticated || driverAuthenticated;
+  const tabs = isMobileSurface
+    ? (!isMobileAuthed ? mobileDefaultTabs : workspace === 'driver' ? driverTabs : passengerTabs)
+    : appSurface === 'super-admin'
+      ? superAdminTabs
+      : appSurface === 'dispatch'
+        ? dispatchTabs
+        : adminTabs;
+  const presetAccounts = isMobileSurface
+    ? (workspace === 'driver'
       ? [
-        ['Passenger (Alex)', 'alex.santos@passenger.ph'],
+        ['Driver (Marco · EV-01)', 'marco.reyes@buktramco.ph'],
+        ['Driver (Jessa · EV-02)', 'jessa.lim@buktramco.ph'],
       ]
-      : appSurface === 'super-admin'
+      : [
+        ['Passenger (Alex)', 'alex.santos@passenger.ph'],
+        ['Driver (Marco · EV-01)', 'marco.reyes@buktramco.ph'],
+      ])
+    : appSurface === 'super-admin'
+      ? [
+        ['Tech Admin', 'techadmin@buktramco.ph'],
+      ]
+      : appSurface === 'dispatch'
         ? [
-          ['Tech Admin', 'techadmin@buktramco.ph'],
+          ['Dispatch', 'dispatch@buktramco.ph'],
         ]
-        : appSurface === 'dispatch'
-          ? [
-            ['Dispatch', 'dispatch@buktramco.ph'],
-          ]
-          : [
-            ['Management', 'management@buktramco.ph'],
-            ['Finance', 'finance@buktramco.ph'],
-          ];
+        : [
+          ['Management', 'management@buktramco.ph'],
+          ['Finance', 'finance@buktramco.ph'],
+        ];
 
   const [authOpen, setAuthOpen] = React.useState(false);
   const [email, setEmail] = React.useState(
     isMobileSurface
-      ? (appSurface === 'driver' || workspace === 'driver' ? 'marco.reyes@buktramco.ph' : 'alex.santos@passenger.ph')
+      ? (workspace === 'driver' ? 'marco.reyes@buktramco.ph' : 'alex.santos@passenger.ph')
       : appSurface === 'super-admin'
         ? 'techadmin@buktramco.ph'
         : appSurface === 'dispatch'
@@ -104,17 +108,17 @@ export default function TopBar() {
           <div className="min-w-0 leading-tight">
             <div className="truncate text-[13px] font-extrabold tracking-[0.14em] text-[#102924] sm:text-[15px]">BUKTRAMCO</div>
             <div className="truncate text-[9px] font-bold tracking-[0.16em] text-[#5c7c73] sm:text-[10px] sm:tracking-[0.18em]">
-              {appSurface === 'driver'
-                ? (import.meta.env.DEV ? 'DRIVER APP · :5177' : 'DRIVER APP')
-                : appSurface === 'mobile'
-                  ? (workspace === 'driver'
+              {isMobileSurface
+                ? (!isMobileAuthed
+                  ? (import.meta.env.DEV ? 'MOBILE APP · :5174' : 'MOBILE APP')
+                  : workspace === 'driver'
                     ? (import.meta.env.DEV ? 'DRIVER APP · :5174' : 'DRIVER APP')
                     : (import.meta.env.DEV ? 'PASSENGER APP · :5174' : 'PASSENGER APP'))
-                  : appSurface === 'super-admin'
-                    ? (import.meta.env.DEV ? 'SUPER ADMIN · :5175' : 'SUPER ADMIN PORTAL')
-                    : appSurface === 'dispatch'
-                      ? (import.meta.env.DEV ? 'DISPATCH PORTAL · :5176' : 'DISPATCH PORTAL')
-                      : (import.meta.env.DEV ? 'ADMIN PORTAL · :5173' : 'ADMIN PORTAL')}
+                : appSurface === 'super-admin'
+                  ? (import.meta.env.DEV ? 'SUPER ADMIN · :5175' : 'SUPER ADMIN PORTAL')
+                  : appSurface === 'dispatch'
+                    ? (import.meta.env.DEV ? 'DISPATCH PORTAL · :5176' : 'DISPATCH PORTAL')
+                    : (import.meta.env.DEV ? 'ADMIN PORTAL · :5173' : 'ADMIN PORTAL')}
             </div>
           </div>
 

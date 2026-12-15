@@ -89,7 +89,7 @@ export default function DriverProfilePage({
         ))}
       </div>
 
-      <InstallAppBanner appLabel="BUKTRAMCO Driver" />
+      <InstallAppBanner appLabel="BUKTRAMCO EV Taxi" />
 
       <Alert className="rounded-2xl">
         <AlertTriangle className="h-4 w-4 text-amber-600" />

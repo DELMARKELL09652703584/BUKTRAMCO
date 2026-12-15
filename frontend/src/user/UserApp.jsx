@@ -205,7 +205,7 @@ export default function UserApp() {
     setAuthError('');
     setAuthSubmitting(true);
     try {
-      await loginWithCredentials(loginEmail, loginPass, false, 'user');
+      await loginWithCredentials(loginEmail, loginPass, true, ['user', 'driver']);
       setLoginPass('');
       setEditNameOverride(null);
       setAuthMode('profile');
