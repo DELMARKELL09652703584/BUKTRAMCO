@@ -1,5 +1,5 @@
 import React from 'react';
-import { LogIn, LogOut, Sparkles, User, UserPlus } from 'lucide-react';
+import { Lock, LogIn, LogOut, Mail, Phone, Sparkles, User, UserPlus } from 'lucide-react';
 import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
 import UpdateAppCard from '@/components/mobile/UpdateAppCard.jsx';
 import { InitialsAvatar } from '@/components/mobile/MobilePrimitives.jsx';
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button.jsx';
 import { Input } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
+import { AuthField, PrivacyConsentCheck } from '@/user/components/AuthFields.jsx';
 import { cn } from '@/lib/utils.js';
 
 /**
@@ -135,52 +136,90 @@ export default function UserAccountPage({
       )}
 
       {authMode === 'login' && (
-        <form onSubmit={onLogin} className="space-y-3 rounded-2xl border border-emerald-950/[0.07] bg-white p-4 shadow-xs">
+        <form onSubmit={onLogin} className="space-y-3.5 rounded-2xl border border-emerald-950/[0.07] bg-white p-4.5 shadow-xs">
           <div>
             <div className="text-sm font-extrabold text-[#12332c]">Passenger Sign In</div>
             <p className="text-[11px] text-[#6d8c83]">Sign in to sync ride requests and receipts.</p>
           </div>
-          <div>
-            <Label className="text-[11px] font-bold text-[#527369]">Email Address</Label>
-            <Input value={loginEmail} onChange={e => setLoginEmail(e.target.value)} className="mt-1 h-9.5 text-xs" required />
-          </div>
-          <div>
-            <Label className="text-[11px] font-bold text-[#527369]">Password</Label>
-            <Input type="password" value={loginPass} onChange={e => setLoginPass(e.target.value)} className="mt-1 h-9.5 text-xs" required />
-          </div>
-          <Button type="submit" className="h-10 w-full rounded-xl text-xs font-bold">
+          <AuthField
+            id="acct-login-email"
+            label="Email Address"
+            icon={Mail}
+            type="email"
+            value={loginEmail}
+            onChange={e => setLoginEmail(e.target.value)}
+            placeholder="name@example.ph"
+            required
+          />
+          <AuthField
+            id="acct-login-pass"
+            label="Password"
+            icon={Lock}
+            type="password"
+            value={loginPass}
+            onChange={e => setLoginPass(e.target.value)}
+            placeholder="Enter password"
+            required
+          />
+          <Button type="submit" className="user-cta-gradient h-10.5 w-full rounded-xl text-xs font-extrabold">
             Sign in as Passenger
           </Button>
         </form>
       )}
 
       {authMode === 'register' && (
-        <form onSubmit={onRegister} className="space-y-2.5 rounded-2xl border border-emerald-950/[0.07] bg-white p-4 shadow-xs">
+        <form onSubmit={onRegister} className="space-y-3 rounded-2xl border border-emerald-950/[0.07] bg-white p-4.5 shadow-xs">
           <div>
             <div className="text-sm font-extrabold text-[#12332c]">Create Passenger Account</div>
             <p className="text-[11px] text-[#6d8c83]">Register for Bukidnon EV Taxi corridor rides.</p>
           </div>
-          <div>
-            <Label className="text-[11px] font-bold text-[#527369]">Full Name</Label>
-            <Input value={regName} onChange={e => setRegName(e.target.value)} placeholder="Juan Dela Cruz" className="mt-1 h-9 text-xs" required />
-          </div>
-          <div>
-            <Label className="text-[11px] font-bold text-[#527369]">Email</Label>
-            <Input type="email" value={regEmail} onChange={e => setRegEmail(e.target.value)} placeholder="juan@example.ph" className="mt-1 h-9 text-xs" required />
-          </div>
-          <div>
-            <Label className="text-[11px] font-bold text-[#527369]">Mobile Phone</Label>
-            <Input value={regPhone} onChange={e => setRegPhone(e.target.value)} placeholder="09171234567" className="mt-1 h-9 text-xs" />
-          </div>
-          <div>
-            <Label className="text-[11px] font-bold text-[#527369]">Password</Label>
-            <Input type="password" value={regPass} onChange={e => setRegPass(e.target.value)} className="mt-1 h-9 text-xs" required />
-          </div>
-          <label className="flex items-start gap-2 rounded-xl bg-[#f4f8f6] p-2.5 text-[10.5px] font-medium text-[#4a6d63] cursor-pointer">
-            <input type="checkbox" checked={regConsent} onChange={e => setRegConsent(e.target.checked)} className="mt-0.5" required />
-            <span>I consent to limited trip data collection under RA 10173.</span>
-          </label>
-          <Button type="submit" className="h-10 w-full rounded-xl text-xs font-bold">
+          <AuthField
+            id="acct-reg-name"
+            label="Full Name"
+            icon={User}
+            value={regName}
+            onChange={e => setRegName(e.target.value)}
+            placeholder="Juan Dela Cruz"
+            required
+          />
+          <AuthField
+            id="acct-reg-email"
+            label="Email Address"
+            icon={Mail}
+            type="email"
+            value={regEmail}
+            onChange={e => setRegEmail(e.target.value)}
+            placeholder="juan@example.ph"
+            required
+          />
+          <AuthField
+            id="acct-reg-phone"
+            label="Mobile Number"
+            icon={Phone}
+            type="tel"
+            value={regPhone}
+            onChange={e => setRegPhone(e.target.value)}
+            placeholder="0917 123 4567"
+            required
+          />
+          <AuthField
+            id="acct-reg-pass"
+            label="Password"
+            hint="Min. 6 characters"
+            icon={Lock}
+            type="password"
+            minLength={6}
+            value={regPass}
+            onChange={e => setRegPass(e.target.value)}
+            placeholder="At least 6 characters"
+            required
+          />
+          <PrivacyConsentCheck
+            id="acct-reg-consent"
+            checked={regConsent}
+            onChange={e => setRegConsent(e.target.checked)}
+          />
+          <Button type="submit" className="user-cta-gradient h-10.5 w-full rounded-xl text-xs font-extrabold">
             Create Passenger Account
           </Button>
         </form>
