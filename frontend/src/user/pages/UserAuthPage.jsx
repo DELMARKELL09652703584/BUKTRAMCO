@@ -1,11 +1,10 @@
 import React from 'react';
 import {
-  ArrowRight, Car, Lock, LogIn, Mail, Phone, ShieldCheck, User, UserPlus, Zap,
+  ArrowRight, Car, Lock, Mail, Phone, ShieldCheck, User, Zap,
 } from 'lucide-react';
 import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { AuthField, PrivacyConsentCheck } from '@/user/components/AuthFields.jsx';
-import { cn } from '@/lib/utils.js';
 
 /**
  * Clean, balanced, responsive Sign In & Register screen for Riders
@@ -58,39 +57,6 @@ export default function UserAuthPage({
               ? 'Rider & Driver Portal · Valencia & Malaybalay EV Taxi'
               : 'Book clean electric taxis and track verified receipts'}
           </p>
-        </div>
-
-        {/* Tactile Segmented Auth Switcher */}
-        <div
-          role="tablist"
-          aria-label="Authentication mode"
-          className="grid grid-cols-2 gap-1 rounded-2xl border border-emerald-950/[0.06] bg-[#e4eee9] p-1 shadow-inner"
-        >
-          {[
-            { id: 'login', label: 'Sign In', icon: LogIn },
-            { id: 'register', label: 'Register', icon: UserPlus },
-          ].map(item => {
-            const Icon = item.icon;
-            const active = mode === item.id;
-            return (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={active}
-                key={item.id}
-                onClick={() => setAuthMode(item.id)}
-                className={cn(
-                  'flex h-10 items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer',
-                  active
-                    ? 'bg-white text-[#12332c] shadow-[0_2px_10px_-2px_rgba(15,42,42,0.14)] ring-1 ring-emerald-950/[0.05]'
-                    : 'text-[#4c6f65] hover:text-[#12332c]',
-                )}
-              >
-                <Icon size={14} className={active ? 'text-[#184a3a]' : ''} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
         </div>
 
         {errorMessage && (
