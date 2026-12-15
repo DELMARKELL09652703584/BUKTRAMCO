@@ -1,5 +1,6 @@
 import React from 'react';
 import { Battery, BatteryCharging, Navigation, Wifi } from 'lucide-react';
+import UpdateAppCard from '@/components/mobile/UpdateAppCard.jsx';
 import { cn } from '@/lib/utils.js';
 
 /**
@@ -70,6 +71,8 @@ export default function MobileShell({
                 <div className="flex shrink-0 items-center gap-2">{headerRight}</div>
               )}
             </header>
+
+            <UpdateAppCard variant="banner" />
 
             {/* Scrollable Mobile Viewport Canvas */}
             <div className="mobile-scroll flex-1 overflow-y-auto px-3.5 py-3 sm:px-4 sm:py-3.5">

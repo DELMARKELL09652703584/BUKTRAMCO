@@ -86,13 +86,15 @@ export function registerPwaUpdates(onUpdateAvailable) {
   }
 
   document.addEventListener('visibilitychange', handleVisibilityChange);
-  const pollTimer = window.setInterval(() => runCheck().catch(() => {}), 3 * 60 * 1000);
+  const startupTimer = window.setTimeout(() => runCheck().catch(() => {}), 1200);
+  const pollTimer = window.setInterval(() => runCheck().catch(() => {}), 60 * 1000);
 
   return {
     checkNow: runCheck,
     cleanup: () => {
       disposed = true;
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.clearTimeout(startupTimer);
       window.clearInterval(pollTimer);
     },
   };
