@@ -266,6 +266,8 @@ export function CreateUserModal({
   setPassword,
   role,
   setRole,
+  creatableRoles = [],
+  formatRoleLabel,
   driverId,
   setDriverId,
   drivers,
@@ -277,22 +279,19 @@ export function CreateUserModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Create RBAC User Account</DialogTitle>
-          <DialogDescription>Set a custom password or leave blank to use default <code>buktramco2026</code>.</DialogDescription>
+          <DialogTitle>Provision Authorized Personnel Account</DialogTitle>
+          <DialogDescription>Set an initial sign-in password (min. 6 characters) matching your role provisioning scope.</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-3">
           <div><Label>Full name</Label><Input value={fullName} onChange={e => setFullName(e.target.value)} required className="mt-1" /></div>
           <div><Label>Email</Label><Input type="email" value={email} onChange={e => setEmail(e.target.value)} required className="mt-1" /></div>
-          <div><Label>Password (optional, min. 6 chars)</Label><Input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="buktramco2026" minLength={6} className="mt-1" /></div>
+          <div><Label>Password (optional, min. 6 chars)</Label><Input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Minimum 6 characters" minLength={6} className="mt-1" /></div>
           <div>
             <Label>Role</Label>
             <select value={role} onChange={e => setRole(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-input bg-white px-3 text-sm">
-              <option value="dispatch">Dispatcher</option>
-              <option value="management">Management</option>
-              <option value="finance">Finance</option>
-              <option value="driver">Driver</option>
-              <option value="passenger">Passenger</option>
-              <option value="super_admin">Super Admin</option>
+              {creatableRoles.map(r => (
+                <option key={r} value={r}>{formatRoleLabel ? formatRoleLabel(r) : r}</option>
+              ))}
             </select>
           </div>
           {role === 'driver' && (

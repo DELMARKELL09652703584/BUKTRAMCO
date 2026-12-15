@@ -356,6 +356,7 @@ export default function DriverApp() {
           <DriverProfilePage
             activeDriver={activeDriver}
             currentUser={currentUser}
+            driverTrips={driverTrips}
             vehicle={vehicle}
             driverOnline={driverOnline}
             gpsSharing={gpsSharing}

@@ -94,7 +94,9 @@ router.patch('/:id', requireAuth, requirePermission('fleet.manage.own'), async (
 
 router.patch('/:id/telemetry', requireAuth, async (req, res, next) => {
   try {
-    if (!roleHasPermission(req.user.role, 'vehicle.status.update.assigned') && !roleHasPermission(req.user.role, 'fleet.manage.own')) {
+    if (!roleHasPermission(req.user.role, 'vehicle.status.update.assigned')
+      && !roleHasPermission(req.user.role, 'ev.manage.own')
+      && !roleHasPermission(req.user.role, 'fleet.manage.own')) {
       return res.status(403).json({ error: 'Not authorized to update vehicle telemetry.' });
     }
     const { battery, location, lat, lng, speedKph = 0 } = req.body || {};

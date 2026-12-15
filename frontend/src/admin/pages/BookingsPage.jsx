@@ -2,6 +2,7 @@ import React from 'react';
 import { CalendarClock, CheckCircle2, Clock, Sparkles, XCircle } from 'lucide-react';
 import { BookingAuditModal } from '@/admin/components/AdminModals.jsx';
 import { useApp } from '@/app/context.jsx';
+import { hasPermission } from '@/app/permissions.js';
 import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
@@ -14,7 +15,8 @@ import { peso } from '@/lib/utils.js';
  * Centralized Booking & Trip monitoring page reusable by Admin and Super Admin.
  */
 export default function BookingsPage() {
-  const { bookings, bookingStatusHistory, bookingSchedules, autoMatchBooking, cancelBooking } = useApp();
+  const { currentUser, bookings, bookingStatusHistory, bookingSchedules, autoMatchBooking, cancelBooking } = useApp();
+  const canDispatch = hasPermission(currentUser?.role, 'dispatch.manage.own');
   const [channelFilter, setChannelFilter] = React.useState('all');
   const [statusFilter, setStatusFilter] = React.useState('all');
   const [query, setQuery] = React.useState('');
@@ -131,12 +133,12 @@ export default function BookingsPage() {
                       <Button size="sm" variant="outline" onClick={() => setInspectBooking(b)} className="h-7 rounded-lg px-2.5 text-[10.5px] font-bold">
                         History
                       </Button>
-                      {['pending', 'declined'].includes(b.status) && (
+                      {canDispatch && ['pending', 'declined'].includes(b.status) && (
                         <Button size="sm" variant="secondary" onClick={() => autoMatchBooking(b.id)} title="Auto-match best EV" className="h-7 rounded-lg px-2 text-[10px]">
                           <Sparkles size={11} />
                         </Button>
                       )}
-                      {['pending', 'accepted', 'confirmed', 'declined'].includes(b.status) && (
+                      {canDispatch && ['pending', 'accepted', 'confirmed', 'declined'].includes(b.status) && (
                         <Button size="sm" variant="ghost" onClick={() => cancelBooking(b.id, 'Cancelled by admin')} title="Cancel booking" className="h-7 rounded-lg px-2 text-[10px] text-rose-700 hover:bg-rose-50">
                           <XCircle size={12} />
                         </Button>

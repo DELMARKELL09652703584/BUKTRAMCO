@@ -16,7 +16,7 @@ create table if not exists public.organizations (
 );
 
 -- 2. Application Users & RBAC Profiles
--- Roles: super_admin (technical admin), management, dispatch, finance, driver, passenger
+-- Roles: 10 official system roles (SA, CA, EX, OM, FO, DP, FM, CS, Driver, Passenger)
 create table if not exists public.app_users (
   id text primary key,
   auth_uid uuid unique,
@@ -24,7 +24,19 @@ create table if not exists public.app_users (
   full_name text not null,
   email text not null unique,
   phone_masked text,
-  role text not null check (role in ('super_admin', 'management', 'dispatch', 'finance', 'driver', 'passenger')),
+  role text not null check (role in (
+    'super_admin',
+    'cooperative_admin',
+    'executive_management',
+    'operations_manager',
+    'management',
+    'finance',
+    'dispatch',
+    'fleet_officer',
+    'customer_support',
+    'driver',
+    'passenger'
+  )),
   driver_id text,
   password_hash text not null,
   ra10173_consent_at timestamptz,
@@ -289,3 +301,25 @@ create index if not exists idx_vehicles_org_status on public.vehicles(organizati
 create index if not exists idx_payments_org_status on public.payments(organization_id, status);
 create index if not exists idx_notifications_org_created on public.notifications(organization_id, created_at desc);
 create index if not exists idx_audit_logs_org_created on public.audit_logs(organization_id, created_at desc);
+
+-- 17. Customer Support Tickets (Page 3 & Page 5 Access Matrix: CS, OM, DP, CA, Drivers, Passengers)
+create table if not exists public.support_tickets (
+  id text primary key,
+  organization_id text not null references public.organizations(id) on delete cascade,
+  requester_user_id text,
+  requester_name text not null,
+  requester_role text not null,
+  booking_id text,
+  category text not null default 'General',
+  priority text not null default 'normal' check (priority in ('low', 'normal', 'high', 'urgent')),
+  subject text not null,
+  description text not null,
+  status text not null default 'open' check (status in ('open', 'in-review', 'escalated', 'resolved', 'closed')),
+  assigned_to_role text not null default 'customer_support',
+  resolution_note text,
+  resolved_by text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_support_tickets_org_status on public.support_tickets(organization_id, status, created_at desc);

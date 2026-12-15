@@ -11,7 +11,7 @@ import { ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils.js';
 
 const portalRequirements = {
-  'admin-client': 'operations.read.own',
+  'admin-client': 'platform.overview.read',
   dispatch: 'dispatch.manage.own',
   user: 'rides.read.own',
   driver: 'trips.read.assigned',

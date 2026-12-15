@@ -188,6 +188,8 @@ test('Passenger driver selection, scheduling, pending-to-confirmed accept, overl
 test('Dispatch EV Range Guard, Automatic Matching, Cancel, WebSockets, Charging & Backup/Restore', async () => {
   const saAuth = await api('/api/auth/demo-switch', { method: 'POST', body: { role: 'super_admin' } });
   const saToken = saAuth.data.token;
+  const fmAuth = await api('/api/auth/demo-switch', { method: 'POST', body: { role: 'fleet_officer' } });
+  const fmToken = fmAuth.data.token;
 
   const receivedEvents = [];
   const ws = new WebSocket(`${wsUrl}?token=${encodeURIComponent(saToken)}`);
@@ -203,7 +205,7 @@ test('Dispatch EV Range Guard, Automatic Matching, Cancel, WebSockets, Charging 
   // Dispatch queue booking without preselected driver -> low battery on EV-02 -> EV Range Guard blocks EV-02 -> Auto-match picks EV-01
   const lowBatteryRes = await api('/api/fleet/EV-02/telemetry', {
     method: 'PATCH',
-    token: saToken,
+    token: fmToken,
     body: { battery: 15 },
   });
   assert.equal(lowBatteryRes.status, 200);
@@ -238,17 +240,17 @@ test('Dispatch EV Range Guard, Automatic Matching, Cancel, WebSockets, Charging 
   assert.equal(cancelled.status, 200);
   assert.equal(cancelled.data.booking.status, 'cancelled');
 
-  // Charging + Telemetry + Backup/Restore
+  // Charging (Fleet Officer) + Backup/Restore (Super Admin)
   const chargeStart = await api('/api/charging/sessions', {
     method: 'POST',
-    token: saToken,
+    token: fmToken,
     body: { vehicleId: 'EV-02', stationId: 'CHG-01', notes: 'Top-up' },
   });
   assert.equal(chargeStart.status, 201);
 
   const chargeDone = await api(`/api/charging/sessions/${chargeStart.data.session.id}/complete`, {
     method: 'POST',
-    token: saToken,
+    token: fmToken,
     body: { endBatteryPct: 92, energyKwh: 32 },
   });
   assert.equal(chargeDone.status, 200);
@@ -378,4 +380,100 @@ test('Admin provisions Driver profile + login credentials and newly created Driv
     body: { email: 'carlo.new@buktramco.ph', password: 'adminSetPass2026' },
   });
   assert.equal(loginAfterAdminReset.status, 200);
+});
+
+test('10-Role RBAC Matrix, Account Creation Hierarchy, Super Admin Financial Lock, EX Read-Only & Support Tickets', async () => {
+  const saAuth = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'techadmin@buktramco.ph', password: 'buktramco2026' },
+  });
+  assert.equal(saAuth.status, 200);
+  const saToken = saAuth.data.token;
+
+  // 1. Strict Page 2 & 5 Restriction: Super Admin CANNOT read/modify finances, dispatch, bookings, or support
+  assert.equal((await api('/api/payments', { token: saToken })).status, 403);
+  assert.equal((await api('/api/remittances', { token: saToken })).status, 403);
+  assert.equal((await api('/api/bookings', { token: saToken })).status, 403);
+  assert.equal((await api('/api/drivers', { token: saToken })).status, 403);
+  assert.equal((await api('/api/support', { token: saToken })).status, 403);
+
+  // 2. Page 4 Account Creation Hierarchy:
+  // Super Admin cannot directly create finance officer -> 403; Super Admin CAN create cooperative_admin -> 201
+  const saBlockedFin = await api('/api/admin/users', {
+    method: 'POST',
+    token: saToken,
+    body: { fullName: 'Blocked Cashier', email: 'blocked.fo@buktramco.ph', role: 'finance' },
+  });
+  assert.equal(saBlockedFin.status, 403);
+
+  const caCreated = await api('/api/admin/users', {
+    method: 'POST',
+    token: saToken,
+    body: { fullName: 'Cooperative Head', email: 'ca.head@buktramco.ph', role: 'cooperative_admin', password: 'coopPass2026' },
+  });
+  assert.equal(caCreated.status, 201);
+
+  const caLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'ca.head@buktramco.ph', password: 'coopPass2026' },
+  });
+  assert.equal(caLogin.status, 200);
+  const caToken = caLogin.data.token;
+
+  // Cooperative Admin CAN create Customer Support Officer & Executive Management, CANNOT create Super Admin
+  assert.equal((await api('/api/admin/users', {
+    method: 'POST',
+    token: caToken,
+    body: { fullName: 'Support Desk', email: 'cs.new@buktramco.ph', role: 'customer_support' },
+  })).status, 201);
+  assert.equal((await api('/api/admin/users', {
+    method: 'POST',
+    token: caToken,
+    body: { fullName: 'Rogue SA', email: 'rogue.sa@buktramco.ph', role: 'super_admin' },
+  })).status, 403);
+
+  // 3. Executive Management (EX) is strictly read-only
+  const exAuth = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'board@buktramco.ph', password: 'buktramco2026' },
+  });
+  assert.equal(exAuth.status, 200);
+  const exToken = exAuth.data.token;
+  assert.equal((await api('/api/payments', { token: exToken })).status, 200);
+  assert.equal((await api('/api/fleet', { token: exToken })).status, 200);
+  assert.equal((await api('/api/fleet', {
+    method: 'POST',
+    token: exToken,
+    body: { plate: 'BKM 9999', model: 'BYD Dolphin' },
+  })).status, 403);
+
+  // 4. Customer Support ticket workflow: Passenger creates -> Customer Support updates & resolves
+  const paxAuth = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'alex.santos@passenger.ph', password: 'buktramco2026' },
+  });
+  const createdTicket = await api('/api/support', {
+    method: 'POST',
+    token: paxAuth.data.token,
+    body: {
+      category: 'Fare Dispute',
+      priority: 'high',
+      bookingId: 'BK-2040',
+      subject: 'Verify discount calculation',
+      description: 'Need receipt check for morning Valencia trip.',
+    },
+  });
+  assert.equal(createdTicket.status, 201);
+
+  const csAuth = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'support@buktramco.ph', password: 'buktramco2026' },
+  });
+  const resolvedTicket = await api(`/api/support/${createdTicket.data.ticket.id}`, {
+    method: 'PATCH',
+    token: csAuth.data.token,
+    body: { status: 'resolved', resolutionNote: 'Verified Senior Citizen discount applied correctly.' },
+  });
+  assert.equal(resolvedTicket.status, 200);
+  assert.equal(resolvedTicket.data.ticket.status, 'resolved');
 });

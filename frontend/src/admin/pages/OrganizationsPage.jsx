@@ -1,5 +1,7 @@
 import React from 'react';
 import { Plus, Search } from 'lucide-react';
+import { useApp } from '@/app/context.jsx';
+import { hasPermission } from '@/app/permissions.js';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
@@ -20,6 +22,9 @@ export default function OrganizationsPage({
   visibleOrganizations,
   onOpenNewOrg,
 }) {
+  const { currentUser } = useApp();
+  const canManageOrgs = hasPermission(currentUser?.role, 'organizations.manage.all');
+
   return (
     <Card className="admin-surface-card">
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
@@ -32,7 +37,7 @@ export default function OrganizationsPage({
             <Search size={14} className="absolute left-3 top-2.5 text-[#7a968e]" />
             <Input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search organizations..." className="h-9 w-56 pl-8 text-xs" />
           </div>
-          <Button size="sm" onClick={onOpenNewOrg}><Plus size={14} /> Add organization</Button>
+          {canManageOrgs && <Button size="sm" onClick={onOpenNewOrg}><Plus size={14} /> Add organization</Button>}
         </div>
       </CardHeader>
       <CardContent>

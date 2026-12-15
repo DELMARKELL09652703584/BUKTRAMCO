@@ -2,6 +2,7 @@ import React from 'react';
 import { KeyRound, Search, UserPlus } from 'lucide-react';
 import { AddDriverModal, DriverAccountModal } from '@/admin/components/AdminModals.jsx';
 import { useApp } from '@/app/context.jsx';
+import { hasPermission } from '@/app/permissions.js';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
 import { Input } from '@/components/ui/input.jsx';
@@ -14,7 +15,8 @@ import { peso } from '@/lib/utils.js';
  * Cooperative Driver Roster management page with EV unit assignment and shift availability toggle.
  */
 export default function DriversPage() {
-  const { drivers, users, fleet, createDriver, provisionDriverAccount, updateDriver, updateDriverAvailability } = useApp();
+  const { currentUser, drivers, users, fleet, createDriver, provisionDriverAccount, updateDriver, updateDriverAvailability } = useApp();
+  const canManageDrivers = hasPermission(currentUser?.role, 'drivers.manage.own');
   const [addOpen, setAddOpen] = React.useState(false);
   const [name, setName] = React.useState('');
   const [email, setEmail] = React.useState('');
@@ -88,7 +90,7 @@ export default function DriversPage() {
               className="h-9 w-52 pl-8 text-xs"
             />
           </div>
-          <Button size="sm" onClick={() => setAddOpen(true)}><UserPlus size={14} /> Add driver &amp; account</Button>
+          {canManageDrivers && <Button size="sm" onClick={() => setAddOpen(true)}><UserPlus size={14} /> Add driver &amp; account</Button>}
         </div>
       </CardHeader>
       <CardContent>
@@ -120,14 +122,16 @@ export default function DriversPage() {
                     ) : (
                       <div className="font-medium text-amber-700">No login account</div>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => openCredentialsModal(d, linkedUser)}
-                      className="mt-1 inline-flex items-center gap-1 rounded-md border border-[#d6e5df] bg-[#f7fbf9] px-2 py-0.5 text-[10.5px] font-bold text-[#184a3a] hover:bg-[#e5f2ec] cursor-pointer"
-                    >
-                      <KeyRound size={11} />
-                      <span>{linkedUser ? 'Reset login' : 'Set login'}</span>
-                    </button>
+                    {canManageDrivers && (
+                      <button
+                        type="button"
+                        onClick={() => openCredentialsModal(d, linkedUser)}
+                        className="mt-1 inline-flex items-center gap-1 rounded-md border border-[#d6e5df] bg-[#f7fbf9] px-2 py-0.5 text-[10.5px] font-bold text-[#184a3a] hover:bg-[#e5f2ec] cursor-pointer"
+                      >
+                        <KeyRound size={11} />
+                        <span>{linkedUser ? 'Reset login' : 'Set login'}</span>
+                      </button>
+                    )}
                   </TableCell>
                   <TableCell className="text-xs">
                     <div className="font-semibold">{d.licenseNo}</div>
@@ -137,8 +141,9 @@ export default function DriversPage() {
                     <select
                       aria-label={`Vehicle for ${d.name}`}
                       value={d.unit || ''}
+                      disabled={!canManageDrivers}
                       onChange={e => updateDriver(d.id, { unit: e.target.value || null })}
-                      className="h-8.5 rounded-lg border border-input bg-white px-2.5 text-xs font-extrabold text-[#144736]"
+                      className="h-8.5 rounded-lg border border-input bg-white px-2.5 text-xs font-extrabold text-[#144736] disabled:opacity-65"
                     >
                       <option value="">Unassigned</option>
                       {fleet.map(v => <option key={v.id} value={v.id}>{v.id}</option>)}
@@ -147,7 +152,7 @@ export default function DriversPage() {
                   <TableCell className="font-bold tabular-nums">{d.tripsToday}</TableCell>
                   <TableCell className="font-extrabold text-[#144736] tabular-nums">{peso(d.earnings)}</TableCell>
                   <TableCell>
-                    <Switch checked={Boolean(d.online)} onCheckedChange={checked => updateDriverAvailability(d.id, checked)} />
+                    <Switch checked={Boolean(d.online)} disabled={!canManageDrivers} onCheckedChange={checked => updateDriverAvailability(d.id, checked)} />
                   </TableCell>
                   <TableCell><StatusBadge status={d.status} /></TableCell>
                 </TableRow>

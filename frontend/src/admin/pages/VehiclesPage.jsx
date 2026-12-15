@@ -2,6 +2,7 @@ import React from 'react';
 import { Plus } from 'lucide-react';
 import { AddVehicleModal } from '@/admin/components/AdminModals.jsx';
 import { useApp } from '@/app/context.jsx';
+import { hasPermission } from '@/app/permissions.js';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
 import { Progress } from '@/components/ui/progress.jsx';
@@ -13,7 +14,8 @@ import { batteryColor } from '@/lib/utils.js';
  * Vehicle & Fleet Management page with LTFRB permit info and EV registration modal.
  */
 export default function VehiclesPage() {
-  const { fleet, drivers, createVehicle, updateVehicle } = useApp();
+  const { currentUser, fleet, drivers, createVehicle, updateVehicle } = useApp();
+  const canManageVehicles = hasPermission(currentUser?.role, 'fleet.manage.own');
   const [addOpen, setAddOpen] = React.useState(false);
   const [plate, setPlate] = React.useState('');
   const [model, setModel] = React.useState('BYD Dolphin');
@@ -37,7 +39,7 @@ export default function VehiclesPage() {
             <CardTitle>Vehicle &amp; Fleet Management</CardTitle>
             <CardDescription>Vehicle records, driver assignment, battery range, and LTFRB Region X permit tracking</CardDescription>
           </div>
-          <Button size="sm" onClick={() => setAddOpen(true)}><Plus size={14} /> Add EV unit</Button>
+          {canManageVehicles && <Button size="sm" onClick={() => setAddOpen(true)}><Plus size={14} /> Add EV unit</Button>}
         </CardHeader>
         <CardContent>
           <Table>
@@ -63,8 +65,9 @@ export default function VehiclesPage() {
                     <select
                       aria-label={`Assign driver for ${v.id}`}
                       value={v.driverId || ''}
+                      disabled={!canManageVehicles}
                       onChange={e => updateVehicle(v.id, { driverId: e.target.value || null })}
-                      className="h-8.5 rounded-lg border border-input bg-white px-2.5 text-xs font-semibold text-[#184a3a]"
+                      className="h-8.5 rounded-lg border border-input bg-white px-2.5 text-xs font-semibold text-[#184a3a] disabled:opacity-65"
                     >
                       <option value="">Unassigned</option>
                       {drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}

@@ -35,9 +35,10 @@ router.get('/', requireAuth, async (req, res, next) => {
     const orgResponses = (state.bookingResponses || []).filter(r => r.organizationId === organizationId);
     const orgAssignments = (state.driverAssignments || []).filter(a => a.organizationId === organizationId);
     const orgStatusHistory = (state.bookingStatusHistory || []).filter(h => h.organizationId === organizationId);
+    const orgSupportTickets = (state.supportTickets || []).filter(t => t.organizationId === organizationId);
 
-    let scopedBookings = orgBookings;
-    let scopedLedger = orgLedger;
+    let scopedBookings = [];
+    let scopedLedger = [];
     let scopedRemittances = [];
     let scopedAuditLogs = [];
     let scopedOrganizations = [];
@@ -46,6 +47,7 @@ router.get('/', requireAuth, async (req, res, next) => {
     let scopedStatusHistory = orgStatusHistory;
     let scopedResponses = orgResponses;
     let scopedAssignments = orgAssignments;
+    let scopedSupportTickets = [];
 
     if (role === 'passenger') {
       scopedBookings = orgBookings.filter(b => b.passengerUserId === userId || b.passenger === fullName);
@@ -55,6 +57,7 @@ router.get('/', requireAuth, async (req, res, next) => {
       scopedStatusHistory = orgStatusHistory.filter(h => tripIds.has(h.bookingId));
       scopedResponses = orgResponses.filter(r => tripIds.has(r.bookingId));
       scopedAssignments = orgAssignments.filter(a => tripIds.has(a.bookingId));
+      scopedSupportTickets = orgSupportTickets.filter(t => t.requesterUserId === userId);
     } else if (role === 'driver') {
       scopedBookings = orgBookings.filter(b => b.driverId === driverId || b.selectedDriverId === driverId);
       const tripIds = new Set(scopedBookings.map(b => b.id));
@@ -64,21 +67,60 @@ router.get('/', requireAuth, async (req, res, next) => {
       scopedStatusHistory = orgStatusHistory.filter(h => tripIds.has(h.bookingId));
       scopedResponses = orgResponses.filter(r => r.driverId === driverId);
       scopedAssignments = orgAssignments.filter(a => a.driverId === driverId);
-    } else if (role === 'dispatch') {
-      scopedLedger = [];
-    } else if (role === 'finance') {
-      scopedRemittances = orgRemittances;
-    } else if (role === 'management') {
-      scopedRemittances = orgRemittances;
-      scopedAuditLogs = state.auditLogs.filter(a => a.organizationId === organizationId);
-      scopedUsers = state.users
-        .filter(u => u.organizationId === organizationId)
-        .map(({ passwordHash: _p, ...safe }) => safe);
+      scopedSupportTickets = orgSupportTickets.filter(t => t.requesterUserId === userId);
     } else if (role === 'super_admin') {
-      scopedRemittances = orgRemittances;
+      // SA: technical system/user/audit administration only (no financial transactions/remittances)
+      scopedSchedules = [];
+      scopedStatusHistory = [];
+      scopedResponses = [];
+      scopedAssignments = [];
       scopedAuditLogs = state.auditLogs;
       scopedOrganizations = state.organizations;
       scopedUsers = state.users.map(({ passwordHash: _p, ...safe }) => safe);
+    } else if (role === 'cooperative_admin') {
+      scopedBookings = orgBookings;
+      scopedLedger = orgLedger;
+      scopedRemittances = orgRemittances;
+      scopedAuditLogs = state.auditLogs.filter(a => a.organizationId === organizationId);
+      scopedOrganizations = state.organizations.filter(o => o.id === organizationId);
+      scopedUsers = state.users
+        .filter(u => u.organizationId === organizationId)
+        .map(({ passwordHash: _p, ...safe }) => safe);
+      scopedSupportTickets = orgSupportTickets;
+    } else if (role === 'executive_management') {
+      // EX: strictly read-only executive oversight across operations & finances
+      scopedBookings = orgBookings;
+      scopedLedger = orgLedger;
+      scopedRemittances = orgRemittances;
+    } else if (role === 'operations_manager' || role === 'management') {
+      scopedBookings = orgBookings;
+      scopedUsers = state.users
+        .filter(u => u.organizationId === organizationId && u.role === 'driver')
+        .map(({ passwordHash: _p, ...safe }) => safe);
+      scopedSupportTickets = orgSupportTickets;
+    } else if (role === 'finance') {
+      scopedBookings = orgBookings;
+      scopedLedger = orgLedger;
+      scopedRemittances = orgRemittances;
+      scopedAuditLogs = state.auditLogs.filter(a =>
+        a.organizationId === organizationId
+        && (
+          ['payment', 'remittance', 'governance_settings'].includes(a.entityType)
+          || String(a.action).startsWith('payment.')
+          || String(a.action).startsWith('remittance.')
+        ),
+      );
+    } else if (role === 'dispatch' || role === 'customer_support') {
+      scopedBookings = orgBookings;
+      scopedSupportTickets = orgSupportTickets;
+      if (role === 'customer_support') {
+        scopedLedger = orgLedger;
+        scopedUsers = state.users
+          .filter(u => u.organizationId === organizationId && u.role === 'passenger')
+          .map(({ passwordHash: _p, ...safe }) => safe);
+      }
+    } else if (role === 'fleet_officer') {
+      scopedBookings = orgBookings;
     }
 
     const scopedNotifications = state.notifications.filter(n =>
@@ -109,12 +151,16 @@ router.get('/', requireAuth, async (req, res, next) => {
       },
       fleet: role === 'passenger'
         ? orgFleet.map(({ id, model, plate, status, zone, lat, lng, location, battery, rangeKm }) => ({ id, model, plate, status, zone, lat, lng, location, battery, rangeKm }))
-        : orgFleet,
+        : role === 'super_admin' || role === 'finance'
+          ? []
+          : orgFleet,
       drivers: role === 'passenger'
         ? driverRoster.map(({ id, name, unit, online, rating, badgeLabel, avatarColor, status, battery, rangeKm, vehicleModel, plate, location, availableFrom, availableUntil }) => ({
           id, name, unit, online, rating, badgeLabel, avatarColor, status, battery, rangeKm, vehicleModel, plate, location, availableFrom, availableUntil,
         }))
-        : driverRoster,
+        : role === 'super_admin' || role === 'finance' || role === 'customer_support'
+          ? []
+          : driverRoster,
       bookings: scopedBookings,
       bookingSchedules: scopedSchedules,
       driverAssignments: scopedAssignments,
@@ -125,9 +171,10 @@ router.get('/', requireAuth, async (req, res, next) => {
       serviceAreas: orgAreas,
       discountPolicies: orgDiscounts,
       chargingStations: orgStations,
-      chargingSessions: role === 'passenger' ? [] : orgSessions,
-      downtimeRecords: role === 'passenger' ? [] : orgDowntime,
-      gpsLogs: role === 'passenger' ? [] : (state.gpsLogs || []).slice(0, 30),
+      chargingSessions: ['cooperative_admin', 'executive_management', 'operations_manager', 'management', 'dispatch', 'fleet_officer', 'driver'].includes(role) ? orgSessions : [],
+      downtimeRecords: ['cooperative_admin', 'executive_management', 'operations_manager', 'management', 'dispatch', 'fleet_officer', 'driver'].includes(role) ? orgDowntime : [],
+      gpsLogs: ['cooperative_admin', 'executive_management', 'operations_manager', 'management', 'dispatch', 'fleet_officer'].includes(role) ? (state.gpsLogs || []).slice(0, 30) : [],
+      supportTickets: scopedSupportTickets,
       rangePolicy: state.rangePolicy,
       governance: state.governance,
       notifications: scopedNotifications,

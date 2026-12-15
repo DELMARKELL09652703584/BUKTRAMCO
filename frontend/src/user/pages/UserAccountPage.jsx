@@ -3,6 +3,7 @@ import { Lock, LogIn, LogOut, Mail, Phone, Sparkles, User, UserPlus } from 'luci
 import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
 import ChangePasswordCard from '@/components/mobile/ChangePasswordCard.jsx';
 import NotificationAlertsCard from '@/components/mobile/NotificationAlertsCard.jsx';
+import SupportRequestCard from '@/components/mobile/SupportRequestCard.jsx';
 import UpdateAppCard from '@/components/mobile/UpdateAppCard.jsx';
 import { InitialsAvatar } from '@/components/mobile/MobilePrimitives.jsx';
 import { Button } from '@/components/ui/button.jsx';
@@ -18,6 +19,7 @@ import { cn } from '@/lib/utils.js';
  */
 export default function UserAccountPage({
   currentUser,
+  passengerTrips = [],
   serviceAreas,
   governance,
   authMode,
@@ -120,6 +122,8 @@ export default function UserAccountPage({
           <ChangePasswordCard />
 
           <NotificationAlertsCard />
+
+          <SupportRequestCard relatedBookings={passengerTrips} />
 
           <div className="rounded-2xl border border-emerald-950/[0.07] bg-white p-4 text-xs shadow-xs">
             <div className="font-extrabold text-[#12332c]">Service Coverage Area</div>

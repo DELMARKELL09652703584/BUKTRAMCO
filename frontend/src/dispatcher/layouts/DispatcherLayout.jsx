@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  AlertTriangle, CarFront, Clock, FileBarChart2, Navigation, Phone, PlusCircle, Radio, Users,
+  AlertTriangle, CarFront, Clock, FileBarChart2, LifeBuoy, Navigation, Phone, PlusCircle, Radio, Users,
 } from 'lucide-react';
 import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
 import { Button } from '@/components/ui/button.jsx';
@@ -22,6 +22,7 @@ export default function DispatcherLayout({
   fleetCount,
   attentionUnitsCount,
   driversCount,
+  openSupportCount = 0,
   children,
 }) {
   return (
@@ -71,6 +72,7 @@ export default function DispatcherLayout({
           <TabsTrigger value="console"><Radio size={14} /> Dispatch &amp; Range Guard</TabsTrigger>
           <TabsTrigger value="drivers"><Users size={14} /> Driver Monitoring ({driversCount})</TabsTrigger>
           <TabsTrigger value="vehicles"><CarFront size={14} /> Vehicle Monitoring ({fleetCount})</TabsTrigger>
+          <TabsTrigger value="support"><LifeBuoy size={14} /> Support ({openSupportCount})</TabsTrigger>
           <TabsTrigger value="reports"><FileBarChart2 size={14} /> Operational Reports</TabsTrigger>
         </TabsList>
 

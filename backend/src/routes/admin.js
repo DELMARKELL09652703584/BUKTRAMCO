@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { ROLE_PERMISSIONS, roleHasPermission } from '../config/permissions.js';
+import { canCreateRole, ROLE_META, ROLE_PERMISSIONS, roleHasPermission } from '../config/permissions.js';
 import { isSupabaseConfigured } from '../config/supabase.js';
 import { hashPassword } from '../data/seedState.js';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
@@ -19,7 +19,7 @@ router.get('/service-areas', requireAuth, async (req, res, next) => {
   }
 });
 
-router.patch('/service-areas/:id', requireAuth, requirePermission('governance.manage.own'), async (req, res, next) => {
+router.patch('/service-areas/:id', requireAuth, requirePermission('service_areas.manage.own'), async (req, res, next) => {
   try {
     const { authorityStatus, ltfrbConfirmed, baseFarePhp, perKmPhp, minFarePhp, authorityNote } = req.body || {};
     const result = await updateState(s => {
@@ -52,7 +52,7 @@ router.get('/discounts', requireAuth, async (req, res, next) => {
   }
 });
 
-router.post('/discounts', requireAuth, requirePermission('governance.manage.own'), async (req, res, next) => {
+router.post('/discounts', requireAuth, requirePermission('service_areas.manage.own'), async (req, res, next) => {
   try {
     const { name, discountPct = 20, requiresIdCheck = true } = req.body || {};
     if (!name?.trim()) return res.status(400).json({ error: 'Discount policy name is required.' });
@@ -77,7 +77,7 @@ router.post('/discounts', requireAuth, requirePermission('governance.manage.own'
   }
 });
 
-router.patch('/discounts/:id', requireAuth, requirePermission('governance.manage.own'), async (req, res, next) => {
+router.patch('/discounts/:id', requireAuth, requirePermission('service_areas.manage.own'), async (req, res, next) => {
   try {
     const { discountPct, isActive, requiresIdCheck } = req.body || {};
     const result = await updateState(s => {
@@ -96,18 +96,27 @@ router.patch('/discounts/:id', requireAuth, requirePermission('governance.manage
   }
 });
 
-// User & Dispatcher Management
+// User & Personnel Account Management (Page 4 Creation Hierarchy)
 router.get('/users', requireAuth, async (req, res, next) => {
   try {
-    if (!roleHasPermission(req.user.role, 'platform.users.manage') && !roleHasPermission(req.user.role, 'drivers.manage.own')) {
-      return res.status(403).json({ error: 'Not authorized to list users.' });
+    const canManageUsers = roleHasPermission(req.user.role, 'platform.users.manage');
+    const canManageDrivers = roleHasPermission(req.user.role, 'drivers.manage.own');
+    const canAssistPassengers = roleHasPermission(req.user.role, 'users.passenger.assist');
+    if (!canManageUsers && !canManageDrivers && !canAssistPassengers) {
+      return res.status(403).json({ error: 'Not authorized to list user accounts.' });
     }
     const state = await readState();
-    const list = (req.user.role === 'super_admin'
+    let list = req.user.role === 'super_admin'
       ? state.users
-      : state.users.filter(u => u.organizationId === req.user.organizationId))
-      .map(({ passwordHash: _p, ...safe }) => safe);
-    res.json({ users: list });
+      : state.users.filter(u => u.organizationId === req.user.organizationId);
+    if (!canManageUsers) {
+      if (canManageDrivers) {
+        list = list.filter(u => u.role === 'driver');
+      } else if (canAssistPassengers) {
+        list = list.filter(u => u.role === 'passenger');
+      }
+    }
+    res.json({ users: list.map(({ passwordHash: _p, ...safe }) => safe) });
   } catch (err) {
     next(err);
   }
@@ -115,9 +124,6 @@ router.get('/users', requireAuth, async (req, res, next) => {
 
 router.post('/users', requireAuth, async (req, res, next) => {
   try {
-    if (!roleHasPermission(req.user.role, 'platform.users.manage') && !roleHasPermission(req.user.role, 'drivers.manage.own')) {
-      return res.status(403).json({ error: 'Not authorized to create users.' });
-    }
     const { fullName, email, role = 'dispatch', phone = '+63 917 *** 0000', password = 'buktramco2026', driverId = null, organizationId } = req.body || {};
     if (!fullName?.trim() || !email?.trim()) {
       return res.status(400).json({ error: 'Full name and email are required.' });
@@ -125,8 +131,12 @@ router.post('/users', requireAuth, async (req, res, next) => {
     if (!ROLE_PERMISSIONS[role]) {
       return res.status(400).json({ error: 'Invalid role specified.' });
     }
-    if (role === 'super_admin' && req.user.role !== 'super_admin') {
-      return res.status(403).json({ error: 'Only Super Admin can create Super Admin accounts.' });
+    if (!canCreateRole(req.user.role, role)) {
+      const actorLabel = ROLE_META[req.user.role]?.label || req.user.role;
+      const targetLabel = ROLE_META[role]?.label || role;
+      return res.status(403).json({
+        error: `${actorLabel} is not authorized to create '${targetLabel}' accounts under the BUKTRAMCO hierarchy.`,
+      });
     }
 
     const result = await updateState(s => {
@@ -162,7 +172,10 @@ router.post('/users', requireAuth, async (req, res, next) => {
 
 router.patch('/users/:id', requireAuth, async (req, res, next) => {
   try {
-    if (!roleHasPermission(req.user.role, 'platform.users.manage') && !roleHasPermission(req.user.role, 'drivers.manage.own')) {
+    const canManageUsers = roleHasPermission(req.user.role, 'platform.users.manage');
+    const canManageDrivers = roleHasPermission(req.user.role, 'drivers.manage.own');
+    const canAssistPassengers = roleHasPermission(req.user.role, 'users.passenger.assist');
+    if (!canManageUsers && !canManageDrivers && !canAssistPassengers) {
       return res.status(403).json({ error: 'Not authorized to update users.' });
     }
     const { role, isActive, fullName, password } = req.body || {};
@@ -172,15 +185,34 @@ router.patch('/users/:id', requireAuth, async (req, res, next) => {
     const result = await updateState(s => {
       const user = s.users.find(u => u.id === req.params.id);
       if (!user) return { status: 404, error: 'User not found.' };
-      if (role && ROLE_PERMISSIONS[role]) {
-        if (role === 'super_admin' && req.user.role !== 'super_admin') {
-          return { status: 403, error: 'Only Super Admin can assign Super Admin role.' };
+      if (req.user.role !== 'super_admin' && user.organizationId !== req.user.organizationId) {
+        return { status: 403, error: 'Cannot modify accounts from another organization.' };
+      }
+      if (user.role === 'super_admin' && req.user.role !== 'super_admin') {
+        return { status: 403, error: 'Cannot modify Super Admin accounts.' };
+      }
+      if (!canManageUsers) {
+        if (canManageDrivers && user.role !== 'driver') {
+          return { status: 403, error: 'Operations Manager can only update Driver accounts.' };
+        }
+        if (!canManageDrivers && canAssistPassengers && user.role !== 'passenger') {
+          return { status: 403, error: 'Customer Support can only assist Passenger accounts.' };
+        }
+      }
+      if (role && role !== user.role) {
+        if (!ROLE_PERMISSIONS[role] || !canCreateRole(req.user.role, role)) {
+          return { status: 403, error: `Role '${req.user.role}' cannot reassign accounts to '${role}'.` };
         }
         user.role = role;
       }
       if (isActive !== undefined) user.isActive = Boolean(isActive);
       if (fullName?.trim()) user.fullName = fullName.trim();
-      if (password !== undefined) user.passwordHash = hashPassword(String(password));
+      if (password !== undefined) {
+        if (!canManageUsers && !(canManageDrivers && user.role === 'driver')) {
+          return { status: 403, error: 'Not authorized to reset this user password.' };
+        }
+        user.passwordHash = hashPassword(String(password));
+      }
       pushAudit(s, req.user, 'user.update', 'user', user.id, { role: user.role, isActive: user.isActive, passwordReset: Boolean(password) });
       const { passwordHash: _p, ...safe } = user;
       return { user: safe };
@@ -225,8 +257,8 @@ router.patch('/governance', requireAuth, requirePermission('governance.manage.ow
   }
 });
 
-// Database Backup & Recovery (Central Backend)
-router.get('/backup', requireAuth, requirePermission('platform.overview.read'), async (req, res, next) => {
+// Database Backup & Recovery (Strict System Configuration authority: Super Admin & Cooperative Admin)
+router.get('/backup', requireAuth, requirePermission('system.config.manage'), async (req, res, next) => {
   try {
     const snapshot = await exportBackupSnapshot();
     await updateState(s => {
@@ -238,7 +270,7 @@ router.get('/backup', requireAuth, requirePermission('platform.overview.read'), 
   }
 });
 
-router.post('/restore', requireAuth, requirePermission('platform.overview.read'), async (req, res) => {
+router.post('/restore', requireAuth, requirePermission('system.config.manage'), async (req, res) => {
   try {
     const snapshot = req.body;
     const restored = await restoreBackupSnapshot(snapshot);
@@ -258,9 +290,16 @@ router.post('/restore', requireAuth, requirePermission('platform.overview.read')
 router.get('/audit-logs', requireAuth, requirePermission('platform.audit.read'), async (req, res, next) => {
   try {
     const state = await readState();
-    const logs = req.user.role === 'super_admin'
+    let logs = req.user.role === 'super_admin'
       ? state.auditLogs
       : state.auditLogs.filter(a => a.organizationId === req.user.organizationId);
+    if (req.user.role === 'finance') {
+      logs = logs.filter(a =>
+        ['payment', 'remittance', 'governance_settings'].includes(a.entityType)
+        || String(a.action).startsWith('payment.')
+        || String(a.action).startsWith('remittance.'),
+      );
+    }
     res.json({ auditLogs: logs });
   } catch (err) {
     next(err);

@@ -14,6 +14,7 @@ import paymentsRoutes from './routes/payments.js';
 import remittancesRoutes from './routes/remittances.js';
 import adminRoutes from './routes/admin.js';
 import geoRoutes from './routes/geo.js';
+import supportRoutes from './routes/support.js';
 
 export function createApp() {
   const app = express();
@@ -52,6 +53,7 @@ export function createApp() {
   app.use('/api/payments', paymentsRoutes);
   app.use('/api/remittances', remittancesRoutes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/support', supportRoutes);
   app.use('/api', geoRoutes);
 
   app.use('/api', (_req, res) => {

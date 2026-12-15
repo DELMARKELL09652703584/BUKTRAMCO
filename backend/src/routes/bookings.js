@@ -14,6 +14,9 @@ router.get('/', requireAuth, async (req, res, next) => {
   try {
     const state = await readState();
     const { role, id: userId, fullName, driverId, organizationId } = req.user;
+    if (role === 'super_admin') {
+      return res.status(403).json({ error: 'Super Admin role is restricted from operational booking records.' });
+    }
     let items = state.bookings.filter(b => b.organizationId === organizationId);
     if (role === 'passenger') {
       items = items.filter(b => b.passengerUserId === userId || b.passenger === fullName);

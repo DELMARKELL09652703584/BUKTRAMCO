@@ -58,6 +58,13 @@ async function upsertRows(sb, table, rows, options) {
   }
 }
 
+function isMissingTableError(err) {
+  if (!err) return false;
+  return err.code === '42P01'
+    || err.code === 'PGRST205'
+    || /could not find the table|does not exist|schema cache/i.test(err.message || '');
+}
+
 /**
  * Loads full state from Supabase when configured, or from local JSON store otherwise.
  */
@@ -71,7 +78,7 @@ export async function readState() {
     orgs, users, areas, stations, drivers, vehicles, policies,
     bookings, schedules, assignments, responses, statusHistory,
     payments, remittances, sessions, downtime, discounts, gpsLogs,
-    feedback, notifications, auditLogs, governance,
+    feedback, notifications, auditLogs, governance, supportTicketsRes,
   ] = await Promise.all([
     sb.from('organizations').select('*').order('id'),
     sb.from('app_users').select('*').order('id'),
@@ -95,6 +102,7 @@ export async function readState() {
     sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(40),
     sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(80),
     sb.from('governance_settings').select('*').eq('organization_id', 'ORG-001').maybeSingle(),
+    sb.from('support_tickets').select('*').order('created_at', { ascending: false }),
   ]);
 
   const errors = [
@@ -105,6 +113,10 @@ export async function readState() {
   ]
     .map(r => r.error)
     .filter(Boolean);
+
+  if (supportTicketsRes?.error && !isMissingTableError(supportTicketsRes.error)) {
+    errors.push(supportTicketsRes.error);
+  }
 
   if (errors.length) {
     throw new Error(`Supabase query failed: ${errors[0].message}`);
@@ -257,6 +269,13 @@ export async function readState() {
     downtimeRecords: (downtime.data || []).map(d => ({
       id: d.id, organizationId: d.organization_id, vehicleId: d.vehicle_id, reason: d.reason,
       notes: d.notes, startedAt: d.started_at, resolvedAt: d.resolved_at, resolvedBy: d.resolved_by,
+    })),
+    supportTickets: supportTicketsRes?.error ? [] : (supportTicketsRes?.data || []).map(t => ({
+      id: t.id, organizationId: t.organization_id, requesterUserId: t.requester_user_id,
+      requesterName: t.requester_name, requesterRole: t.requester_role, bookingId: t.booking_id,
+      category: t.category, priority: t.priority, subject: t.subject, description: t.description,
+      status: t.status, assignedToRole: t.assigned_to_role, resolutionNote: t.resolution_note,
+      resolvedBy: t.resolved_by, createdAt: t.created_at, updatedAt: t.updated_at,
     })),
     notifications: (notifications.data || []).map(n => ({
       id: n.id,
@@ -555,4 +574,20 @@ export async function syncToSupabase(state) {
       created_at: a.createdAt || new Date().toISOString(),
     }))),
   ]);
+
+  if ((state.supportTickets || []).length > 0) {
+    try {
+      await upsertRows(sb, 'support_tickets', state.supportTickets.map(t => ({
+        id: t.id, organization_id: t.organizationId || 'ORG-001', requester_user_id: t.requesterUserId || null,
+        requester_name: t.requesterName, requester_role: t.requesterRole, booking_id: t.bookingId || null,
+        category: t.category || 'General', priority: t.priority || 'normal',
+        subject: t.subject, description: t.description, status: t.status || 'open',
+        assigned_to_role: t.assignedToRole || 'customer_support', resolution_note: t.resolutionNote || null,
+        resolved_by: t.resolvedBy || null, created_at: t.createdAt || new Date().toISOString(),
+        updated_at: t.updatedAt || new Date().toISOString(),
+      })));
+    } catch (err) {
+      if (!isMissingTableError(err)) throw err;
+    }
+  }
 }

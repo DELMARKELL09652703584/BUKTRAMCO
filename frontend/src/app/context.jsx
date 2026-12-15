@@ -116,6 +116,7 @@ export function AppProvider({ children }) {
   const [chargingStations, setChargingStations] = useState([]);
   const [chargingSessions, setChargingSessions] = useState([]);
   const [downtimeRecords, setDowntimeRecords] = useState([]);
+  const [supportTickets, setSupportTickets] = useState([]);
   const [gpsLogs, setGpsLogs] = useState([]);
   const [rangePolicy, setRangePolicyState] = useState({ pickupEstimateKm: 2, chargingAccessKm: 10, reserveKm: 10, lowBatteryThresholdPct: 25 });
   const [governance, setGovernance] = useState({ phase1CashEnabled: true, phase1QrPhEnabled: true, phase2Provider: 'none', phase2Approved: false, ltfrbRegionXConfirmed: false, manualDispatchFallback: false, ra10173DpoContact: 'dpo@buktramco.example.ph' });
@@ -180,6 +181,7 @@ export function AppProvider({ children }) {
     setChargingStations(data.chargingStations || []);
     setChargingSessions(data.chargingSessions || []);
     setDowntimeRecords(data.downtimeRecords || []);
+    setSupportTickets(data.supportTickets || []);
     setGpsLogs(data.gpsLogs || []);
     if (data.rangePolicy) setRangePolicyState(data.rangePolicy);
     if (data.governance) setGovernance(data.governance);
@@ -297,7 +299,7 @@ export function AppProvider({ children }) {
                 window.history.replaceState(null, '', targetPath);
               }
             }
-            if (['super_admin', 'management', 'dispatch', 'finance'].includes(data.user.role)) {
+            if (['super_admin', 'cooperative_admin', 'executive_management', 'operations_manager', 'management', 'dispatch', 'finance', 'fleet_officer', 'customer_support'].includes(data.user.role)) {
               setAdminProfileState(data.user.role);
             }
           }
@@ -351,9 +353,13 @@ export function AppProvider({ children }) {
                   sendBrowserNotification('New BUKTRAMCO Ride Request', `${p.pickup || 'Pickup'} -> ${p.dropoff || 'Dropoff'}`, p.id);
                   pushToastRef.current?.('New ride request waiting for driver confirmation!');
                 }
-              } else if ((actor?.role === 'dispatch' || actor?.role === 'super_admin' || actor?.role === 'management') && msg.event === 'booking.created') {
+              } else if ((actor?.role === 'dispatch' || actor?.role === 'operations_manager' || actor?.role === 'cooperative_admin') && msg.event === 'booking.created') {
                 playNotificationChime('booking');
                 sendBrowserNotification('New Corridor Booking', `${p.pickup || ''} -> ${p.dropoff || ''}`, p.id);
+              } else if ((actor?.role === 'customer_support' || actor?.role === 'operations_manager') && msg.event === 'support.created') {
+                playNotificationChime('booking');
+                sendBrowserNotification('New Support Request', `${p.id || ''}: ${p.subject || 'New ticket'}`, p.id);
+                pushToastRef.current?.(`New support ticket ${p.id || ''}: ${p.subject || ''}`);
               } else if (actor?.role === 'passenger' && (msg.event === 'booking.accepted' || msg.event === 'booking.updated')) {
                 if (!p.passengerUserId || p.passengerUserId === actor.id) {
                   playNotificationChime('status');
@@ -1076,6 +1082,30 @@ export function AppProvider({ children }) {
     }
   }, []);
 
+  const createSupportTicket = useCallback(async (payload) => {
+    try {
+      const res = await apiRequest('/api/support', { method: 'POST', body: payload });
+      await refreshBootstrap();
+      pushToast(`Support ticket ${res.ticket.id} submitted.`);
+      return res.ticket;
+    } catch (err) {
+      pushToast(err.message, 'error');
+      return null;
+    }
+  }, [pushToast, refreshBootstrap]);
+
+  const updateSupportTicket = useCallback(async (id, payload) => {
+    try {
+      const res = await apiRequest(`/api/support/${id}`, { method: 'PATCH', body: payload });
+      await refreshBootstrap();
+      pushToast(`Support ticket ${id} updated (${res.ticket.status}).`);
+      return res.ticket;
+    } catch (err) {
+      pushToast(err.message, 'error');
+      return null;
+    }
+  }, [pushToast, refreshBootstrap]);
+
   const resetDemo = useCallback(async () => {
     try {
       await apiRequest('/api/admin/reset-demo', { method: 'POST' });
@@ -1132,6 +1162,7 @@ export function AppProvider({ children }) {
     chargingStations,
     chargingSessions,
     downtimeRecords,
+    supportTickets,
     gpsLogs,
     rangePolicy,
     setRangePolicy,
@@ -1202,6 +1233,8 @@ export function AppProvider({ children }) {
     updateUser,
     updateGovernance,
     createOrganization,
+    createSupportTicket,
+    updateSupportTicket,
     markAllNotificationsRead,
     exportBackup,
     restoreBackup,

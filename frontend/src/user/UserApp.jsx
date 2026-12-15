@@ -400,6 +400,7 @@ export default function UserApp() {
         {tab === 'account' && (
           <UserAccountPage
             currentUser={currentUser}
+            passengerTrips={passengerTrips}
             serviceAreas={serviceAreas}
             governance={governance}
             authMode={authMode}

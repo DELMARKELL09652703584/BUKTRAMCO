@@ -24,14 +24,17 @@ export function createSeedState() {
 
   return {
     organizations: [
-      { id: 'ORG-001', name: 'BUKTRAMCO EV Taxi', region: 'Valencia & Malaybalay', units: 2, members: 12, status: 'Pilot active', scope: 'Client portal available' },
-      { id: 'DEMO-002', name: 'Sample Cooperative North', region: 'Demo region', units: 2, members: 10, status: 'Setup sample', scope: 'Preview data' },
+      { id: 'ORG-001', name: 'BUKTRAMCO EV Taxi', region: 'Valencia & Malaybalay', units: 2, members: 16, status: 'Active', scope: 'Primary cooperative organization' },
     ],
     users: [
       { id: 'USR-SA', organizationId: 'ORG-001', fullName: 'System Technical Admin', email: 'techadmin@buktramco.ph', phoneMasked: '+63 917 *** 0001', role: 'super_admin', driverId: null, passwordHash: 'demo:buktramco2026', ra10173ConsentAt: min(1440), isActive: true },
-      { id: 'USR-MGT', organizationId: 'ORG-001', fullName: 'Elena Bautista', email: 'management@buktramco.ph', phoneMasked: '+63 917 *** 0101', role: 'management', driverId: null, passwordHash: 'demo:buktramco2026', ra10173ConsentAt: min(1440), isActive: true },
-      { id: 'USR-DSP', organizationId: 'ORG-001', fullName: 'Carlo Vega', email: 'dispatch@buktramco.ph', phoneMasked: '+63 917 *** 0201', role: 'dispatch', driverId: null, passwordHash: 'demo:buktramco2026', ra10173ConsentAt: min(1440), isActive: true },
+      { id: 'USR-CA', organizationId: 'ORG-001', fullName: 'Ramon Villanueva', email: 'coopadmin@buktramco.ph', phoneMasked: '+63 917 *** 0002', role: 'cooperative_admin', driverId: null, passwordHash: 'demo:buktramco2026', ra10173ConsentAt: min(1440), isActive: true },
+      { id: 'USR-EX', organizationId: 'ORG-001', fullName: 'Board Chairperson', email: 'board@buktramco.ph', phoneMasked: '+63 917 *** 0003', role: 'executive_management', driverId: null, passwordHash: 'demo:buktramco2026', ra10173ConsentAt: min(1440), isActive: true },
+      { id: 'USR-MGT', organizationId: 'ORG-001', fullName: 'Elena Bautista', email: 'management@buktramco.ph', phoneMasked: '+63 917 *** 0101', role: 'operations_manager', driverId: null, passwordHash: 'demo:buktramco2026', ra10173ConsentAt: min(1440), isActive: true },
       { id: 'USR-FIN', organizationId: 'ORG-001', fullName: 'Marites Lim', email: 'finance@buktramco.ph', phoneMasked: '+63 917 *** 0301', role: 'finance', driverId: null, passwordHash: 'demo:buktramco2026', ra10173ConsentAt: min(1440), isActive: true },
+      { id: 'USR-DSP', organizationId: 'ORG-001', fullName: 'Carlo Vega', email: 'dispatch@buktramco.ph', phoneMasked: '+63 917 *** 0201', role: 'dispatch', driverId: null, passwordHash: 'demo:buktramco2026', ra10173ConsentAt: min(1440), isActive: true },
+      { id: 'USR-FM', organizationId: 'ORG-001', fullName: 'Lester Dizon', email: 'fleet@buktramco.ph', phoneMasked: '+63 917 *** 0401', role: 'fleet_officer', driverId: null, passwordHash: 'demo:buktramco2026', ra10173ConsentAt: min(1440), isActive: true },
+      { id: 'USR-CS', organizationId: 'ORG-001', fullName: 'Clarisse Navarro', email: 'support@buktramco.ph', phoneMasked: '+63 917 *** 0501', role: 'customer_support', driverId: null, passwordHash: 'demo:buktramco2026', ra10173ConsentAt: min(1440), isActive: true },
       { id: 'USR-DRV-01', organizationId: 'ORG-001', fullName: 'Marco Reyes', email: 'marco.reyes@buktramco.ph', phoneMasked: '+63 917 *** 1041', role: 'driver', driverId: 'DRV-01', passwordHash: 'demo:buktramco2026', ra10173ConsentAt: min(1440), isActive: true },
       { id: 'USR-DRV-02', organizationId: 'ORG-001', fullName: 'Jessa Lim', email: 'jessa.lim@buktramco.ph', phoneMasked: '+63 917 *** 2088', role: 'driver', driverId: 'DRV-02', passwordHash: 'demo:buktramco2026', ra10173ConsentAt: min(1440), isActive: true },
       { id: 'USR-PAX-01', organizationId: 'ORG-001', fullName: 'Alex Santos', email: 'alex.santos@passenger.ph', phoneMasked: '+63 917 *** 9001', role: 'passenger', driverId: null, passwordHash: 'demo:buktramco2026', ra10173ConsentAt: min(1440), isActive: true },
@@ -92,6 +95,9 @@ export function createSeedState() {
     ],
     chargingSessions: [],
     downtimeRecords: [],
+    supportTickets: [
+      { id: 'SUP-001', organizationId: 'ORG-001', requesterUserId: 'USR-PAX-01', requesterName: 'Alex Santos', requesterRole: 'passenger', bookingId: 'BK-2040', category: 'Lost & Found', priority: 'normal', subject: 'Umbrella inquiry from morning ride', description: 'Checking if a black folding umbrella was left in EV-01 after dropping at San Carlos.', status: 'resolved', assignedToRole: 'customer_support', resolutionNote: 'Confirmed with Marco Reyes; returned at Valencia City Plaza hub.', resolvedBy: 'Clarisse Navarro', createdAt: min(35), updatedAt: min(20) },
+    ],
     notifications: [
       { id: 'NTF-1', organizationId: 'ORG-001', type: 'info', targetRole: 'all', read: false, text: 'EV-01 and EV-02 active on Valencia – Malaybalay corridor.', time: '5 min ago' },
       { id: 'NTF-2', organizationId: 'ORG-001', type: 'success', targetRole: 'all', read: false, text: 'BK-2040 completed and reconciled (QR Ph).', time: '25 min ago' },

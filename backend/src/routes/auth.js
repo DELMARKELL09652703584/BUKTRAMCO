@@ -129,7 +129,7 @@ router.post('/demo-switch', async (req, res, next) => {
         }
       }
     } else if (role) {
-      user = state.users.find(u => u.role === role);
+      user = state.users.find(u => u.role === role || (role === 'management' && u.role === 'operations_manager'));
     }
     if (!user) {
       return res.status(404).json({ error: 'Requested demo account was not found.' });

@@ -2,6 +2,10 @@ import React from 'react';
 import { KeyRound, UserPlus } from 'lucide-react';
 import { CreateUserModal } from '@/admin/components/AdminModals.jsx';
 import { useApp } from '@/app/context.jsx';
+import {
+  canCreateRole, formatRoleLabel, getCreatableRoles, ROLE_META,
+} from '@/app/permissions.js';
+import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog.jsx';
@@ -11,17 +15,25 @@ import { Switch } from '@/components/ui/switch.jsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
 
 /**
- * RBAC User & Dispatcher account management page supporting role filtering,
- * role reassignment, password resets, active toggles, and account provisioning.
+ * RBAC User & Personnel account management enforcing Page 4 Account Creation Hierarchy
+ * across all 10 system roles, with role filtering, password resets, and active toggles.
  */
-export default function UsersManagementPage({ filterRole = null, title = 'User & Dispatcher Management' }) {
-  const { users, drivers, createUser, updateUser, pushToast } = useApp();
+export default function UsersManagementPage({ filterRole = null, title = 'User & Personnel Accounts' }) {
+  const { currentUser, users, drivers, createUser, updateUser, pushToast } = useApp();
+  const actorRole = currentUser?.role || '';
+  const creatableRoles = getCreatableRoles(actorRole);
+  const canProvision = creatableRoles.length > 0 && (!filterRole || canCreateRole(actorRole, filterRole));
+  const defaultNewRole = filterRole && canCreateRole(actorRole, filterRole)
+    ? filterRole
+    : (creatableRoles[0] || '');
+
   const [roleFilter, setRoleFilter] = React.useState(filterRole || 'all');
   const [addOpen, setAddOpen] = React.useState(false);
   const [fullName, setFullName] = React.useState('');
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
-  const [role, setRole] = React.useState(filterRole || 'dispatch');
+  const [role, setRole] = React.useState(defaultNewRole);
+  const effectiveNewRole = creatableRoles.includes(role) ? role : defaultNewRole;
   const [phone, setPhone] = React.useState('');
   const [driverId, setDriverId] = React.useState('');
 
@@ -37,9 +49,9 @@ export default function UsersManagementPage({ filterRole = null, title = 'User &
       fullName,
       email,
       ...(password.trim() ? { password: password.trim() } : {}),
-      role,
+      role: effectiveNewRole,
       phone,
-      driverId: role === 'driver' ? driverId : null,
+      driverId: effectiveNewRole === 'driver' ? driverId : null,
     });
     if (res) {
       setFullName('');
@@ -65,26 +77,36 @@ export default function UsersManagementPage({ filterRole = null, title = 'User &
     }
   }
 
+  const canResetRowPassword = target => {
+    if (target.role === 'super_admin' && actorRole !== 'super_admin') return false;
+    if (['super_admin', 'cooperative_admin'].includes(actorRole)) return true;
+    return ['operations_manager', 'management'].includes(actorRole) && target.role === 'driver';
+  };
+
   return (
     <Card className="admin-surface-card">
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
         <div>
           <CardTitle>{title}</CardTitle>
-          <CardDescription>Create and manage authenticated RBAC accounts for Dispatchers, Management, Finance, Drivers, and Passengers</CardDescription>
+          <CardDescription>
+            {actorRole === 'super_admin' && 'Super Admin provisions Cooperative Admin accounts and monitors system users.'}
+            {actorRole === 'cooperative_admin' && 'Cooperative Admin provisions Executive Management, Operations, Finance, Dispatch, Fleet, Support & Driver accounts.'}
+            {['operations_manager', 'management'].includes(actorRole) && 'Operations Manager manages cooperative Driver accounts and credentials.'}
+            {actorRole === 'customer_support' && 'Customer Support passenger account status assistance view.'}
+          </CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!filterRole && (
             <select value={roleFilter} onChange={e => setRoleFilter(e.target.value)} className="h-9 rounded-xl border border-input bg-white px-3 text-xs font-bold text-[#184a3a]">
               <option value="all">All roles</option>
-              <option value="super_admin">Super Admin</option>
-              <option value="management">Management</option>
-              <option value="dispatch">Dispatchers</option>
-              <option value="finance">Finance</option>
-              <option value="driver">Drivers</option>
-              <option value="passenger">Passengers</option>
+              {Object.keys(ROLE_META).map(r => (
+                <option key={r} value={r}>{ROLE_META[r].label}</option>
+              ))}
             </select>
           )}
-          <Button size="sm" onClick={() => setAddOpen(true)}><UserPlus size={14} /> Add account</Button>
+          {canProvision && (
+            <Button size="sm" onClick={() => setAddOpen(true)}><UserPlus size={14} /> Add account</Button>
+          )}
         </div>
       </CardHeader>
       <CardContent>
@@ -100,42 +122,59 @@ export default function UsersManagementPage({ filterRole = null, title = 'User &
             </TableRow>
           </TableHeader>
           <TableBody>
-            {visible.map(u => (
-              <TableRow key={u.id}>
-                <TableCell>
-                  <div className="font-extrabold text-[#12332c]">{u.fullName}</div>
-                  <div className="text-[10.5px] font-medium text-[#6d8c83]">{u.id}</div>
-                </TableCell>
-                <TableCell className="text-xs font-medium">{u.email}</TableCell>
-                <TableCell>
-                  <select
-                    value={u.role}
-                    onChange={e => updateUser(u.id, { role: e.target.value })}
-                    className="h-8.5 rounded-lg border border-input bg-white px-2.5 text-xs font-bold capitalize text-[#184a3a]"
-                  >
-                    {['super_admin', 'management', 'dispatch', 'finance', 'driver', 'passenger'].map(r => (
-                      <option key={r} value={r}>{r.replace('_', ' ')}</option>
-                    ))}
-                  </select>
-                </TableCell>
-                <TableCell className="text-xs text-[#607f76]">{u.phoneMasked || '—'}</TableCell>
-                <TableCell>
-                  <Switch checked={u.isActive !== false} onCheckedChange={checked => updateUser(u.id, { isActive: checked })} />
-                </TableCell>
-                <TableCell className="text-right">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => { setResetTarget(u); setNewUserPassword(''); }}
-                    className="h-8 gap-1 rounded-lg text-[11px] font-bold"
-                  >
-                    <KeyRound size={12} />
-                    Reset Password
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
+            {visible.map(u => {
+              const editableRole = canCreateRole(actorRole, u.role);
+              return (
+                <TableRow key={u.id}>
+                  <TableCell>
+                    <div className="font-extrabold text-[#12332c]">{u.fullName}</div>
+                    <div className="text-[10.5px] font-medium text-[#6d8c83]">{u.id}</div>
+                  </TableCell>
+                  <TableCell className="text-xs font-medium">{u.email}</TableCell>
+                  <TableCell>
+                    {editableRole && creatableRoles.length > 1 ? (
+                      <select
+                        value={u.role}
+                        onChange={e => updateUser(u.id, { role: e.target.value })}
+                        className="h-8.5 rounded-lg border border-input bg-white px-2.5 text-xs font-bold text-[#184a3a]"
+                      >
+                        {creatableRoles.map(r => (
+                          <option key={r} value={r}>{formatRoleLabel(r)}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <Badge variant="outline" className="text-[11px] font-bold text-[#184a3a]">
+                        {formatRoleLabel(u.role)}
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-xs text-[#607f76]">{u.phoneMasked || '—'}</TableCell>
+                  <TableCell>
+                    <Switch
+                      checked={u.isActive !== false}
+                      disabled={u.role === 'super_admin' && actorRole !== 'super_admin'}
+                      onCheckedChange={checked => updateUser(u.id, { isActive: checked })}
+                    />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {canResetRowPassword(u) ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => { setResetTarget(u); setNewUserPassword(''); }}
+                        className="h-8 gap-1 rounded-lg text-[11px] font-bold"
+                      >
+                        <KeyRound size={12} />
+                        Reset Password
+                      </Button>
+                    ) : (
+                      <span className="text-[11px] text-[#8ba49d]">View only</span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </CardContent>
@@ -149,8 +188,10 @@ export default function UsersManagementPage({ filterRole = null, title = 'User &
         setEmail={setEmail}
         password={password}
         setPassword={setPassword}
-        role={role}
+        role={effectiveNewRole}
         setRole={setRole}
+        creatableRoles={creatableRoles}
+        formatRoleLabel={formatRoleLabel}
         driverId={driverId}
         setDriverId={setDriverId}
         drivers={drivers}

@@ -1,4 +1,5 @@
 import React from 'react';
+import SupportTicketsPage from '@/admin/pages/SupportTicketsPage.jsx';
 import { useApp } from '@/app/context.jsx';
 import { TabsContent } from '@/components/ui/tabs.jsx';
 import DispatchModals from '@/dispatcher/components/DispatchModals.jsx';
@@ -16,7 +17,7 @@ import './styles/dispatcher.css';
  */
 export default function DispatcherApp() {
   const {
-    fleet, drivers, bookings, chargingStations, rangePolicy, governance, pilotMetrics,
+    fleet, drivers, bookings, supportTickets, chargingStations, rangePolicy, governance, pilotMetrics,
     assignBooking, autoMatchBooking, cancelBooking, createBooking, setRangePolicy, updateGovernance, pushToast,
   } = useApp();
 
@@ -121,6 +122,7 @@ export default function DispatcherApp() {
   const appCount = bookings.filter(b => b.channel === 'app').length;
   const hotlineCount = bookings.filter(b => b.channel === 'hotline').length;
   const hailCount = bookings.filter(b => b.channel === 'street-hail').length;
+  const openSupportCount = (supportTickets || []).filter(t => ['open', 'in-review', 'escalated'].includes(t.status)).length;
 
   return (
     <>
@@ -135,6 +137,7 @@ export default function DispatcherApp() {
         fleetCount={fleet.length}
         attentionUnitsCount={attentionUnitsCount}
         driversCount={drivers.length}
+        openSupportCount={openSupportCount}
       >
         <TabsContent value="console">
           <DispatchQueuePage
@@ -166,6 +169,10 @@ export default function DispatcherApp() {
 
         <TabsContent value="vehicles">
           <VehicleMonitoringPage fleet={fleet} />
+        </TabsContent>
+
+        <TabsContent value="support">
+          <SupportTicketsPage embedded />
         </TabsContent>
 
         <TabsContent value="reports">
