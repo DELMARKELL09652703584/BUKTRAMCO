@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog.jsx';
-import { Input } from '@/components/ui/input.jsx';
+import { Input, Textarea } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
@@ -377,12 +377,12 @@ export default function SupportTicketsPage({ embedded = false }) {
             </div>
             <div className="space-y-1">
               <Label>Details</Label>
-              <textarea
+              <Textarea
                 rows={3}
                 value={description}
                 onChange={e => setDescription(e.target.value)}
                 placeholder="Describe what happened..."
-                className="w-full rounded-xl border border-input bg-white p-3 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-950/15"
+                className="text-xs"
                 required
               />
             </div>
@@ -419,12 +419,12 @@ export default function SupportTicketsPage({ embedded = false }) {
             </div>
             <div className="space-y-1">
               <Label>Resolution / Action Notes</Label>
-              <textarea
+              <Textarea
                 rows={3}
                 value={editResolution}
                 onChange={e => setEditResolution(e.target.value)}
                 placeholder="Notes shared with requester and management..."
-                className="w-full rounded-xl border border-input bg-white p-3 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-950/15"
+                className="text-xs"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">

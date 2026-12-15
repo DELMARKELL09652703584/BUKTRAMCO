@@ -121,6 +121,11 @@ export function statusTone(status) {
     submitted: 'bg-amber-100 text-amber-800 ring-amber-200',
     verified: 'bg-emerald-100 text-emerald-800 ring-emerald-200',
     flagged: 'bg-rose-100 text-rose-800 ring-rose-200',
+    open: 'bg-amber-100 text-amber-800 ring-amber-200',
+    'in-review': 'bg-sky-100 text-sky-800 ring-sky-200',
+    escalated: 'bg-rose-100 text-rose-800 ring-rose-200',
+    resolved: 'bg-emerald-100 text-emerald-800 ring-emerald-200',
+    closed: 'bg-slate-200 text-slate-700 ring-slate-300',
     operational: 'bg-emerald-100 text-emerald-800 ring-emerald-200',
     busy: 'bg-amber-100 text-amber-800 ring-amber-200',
     pilot_active: 'bg-emerald-100 text-emerald-800 ring-emerald-200',
@@ -131,9 +136,11 @@ export function statusTone(status) {
 
 export function statusLabel(status) {
   if (status === 'pilot_active') return 'Active';
-  if (status === 'planned_authority_pending') return 'Authority pending';
+  if (status === 'planned_authority_pending') return 'Authority Pending';
   if (status === 'driver-en-route') return 'Driver En Route';
   if (status === 'in-progress') return 'In Progress';
+  if (status === 'in-review') return 'In Review';
+  if (status === 'pending-verify') return 'Pending Verify';
   return String(status || '').replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 }
 

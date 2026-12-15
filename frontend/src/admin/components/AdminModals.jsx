@@ -1,36 +1,9 @@
 import React from 'react';
-import { Eye, EyeOff } from 'lucide-react';
 import { AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog.jsx';
-import { Input } from '@/components/ui/input.jsx';
+import { Input, PasswordInput } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
-
-function PasswordField({ id, value, onChange, placeholder, required = false, minLength = 6 }) {
-  const [visible, setVisible] = React.useState(false);
-  return (
-    <div className="relative mt-1">
-      <Input
-        id={id}
-        type={visible ? 'text' : 'password'}
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        minLength={minLength}
-        required={required}
-        className="bg-white pr-10"
-      />
-      <button
-        type="button"
-        onClick={() => setVisible(v => !v)}
-        aria-label={visible ? 'Hide password' : 'Show password'}
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6d8c83] hover:text-[#184a3a] cursor-pointer"
-      >
-        {visible ? <EyeOff size={15} /> : <Eye size={15} />}
-      </button>
-    </div>
-  );
-}
 
 /**
  * Audit inspection dialog showing booking status transition history and schedule lock.
@@ -167,10 +140,12 @@ export function AddDriverModal({
             </div>
             <div>
               <Label>Initial password (min. 6 chars)</Label>
-              <PasswordField
+              <PasswordInput
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="Create driver password"
+                minLength={6}
+                wrapperClassName="mt-1"
                 required
               />
             </div>
@@ -220,10 +195,12 @@ export function DriverAccountModal({
           </div>
           <div>
             <Label>New password (min. 6 chars)</Label>
-            <PasswordField
+            <PasswordInput
               value={password}
               onChange={e => setPassword(e.target.value)}
               placeholder="Enter new driver password"
+              minLength={6}
+              wrapperClassName="mt-1"
               required
             />
           </div>
@@ -304,10 +281,12 @@ export function CreateUserModal({
           <div><Label>Work Email</Label><Input type="email" value={email} onChange={e => setEmail(e.target.value)} required className="mt-1" /></div>
           <div>
             <Label>Initial Password (min. 6 chars)</Label>
-            <PasswordField
+            <PasswordInput
               value={password}
               onChange={e => setPassword(e.target.value)}
               placeholder="Minimum 6 characters"
+              minLength={6}
+              wrapperClassName="mt-1"
               required={false}
             />
           </div>

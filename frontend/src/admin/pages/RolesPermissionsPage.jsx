@@ -131,9 +131,13 @@ export default function RolesPermissionsPage() {
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#edf3f0] pb-4">
           <div>
             <CardTitle>BUKTRAMCO Access Control Matrix</CardTitle>
-            <CardDescription>
-              A = Authorized access · V = View only · L = Limited access · T = Technical access · — = No access
-            </CardDescription>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-800">A = Authorized</span>
+              <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 text-sky-700">V = View Only</span>
+              <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-amber-800">L = Limited</span>
+              <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-indigo-700">T = Technical</span>
+              <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-slate-600">— = Restricted</span>
+            </div>
           </div>
           <AdminSearchInput value={query} onChange={setQuery} placeholder="Search roles or permissions..." />
         </CardHeader>

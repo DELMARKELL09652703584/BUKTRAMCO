@@ -207,7 +207,7 @@ export default function AdminOverviewPage({
               Most frequent tasks for your role
             </span>
           </div>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(195px,1fr))]">
             {quickActions.map(action => {
               const Icon = action.icon;
               return (

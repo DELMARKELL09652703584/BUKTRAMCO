@@ -1,5 +1,6 @@
 import React from 'react';
 import { CalendarClock, MapPinned, ShieldCheck, Sparkles, XCircle } from 'lucide-react';
+import { AdminEmptyState } from '@/admin/components/AdminPrimitives.jsx';
 import { Alert, AlertDescription } from '@/components/ui/alert.jsx';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
@@ -24,11 +25,11 @@ export default function BookingQueuePanel({
   onCancelBooking,
 }) {
   return (
-    <Card>
+    <Card className="portal-surface-card">
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-[#edf3f0] pb-4">
         <div>
-          <CardTitle>Booking queue &amp; management</CardTitle>
-          <CardDescription>Digital app, hotline, and street-hail trips</CardDescription>
+          <CardTitle>Booking Queue &amp; Dispatch</CardTitle>
+          <CardDescription>Digital app, hotline, and street-hail trips awaiting coordination</CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {[
@@ -100,7 +101,7 @@ export default function BookingQueuePanel({
                 {b.status === 'pending' && (
                   <div className="flex justify-end gap-1 pt-0.5" onClick={e => e.stopPropagation()}>
                     <Button size="sm" variant="secondary" onClick={() => onAutoMatch(b.id)} className="h-7 rounded-lg px-2.5 text-[10.5px] font-bold">
-                      <Sparkles size={11} /> Auto-match
+                      <Sparkles size={11} /> Auto-Match
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => onCancelBooking(b.id)} className="h-7 rounded-lg px-2 text-[10px] text-rose-700 hover:bg-rose-50">
                       <XCircle size={13} />
@@ -111,7 +112,13 @@ export default function BookingQueuePanel({
             </div>
           </div>
         )) : (
-          <p className="py-10 text-center text-sm text-muted-foreground">No matching bookings in this queue view.</p>
+          <AdminEmptyState
+            icon={CalendarClock}
+            title="No bookings in this queue view"
+            description="Switch queue tabs or wait for incoming passenger & hotline bookings."
+            actionLabel={queueFilter !== 'all' ? 'Show all queue' : undefined}
+            onAction={queueFilter !== 'all' ? () => setQueueFilter('all') : undefined}
+          />
         )}
 
         <Alert className="rounded-xl">

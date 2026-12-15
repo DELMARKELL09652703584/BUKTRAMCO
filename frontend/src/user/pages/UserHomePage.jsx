@@ -72,7 +72,7 @@ export default function UserHomePage({
 
       {!showTracking && !showReceipt && (
         <div className="grid grid-cols-3 gap-2.5 pt-0.5">
-          <QuickAction icon={Route} label="My trips" sub={`${passengerTripsCount} total`} onClick={() => onNavigateTab('trips')} />
+          <QuickAction icon={Route} label="My Trips" sub={`${passengerTripsCount} total`} onClick={() => onNavigateTab('trips')} />
           <QuickAction icon={Wallet} label="Payments" sub={`${passengerPaymentsCount} receipts`} onClick={() => onNavigateTab('payments')} />
           <QuickAction icon={Shield} label="Account" sub="Profile & ID" onClick={() => onNavigateTab('account')} />
         </div>

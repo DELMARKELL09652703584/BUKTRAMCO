@@ -8,7 +8,7 @@ import ChangePasswordCard from '@/components/mobile/ChangePasswordCard.jsx';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog.jsx';
-import { Input } from '@/components/ui/input.jsx';
+import { Input, PasswordInput } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
 import { cn } from '@/lib/utils.js';
 
@@ -170,7 +170,7 @@ export default function TopBar() {
                         </div>
                         <div className="space-y-1">
                           <Label htmlFor="login-pass">Password</Label>
-                          <Input id="login-pass" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter password" required />
+                          <PasswordInput id="login-pass" value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter password" required />
                         </div>
                       </div>
                       {authError && <p className="text-xs font-semibold text-rose-600">{authError}</p>}

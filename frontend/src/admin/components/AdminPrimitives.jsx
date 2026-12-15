@@ -2,6 +2,7 @@ import React from 'react';
 import { Inbox, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button.jsx';
 import { Input } from '@/components/ui/input.jsx';
+import { Select } from '@/components/ui/select.jsx';
 import { cn } from '@/lib/utils.js';
 
 /**
@@ -37,16 +38,9 @@ export function AdminSearchInput({ value, onChange, placeholder = 'Search...', c
  * Consistent styled native select element across Admin forms and table toolbars.
  */
 export const AdminSelect = React.forwardRef(({ className, children, ...props }, ref) => (
-  <select
-    ref={ref}
-    className={cn(
-      'h-9.5 rounded-xl border border-[#d2e2db] bg-white px-3 text-[12.5px] font-semibold text-[#133b30] shadow-xs transition focus:border-[#184a3a] focus:outline-none focus:ring-2 focus:ring-[#184a3a]/15 disabled:cursor-not-allowed disabled:bg-[#f5f8f7] disabled:opacity-65 cursor-pointer',
-      className,
-    )}
-    {...props}
-  >
+  <Select ref={ref} className={className} {...props}>
     {children}
-  </select>
+  </Select>
 ));
 AdminSelect.displayName = 'AdminSelect';
 

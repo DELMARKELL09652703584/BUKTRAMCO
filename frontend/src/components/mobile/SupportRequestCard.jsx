@@ -3,8 +3,9 @@ import { ChevronDown, ChevronUp, LifeBuoy, Send } from 'lucide-react';
 import { useApp } from '@/app/context.jsx';
 import SosEmergencyButton from '@/components/mobile/SosEmergencyButton.jsx';
 import { Button } from '@/components/ui/button.jsx';
-import { Input } from '@/components/ui/input.jsx';
+import { Input, Textarea } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
+import { Select } from '@/components/ui/select.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
 
 /**
@@ -70,10 +71,10 @@ export default function SupportRequestCard({ relatedBookings = [] }) {
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <Label className="text-[10.5px] font-bold text-[#527369]">Topic</Label>
-                <select
+                <Select
                   value={category}
                   onChange={e => setCategory(e.target.value)}
-                  className="mt-1 h-9 w-full rounded-xl border border-input bg-white px-2 text-xs font-bold"
+                  className="mt-1 h-9 w-full text-xs font-bold"
                 >
                   <option value="Lost & Found">Lost &amp; Found</option>
                   <option value="Fare Dispute">Fare Dispute</option>
@@ -81,35 +82,35 @@ export default function SupportRequestCard({ relatedBookings = [] }) {
                   <option value="Incident">Incident Report</option>
                   <option value="Account Help">Account Help</option>
                   <option value="General">General Inquiry</option>
-                </select>
+                </Select>
               </div>
               <div>
                 <Label className="text-[10.5px] font-bold text-[#527369]">Urgency</Label>
-                <select
+                <Select
                   value={priority}
                   onChange={e => setPriority(e.target.value)}
-                  className="mt-1 h-9 w-full rounded-xl border border-input bg-white px-2 text-xs font-bold"
+                  className="mt-1 h-9 w-full text-xs font-bold"
                 >
                   <option value="normal">Normal</option>
                   <option value="high">High</option>
                   <option value="urgent">Urgent</option>
-                </select>
+                </Select>
               </div>
             </div>
 
             {relatedBookings.length > 0 && (
               <div>
                 <Label className="text-[10.5px] font-bold text-[#527369]">Trip Reference (optional)</Label>
-                <select
+                <Select
                   value={bookingId}
                   onChange={e => setBookingId(e.target.value)}
-                  className="mt-1 h-9 w-full rounded-xl border border-input bg-white px-2 text-xs font-bold"
+                  className="mt-1 h-9 w-full text-xs font-bold"
                 >
                   <option value="">General (No specific trip)</option>
                   {relatedBookings.slice(0, 8).map(b => (
                     <option key={b.id} value={b.id}>{b.id} · {b.pickup} → {b.dropoff}</option>
                   ))}
-                </select>
+                </Select>
               </div>
             )}
 
@@ -126,12 +127,12 @@ export default function SupportRequestCard({ relatedBookings = [] }) {
 
             <div>
               <Label className="text-[10.5px] font-bold text-[#527369]">Details</Label>
-              <textarea
+              <Textarea
                 rows={3}
                 value={description}
                 onChange={e => setDescription(e.target.value)}
                 placeholder="Provide trip details or concern..."
-                className="mt-1 w-full rounded-xl border border-input bg-white p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-950/15"
+                className="mt-1 min-h-[76px] text-xs"
                 required
               />
             </div>

@@ -95,7 +95,7 @@ export default function DriverSchedulePage({
         </div>
 
         <div className="space-y-2">
-          {filteredHistory.map(t => (
+          {filteredHistory.length ? filteredHistory.map(t => (
             <div key={t.id} className="space-y-2 rounded-2xl border border-emerald-950/[0.07] bg-white p-3.5 text-xs shadow-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-extrabold text-[#12332c]">{t.id} · {t.passenger}</span>
@@ -109,7 +109,13 @@ export default function DriverSchedulePage({
                 </strong>
               </div>
             </div>
-          ))}
+          )) : (
+            <div className="rounded-2xl border border-dashed border-[#d1e1da] bg-white px-4 py-8 text-center">
+              <CalendarClock size={22} className="mx-auto text-[#8da8a0]" />
+              <div className="mt-1.5 text-xs font-bold text-[#244a42]">No trips match this filter</div>
+              <p className="mt-0.5 text-[11px] text-[#708e85]">Switch filters above to view your completed and past bookings.</p>
+            </div>
+          )}
         </div>
       </div>
     </div>

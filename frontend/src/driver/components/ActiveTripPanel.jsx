@@ -6,6 +6,7 @@ import SosEmergencyButton from '@/components/mobile/SosEmergencyButton.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Input } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
+import { Select } from '@/components/ui/select.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
 import { cn, peso, statusLabel } from '@/lib/utils.js';
 
@@ -149,17 +150,17 @@ export default function ActiveTripPanel({
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <Label className="text-[11px] font-bold text-[#527369]">Discount Type</Label>
-                  <select
+                  <Select
                     value={discountReason}
                     onChange={e => onDiscountReasonChange(e.target.value)}
-                    className="mt-1 h-9 w-full rounded-xl border border-input bg-white px-2 text-xs font-semibold text-[#184037]"
+                    className="mt-1 h-9 w-full text-xs font-semibold text-[#184037]"
                   >
                     <option value="None">None</option>
                     <option value="Senior Citizen (20%)">Senior Citizen (20%)</option>
                     <option value="PWD (20%)">PWD (20%)</option>
                     <option value="Student (20%)">Student (20%)</option>
                     <option value="Authorized promo">Custom authorized</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <Label className="text-[11px] font-bold text-[#527369]">Discount (₱)</Label>
@@ -201,7 +202,7 @@ export default function ActiveTripPanel({
                   <Input value={qrReceiptRef} onChange={e => setQrReceiptRef(e.target.value)} className="mt-1 h-8.5 bg-white text-xs font-semibold" />
                 </div>
                 <label className="flex items-start gap-2 text-[11px] font-bold text-amber-900 cursor-pointer">
-                  <input type="checkbox" checked={qrVerified} onChange={e => setQrVerified(e.target.checked)} className="mt-0.5" />
+                  <input type="checkbox" checked={qrVerified} onChange={e => setQrVerified(e.target.checked)} className="mt-0.5 h-3.5 w-3.5 accent-[#184a3a]" />
                   <span>I verified the actual QR Ph merchant receipt.</span>
                 </label>
               </div>

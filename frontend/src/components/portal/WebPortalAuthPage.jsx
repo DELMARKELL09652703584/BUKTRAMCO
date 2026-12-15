@@ -3,7 +3,7 @@ import { ArrowRight, Building2, Lock, Mail, Radio, ShieldCheck, Zap } from 'luci
 import { useApp } from '@/app/context.jsx';
 import ForgotPasswordPanel from '@/components/mobile/ForgotPasswordPanel.jsx';
 import { Button } from '@/components/ui/button.jsx';
-import { Input } from '@/components/ui/input.jsx';
+import { Input, PasswordInput } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
 
 const PORTAL_META = {
@@ -118,19 +118,16 @@ export default function WebPortalAuthPage({ surface = 'admin' }) {
                   Forgot password?
                 </button>
               </div>
-              <div className="relative">
-                <Lock size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6b8b82]" />
-                <Input
-                  id="portal-password"
-                  type="password"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  autoComplete="current-password"
-                  className="h-11 rounded-xl pl-10"
-                  required
-                />
-              </div>
+              <PasswordInput
+                id="portal-password"
+                icon={Lock}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                autoComplete="current-password"
+                className="h-11 rounded-xl"
+                required
+              />
             </div>
 
             <Button

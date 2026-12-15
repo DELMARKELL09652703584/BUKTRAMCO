@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils.js';
 const Label = React.forwardRef(({ className, ...props }, ref) => (
   <LabelPrimitive.Root
     ref={ref}
-    className={cn('text-xs font-semibold leading-none text-[#4a6b5b] peer-disabled:cursor-not-allowed peer-disabled:opacity-70', className)}
+    className={cn('text-xs font-bold leading-none text-[#2c5247] peer-disabled:cursor-not-allowed peer-disabled:opacity-70', className)}
     {...props}
   />
 ));

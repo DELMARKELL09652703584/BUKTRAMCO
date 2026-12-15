@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Input } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
+import { Select } from '@/components/ui/select.jsx';
 import { cn, peso, PILOT_LANDMARKS } from '@/lib/utils.js';
 
 /**
@@ -392,18 +393,18 @@ export default function BookingForm({
           <Label htmlFor="passenger-discount-note" className="text-[10.5px] font-bold uppercase tracking-wider text-[#628279]">
             Fare Discount Category
           </Label>
-          <select
+          <Select
             id="passenger-discount-note"
             aria-label="Discount note"
             value={discountNote}
             onChange={e => setDiscountNote(e.target.value)}
-            className="mt-1 h-9.5 w-full rounded-xl border border-[#dfeae5] bg-[#f8fbfa] px-3 text-xs font-semibold text-[#184037] outline-none focus:border-[#184a3a]"
+            className="mt-1 h-9.5 w-full bg-[#f8fbfa] text-xs font-semibold text-[#184037]"
           >
             <option value="None">Standard fare (no discount requested)</option>
             <option value="Senior Citizen (ID on board)">Senior Citizen (ID verified on board)</option>
             <option value="PWD (ID on board)">PWD (ID verified on board)</option>
             <option value="Student (ID on board)">Student (ID verified on board)</option>
-          </select>
+          </Select>
         </div>
       </div>
 

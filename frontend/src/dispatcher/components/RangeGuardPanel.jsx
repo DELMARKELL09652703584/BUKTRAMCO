@@ -43,11 +43,11 @@ export default function RangeGuardPanel({
 }) {
   return (
     <div className="space-y-5">
-      <Card>
+      <Card className="portal-surface-card">
         <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 space-y-0 border-b border-[#edf3f0] pb-4">
           <div>
             <CardTitle>
-              Assign EV unit {selectedBooking ? <span className="text-[#1f7a5c]">· {selectedBooking.id}</span> : ''}
+              Assign EV Unit {selectedBooking ? <span className="text-[#1f7a5c]">· {selectedBooking.id}</span> : ''}
             </CardTitle>
             <CardDescription className="mt-1">
               {selectedBooking ? (
@@ -65,10 +65,10 @@ export default function RangeGuardPanel({
           )}
         </CardHeader>
         <CardContent className="space-y-4 pt-4">
-          <div className="grid gap-2.5 rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3 sm:grid-cols-3">
-            <RangeSetting label="Pickup estimate (km)" value={policyDraft.pickupEstimateKm} onChange={v => onPolicyUpdate('pickupEstimateKm', v)} />
-            <RangeSetting label="Charging access (km)" value={policyDraft.chargingAccessKm} onChange={v => onPolicyUpdate('chargingAccessKm', v)} />
-            <RangeSetting label="Safety reserve (km)" value={policyDraft.reserveKm} onChange={v => onPolicyUpdate('reserveKm', v)} />
+          <div className="portal-toolbar-well grid gap-2.5 p-3 sm:grid-cols-3">
+            <RangeSetting label="Pickup Estimate (km)" value={policyDraft.pickupEstimateKm} onChange={v => onPolicyUpdate('pickupEstimateKm', v)} />
+            <RangeSetting label="Charging Access (km)" value={policyDraft.chargingAccessKm} onChange={v => onPolicyUpdate('chargingAccessKm', v)} />
+            <RangeSetting label="Safety Reserve (km)" value={policyDraft.reserveKm} onChange={v => onPolicyUpdate('reserveKm', v)} />
           </div>
 
           <div className="max-h-[340px] space-y-2 overflow-y-auto pr-1">
@@ -104,12 +104,12 @@ export default function RangeGuardPanel({
                   </div>
                   <div className="shrink-0 text-right">
                     {u.eligible ? (
-                      <Button size="sm" disabled={!canAssign} onClick={() => onAssignUnit(u.id)} className="rounded-xl text-xs font-bold">
+                      <Button size="sm" disabled={!canAssign} onClick={() => onAssignUnit(u.id)} className="h-8.5 rounded-xl text-xs font-bold">
                         {!['pending', 'declined'].includes(selectedBooking?.status) ? 'Confirmed' : 'Assign EV'}
                       </Button>
                     ) : canFallback ? (
-                      <Button size="sm" variant="outline" onClick={() => onRequestOverride(u)} className="rounded-xl border-amber-300 text-xs font-bold text-amber-800 hover:bg-amber-50">
-                        Fallback assign
+                      <Button size="sm" variant="outline" onClick={() => onRequestOverride(u)} className="h-8.5 rounded-xl border-amber-300 text-xs font-bold text-amber-800 hover:bg-amber-50">
+                        Fallback Assign
                       </Button>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200/70">

@@ -3,6 +3,7 @@ import { AlertOctagon, ShieldAlert } from 'lucide-react';
 import { useApp } from '@/app/context.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog.jsx';
+import { Textarea } from '@/components/ui/input.jsx';
 
 /**
  * Shared one-tap Emergency SOS Assistance button & confirmation dialog
@@ -74,12 +75,12 @@ export default function SosEmergencyButton({
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleConfirmSos} className="space-y-3">
-            <textarea
+            <Textarea
               rows={3}
               value={details}
               onChange={e => setDetails(e.target.value)}
               placeholder="Optional: describe the emergency (e.g. flat tire, medical help, roadside issue)..."
-              className="w-full rounded-xl border border-input bg-white p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+              className="text-xs focus-visible:border-rose-400 focus-visible:ring-rose-500/20"
             />
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>

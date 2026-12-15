@@ -4,7 +4,7 @@ import { AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
-import { Input } from '@/components/ui/input.jsx';
+import { Input, Textarea } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
 
 /**
@@ -79,12 +79,12 @@ export default function AnnouncementsCard() {
           </div>
           <div className="space-y-1.5 md:col-span-2">
             <Label className="text-xs font-bold">Announcement Message</Label>
-            <textarea
+            <Textarea
               rows={3}
               value={message}
               onChange={e => setMessage(e.target.value)}
               placeholder="Write official cooperative announcement..."
-              className="w-full rounded-xl border border-input bg-white p-3 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-950/15"
+              className="text-xs"
               required
             />
           </div>
