@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label.jsx';
 import { Switch } from '@/components/ui/switch.jsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
-import { cn, csvEscape, peso } from '@/lib/utils.js';
+import { cn, downloadCsv, peso } from '@/lib/utils.js';
 
 /**
  * Payment Ledger Verification, Driver Remittance Review, and Slide 8 Hybrid Payment Architecture page.
@@ -39,21 +39,12 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
 
   function exportLedger() {
     const columns = ['transaction_id', 'trip_id', 'driver', 'meter_fare_php', 'authorized_discount_php', 'amount_php', 'method', 'receipt_ref', 'status'];
-    const rows = [
+    downloadCsv('buktramco-ledger', [
       columns,
       ...ledger.map(item => [
         item.id, item.trip, item.driver, item.meterFare ?? item.amount, item.discount || 0, item.amount, item.method, item.receiptRef || '', item.status,
       ]),
-    ];
-    const csv = rows.map(row => row.map(csvEscape).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `buktramco-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    ]);
     pushToast('Finance ledger exported as CSV.');
   }
 

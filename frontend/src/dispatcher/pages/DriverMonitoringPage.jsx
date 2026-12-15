@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress.jsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
+import { batteryColor } from '@/lib/utils.js';
 
 /**
  * Live driver monitoring table showing shift online state, assigned EV unit,
@@ -45,7 +46,7 @@ export default function DriverMonitoringPage({ drivers }) {
                     <Progress
                       value={d.battery}
                       className="h-1.5 flex-1"
-                      indicatorClassName={d.battery <= 25 ? 'bg-rose-500' : d.battery <= 45 ? 'bg-amber-500' : 'bg-emerald-500'}
+                      indicatorClassName={batteryColor(d.battery)}
                     />
                   </div>
                 </TableCell>

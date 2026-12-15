@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp } from '@/app/context.jsx';
 import { hasPermission } from '@/app/permissions.js';
-import { estimateDemoFare, PILOT_LANDMARKS } from '@/lib/utils.js';
+import { estimateDemoFare, findPilotLandmark, PILOT_LANDMARKS } from '@/lib/utils.js';
 import UserModals from '@/user/components/UserModals.jsx';
 import UserLayout from '@/user/layouts/UserLayout.jsx';
 import UserAccountPage from '@/user/pages/UserAccountPage.jsx';
@@ -65,8 +65,8 @@ export default function UserApp() {
 
   const fareEstimate = dropoff.trim() ? estimateDemoFare(pickup, dropoff) : null;
   const estDistanceKm = React.useMemo(() => {
-    const p = PILOT_LANDMARKS.find(l => pickup.toLowerCase().includes(l.name.toLowerCase()));
-    const d = PILOT_LANDMARKS.find(l => dropoff.toLowerCase().includes(l.name.toLowerCase()));
+    const p = findPilotLandmark(pickup);
+    const d = findPilotLandmark(dropoff);
     if (p && d) return Math.max(3, Math.abs(p.kmMarker - d.kmMarker) || 3);
     return 8;
   }, [pickup, dropoff]);
@@ -129,8 +129,8 @@ export default function UserApp() {
   const totalSettledPhp = passengerPayments.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
   const unreadNotifs = notifications.filter(n => !n.read).length;
 
-  const pickupPin = PILOT_LANDMARKS.find(l => (activePassengerTrip?.pickup || pickup).toLowerCase().includes(l.name.toLowerCase())) || PILOT_LANDMARKS[0];
-  const dropoffPin = PILOT_LANDMARKS.find(l => (activePassengerTrip?.dropoff || dropoff).toLowerCase().includes(l.name.toLowerCase())) || PILOT_LANDMARKS[7];
+  const pickupPin = findPilotLandmark(activePassengerTrip?.pickup || pickup, PILOT_LANDMARKS[0]);
+  const dropoffPin = findPilotLandmark(activePassengerTrip?.dropoff || dropoff, PILOT_LANDMARKS[7]);
   const activeTripCount = passengerTrips.filter(t => ['pending', 'accepted', 'confirmed', 'driver-en-route', 'arrived', 'in-progress'].includes(t.status)).length;
 
   function useCurrentLocation() {

@@ -36,18 +36,6 @@ button {
   color: #183b2d;
 }
 
-.fleet-map {
-  background-image:
-    radial-gradient(circle at 24% 30%, rgba(255, 255, 255, 0.8) 0 1px, transparent 2px),
-    linear-gradient(135deg, rgba(218, 235, 222, 0.42), transparent 46%),
-    repeating-linear-gradient(0deg, transparent, transparent 29px, rgba(160, 190, 168, 0.12) 30px),
-    repeating-linear-gradient(90deg, transparent, transparent 29px, rgba(160, 190, 168, 0.12) 30px);
-}
-
-.route-card {
-  min-height: 142px;
-}
-
 * {
   scrollbar-width: thin;
   scrollbar-color: #c7d9ce transparent;

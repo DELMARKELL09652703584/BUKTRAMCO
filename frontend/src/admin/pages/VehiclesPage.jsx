@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress.jsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
+import { batteryColor } from '@/lib/utils.js';
 
 /**
  * Vehicle & Fleet Management page with LTFRB permit info and EV registration modal.
@@ -77,7 +78,7 @@ export default function VehiclesPage() {
                     <Progress
                       value={v.battery}
                       className="mt-1 h-1.5"
-                      indicatorClassName={v.battery <= 25 ? 'bg-rose-500' : v.battery <= 45 ? 'bg-amber-500' : 'bg-emerald-500'}
+                      indicatorClassName={batteryColor(v.battery)}
                     />
                     <div className="mt-0.5 text-[10px] text-[#6d8c83]">{v.location}</div>
                   </TableCell>

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
 import { Input } from '@/components/ui/input.jsx';
 import { Progress } from '@/components/ui/progress.jsx';
-import { cn } from '@/lib/utils.js';
+import { batteryColor, cn } from '@/lib/utils.js';
 
 function RangeSetting({ label, value, onChange }) {
   return (
@@ -97,7 +97,7 @@ export default function RangeGuardPanel({
                       <Progress
                         value={u.battery}
                         className="h-1.5 w-16"
-                        indicatorClassName={u.battery <= 25 ? 'bg-rose-500' : u.battery <= 45 ? 'bg-amber-500' : 'bg-emerald-500'}
+                        indicatorClassName={batteryColor(u.battery)}
                       />
                       <span className="truncate">{u.location}</span>
                     </div>

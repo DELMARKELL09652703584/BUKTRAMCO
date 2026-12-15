@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress.jsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
+import { batteryColor } from '@/lib/utils.js';
 
 /**
  * Live vehicle telemetry monitoring table across the EV fleet.
@@ -44,7 +45,7 @@ export default function VehicleMonitoringPage({ fleet }) {
                   <Progress
                     value={v.battery}
                     className="mt-1 h-1.5"
-                    indicatorClassName={v.battery <= 25 ? 'bg-rose-500' : v.battery <= 45 ? 'bg-amber-500' : 'bg-emerald-500'}
+                    indicatorClassName={batteryColor(v.battery)}
                   />
                 </TableCell>
                 <TableCell className="text-xs">{v.location}</TableCell>

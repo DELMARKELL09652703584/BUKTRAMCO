@@ -7,7 +7,7 @@ import DriverEarningsPage from '@/driver/pages/DriverEarningsPage.jsx';
 import DriverProfilePage from '@/driver/pages/DriverProfilePage.jsx';
 import DriverSchedulePage from '@/driver/pages/DriverSchedulePage.jsx';
 import DriverTripsPage from '@/driver/pages/DriverTripsPage.jsx';
-import { PILOT_LANDMARKS } from '@/lib/utils.js';
+import { findPilotLandmark, PILOT_LANDMARKS } from '@/lib/utils.js';
 import './styles/driver.css';
 
 /**
@@ -92,8 +92,8 @@ export default function DriverApp() {
   const qrCollectedToday = completedTodayTrips.filter(t => t.payment === 'QR Ph').reduce((sum, t) => sum + Number(t.fare || 0), 0);
   const shiftTotalPhp = (activeDriver?.earnings || 0) + cashCollectedToday + qrCollectedToday;
 
-  const pickupPin = PILOT_LANDMARKS.find(l => (activeRide?.pickup || '').toLowerCase().includes(l.name.toLowerCase())) || PILOT_LANDMARKS[0];
-  const dropoffPin = PILOT_LANDMARKS.find(l => (activeRide?.dropoff || '').toLowerCase().includes(l.name.toLowerCase())) || PILOT_LANDMARKS[7];
+  const pickupPin = findPilotLandmark(activeRide?.pickup, PILOT_LANDMARKS[0]);
+  const dropoffPin = findPilotLandmark(activeRide?.dropoff, PILOT_LANDMARKS[7]);
 
   const filteredHistory = driverTrips.filter(t => {
     if (historyFilter === 'completed') return t.status === 'completed';

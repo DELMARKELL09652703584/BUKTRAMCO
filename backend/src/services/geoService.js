@@ -4,21 +4,21 @@
  */
 
 export const BUKIDNON_LANDMARKS = [
-  { name: 'Valencia City Plaza', municipality: 'Valencia City', lat: 7.9064, lng: 125.0942, mapX: 62, mapY: 48 },
-  { name: 'Valencia Public Market', municipality: 'Valencia City', lat: 7.9041, lng: 125.0928, mapX: 66, mapY: 52 },
-  { name: 'Valencia Charging Hub', municipality: 'Valencia City', lat: 7.9012, lng: 125.0985, mapX: 70, mapY: 55 },
-  { name: 'Lumbo', municipality: 'Valencia City', lat: 7.8935, lng: 125.0890, mapX: 60, mapY: 58 },
-  { name: 'San Carlos', municipality: 'Valencia City', lat: 7.9320, lng: 125.1095, mapX: 72, mapY: 44 },
-  { name: 'Valencia - Hagkol', municipality: 'Valencia City', lat: 7.9110, lng: 125.1190, mapX: 78, mapY: 52 },
-  { name: 'Aglayan', municipality: 'Malaybalay City', lat: 8.0422, lng: 125.1342, mapX: 52, mapY: 35 },
-  { name: 'Casisang', municipality: 'Malaybalay City', lat: 8.1325, lng: 125.1255, mapX: 35, mapY: 22 },
-  { name: 'Malaybalay Terminal', municipality: 'Malaybalay City', lat: 8.1510, lng: 125.1288, mapX: 44, mapY: 28 },
-  { name: 'Malaybalay Public Market', municipality: 'Malaybalay City', lat: 8.1575, lng: 125.1278, mapX: 42, mapY: 25 },
-  { name: 'Malaybalay Plaza', municipality: 'Malaybalay City', lat: 8.1578, lng: 125.1269, mapX: 40, mapY: 24 },
-  { name: 'Sumpong', municipality: 'Malaybalay City', lat: 8.1690, lng: 125.1180, mapX: 34, mapY: 18 },
-  { name: 'Maramag Depot', municipality: 'Maramag', lat: 7.7633, lng: 125.0047, mapX: 40, mapY: 70 },
-  { name: 'Don Carlos Poblacion', municipality: 'Don Carlos', lat: 7.6836, lng: 124.9964, mapX: 34, mapY: 82 },
-  { name: 'Quezon Crossing', municipality: 'Quezon', lat: 7.7306, lng: 125.0989, mapX: 56, mapY: 78 },
+  { name: 'Valencia City Plaza', municipality: 'Valencia City', lat: 7.9064, lng: 125.0942, mapX: 62, mapY: 48, kmMarker: 0 },
+  { name: 'Valencia Public Market', municipality: 'Valencia City', lat: 7.9041, lng: 125.0928, mapX: 66, mapY: 52, kmMarker: 2 },
+  { name: 'Valencia Charging Hub', municipality: 'Valencia City', lat: 7.9012, lng: 125.0985, mapX: 70, mapY: 55, kmMarker: 3 },
+  { name: 'Lumbo', municipality: 'Valencia City', lat: 7.8935, lng: 125.0890, mapX: 60, mapY: 58, kmMarker: 4 },
+  { name: 'San Carlos', municipality: 'Valencia City', lat: 7.9320, lng: 125.1095, mapX: 72, mapY: 44, kmMarker: 9 },
+  { name: 'Valencia - Hagkol', municipality: 'Valencia City', lat: 7.9110, lng: 125.1190, mapX: 78, mapY: 52, kmMarker: 6 },
+  { name: 'Aglayan', municipality: 'Malaybalay City', lat: 8.0422, lng: 125.1342, mapX: 52, mapY: 35, kmMarker: 14 },
+  { name: 'Casisang', municipality: 'Malaybalay City', lat: 8.1325, lng: 125.1255, mapX: 35, mapY: 22, kmMarker: 21 },
+  { name: 'Malaybalay Terminal', municipality: 'Malaybalay City', lat: 8.1510, lng: 125.1288, mapX: 44, mapY: 28, kmMarker: 23 },
+  { name: 'Malaybalay Public Market', municipality: 'Malaybalay City', lat: 8.1575, lng: 125.1278, mapX: 42, mapY: 25, kmMarker: 24 },
+  { name: 'Malaybalay Plaza', municipality: 'Malaybalay City', lat: 8.1578, lng: 125.1269, mapX: 40, mapY: 24, kmMarker: 24 },
+  { name: 'Sumpong', municipality: 'Malaybalay City', lat: 8.1690, lng: 125.1180, mapX: 34, mapY: 18, kmMarker: 27 },
+  { name: 'Maramag Depot', municipality: 'Maramag', lat: 7.7633, lng: 125.0047, mapX: 40, mapY: 70, kmMarker: -12 },
+  { name: 'Don Carlos Poblacion', municipality: 'Don Carlos', lat: 7.6836, lng: 124.9964, mapX: 34, mapY: 82, kmMarker: -22 },
+  { name: 'Quezon Crossing', municipality: 'Quezon', lat: 7.7306, lng: 125.0989, mapX: 56, mapY: 78, kmMarker: -18 },
 ];
 
 export function haversineKm(lat1, lng1, lat2, lng2) {

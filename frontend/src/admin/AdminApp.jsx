@@ -13,7 +13,7 @@ import { useApp } from '@/app/context.jsx';
 import { hasPermission } from '@/app/permissions.js';
 import CorridorFleetMap from '@/components/portal/CorridorFleetMap.jsx';
 import { Alert, AlertDescription } from '@/components/ui/alert.jsx';
-import { csvEscape } from '@/lib/utils.js';
+import { downloadCsv } from '@/lib/utils.js';
 import './styles/admin.css';
 
 /**
@@ -57,21 +57,12 @@ export default function AdminApp({ initialTab = 'overview' }) {
 
   function exportSummary() {
     const columns = ['record_type', 'id', 'status', 'passenger_or_driver', 'pickup', 'dropoff', 'meter_fare_php', 'authorized_discount_php', 'amount_php', 'payment', 'battery_percent', 'range_km'];
-    const rows = [
+    downloadCsv('buktramco-operations', [
       columns,
       ...bookings.map(item => ['booking', item.id, item.status, item.passenger, item.pickup, item.dropoff, item.meterFare ?? item.fare, item.discount || 0, item.fare, item.payment, '', '']),
       ...fleet.map(item => ['vehicle', item.id, item.status, item.driver, item.location, '', '', '', '', '', item.battery, item.rangeKm]),
       ...(canViewPayments ? ledger.map(item => ['payment', item.id, item.status, item.driver, item.trip, '', item.meterFare ?? item.amount, item.discount || 0, item.amount, item.method, '', '']) : []),
-    ];
-    const csv = rows.map(row => row.map(csvEscape).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `buktramco-operations-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    ]);
     pushToast('Operations summary downloaded as CSV.');
   }
 

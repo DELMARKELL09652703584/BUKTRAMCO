@@ -7,7 +7,7 @@ import DispatchQueuePage from '@/dispatcher/pages/DispatchQueuePage.jsx';
 import DispatchReportsPage from '@/dispatcher/pages/DispatchReportsPage.jsx';
 import DriverMonitoringPage from '@/dispatcher/pages/DriverMonitoringPage.jsx';
 import VehicleMonitoringPage from '@/dispatcher/pages/VehicleMonitoringPage.jsx';
-import { csvEscape } from '@/lib/utils.js';
+import { downloadCsv } from '@/lib/utils.js';
 import './styles/dispatcher.css';
 
 /**
@@ -107,19 +107,10 @@ export default function DispatcherApp() {
 
   function exportOperationalReport() {
     const columns = ['booking_id', 'channel', 'status', 'passenger', 'pickup', 'dropoff', 'distance_km', 'range_required_km', 'unit', 'driver', 'fare_php', 'payment'];
-    const rows = [
+    downloadCsv('buktramco-dispatch-report', [
       columns,
       ...bookings.map(b => [b.id, b.channel, b.status, b.passenger, b.pickup, b.dropoff, b.distanceKm, b.rangeRequired || '', b.unit || '', b.driver || '', b.fare, b.payment]),
-    ];
-    const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `buktramco-dispatch-report-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    ]);
     pushToast('Dispatch operational report exported as CSV.');
   }
 

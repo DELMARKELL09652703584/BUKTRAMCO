@@ -32,9 +32,15 @@ export const PILOT_LANDMARKS = [
   { name: 'Sumpong', municipality: 'Malaybalay City', x: 34, y: 18, kmMarker: 27 },
 ];
 
+export function findPilotLandmark(label, fallback = null) {
+  const normalized = String(label || '').trim().toLowerCase();
+  if (!normalized) return fallback;
+  return PILOT_LANDMARKS.find(l => normalized.includes(l.name.toLowerCase())) || fallback;
+}
+
 export function estimateDemoFare(pickup, dropoff) {
-  const p = PILOT_LANDMARKS.find(l => pickup?.toLowerCase().includes(l.name.toLowerCase()));
-  const d = PILOT_LANDMARKS.find(l => dropoff?.toLowerCase().includes(l.name.toLowerCase()));
+  const p = findPilotLandmark(pickup);
+  const d = findPilotLandmark(dropoff);
   if (p && d) {
     const km = Math.max(3, Math.abs(p.kmMarker - d.kmMarker) || 3);
     return Math.round(Math.max(55, 45 + Math.max(0, km - 1) * 6.3) / 5) * 5;
@@ -82,8 +88,8 @@ export function statusLabel(status) {
 }
 
 export function batteryColor(pct) {
-  if (pct <= 20) return 'bg-rose-500';
-  if (pct <= 40) return 'bg-amber-500';
+  if (pct <= 25) return 'bg-rose-500';
+  if (pct <= 45) return 'bg-amber-500';
   return 'bg-emerald-500';
 }
 
@@ -91,4 +97,19 @@ export function csvEscape(value) {
   const raw = String(value ?? '');
   const safe = /^[\s]*[=+\-@]/.test(raw) ? `'${raw}` : raw;
   return `"${safe.replaceAll('"', '""')}"`;
+}
+
+/**
+ * Generates and triggers a client-side CSV download from header/data rows.
+ */
+export function downloadCsv(filenamePrefix, rows) {
+  const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
