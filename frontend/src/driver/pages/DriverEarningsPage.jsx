@@ -15,6 +15,7 @@ export default function DriverEarningsPage({
   completedTodayCount,
   activeDriver,
   cashCollectedToday,
+  cardCollectedToday = 0,
   qrCollectedToday,
   remitCash,
   setRemitCash,
@@ -39,20 +40,24 @@ export default function DriverEarningsPage({
               Today&apos;s Shift Earnings
             </div>
             <div className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums">{peso(shiftTotalPhp)}</div>
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              <div className="rounded-xl bg-white/12 px-2.5 py-2">
+            <div className="mt-3 grid grid-cols-4 gap-1.5">
+              <div className="rounded-xl bg-white/12 px-2 py-2">
                 <div className="text-[10px] font-medium text-blue-100/80">Trips</div>
-                <div className="mt-0.5 text-sm font-bold tabular-nums">
+                <div className="mt-0.5 text-xs font-bold tabular-nums">
                   {completedTodayCount + (activeDriver?.tripsToday || 0)}
                 </div>
               </div>
-              <div className="rounded-xl bg-white/12 px-2.5 py-2">
+              <div className="rounded-xl bg-white/12 px-2 py-2">
                 <div className="text-[10px] font-medium text-blue-100/80">Cash</div>
-                <div className="mt-0.5 text-sm font-bold tabular-nums">{peso(cashCollectedToday)}</div>
+                <div className="mt-0.5 text-xs font-bold tabular-nums">{peso(cashCollectedToday)}</div>
               </div>
-              <div className="rounded-xl bg-white/12 px-2.5 py-2">
+              <div className="rounded-xl bg-white/12 px-2 py-2">
+                <div className="text-[10px] font-medium text-blue-100/80">Cards</div>
+                <div className="mt-0.5 text-xs font-bold tabular-nums">{peso(cardCollectedToday)}</div>
+              </div>
+              <div className="rounded-xl bg-white/12 px-2 py-2">
                 <div className="text-[10px] font-medium text-blue-100/80">QR Ph</div>
-                <div className="mt-0.5 text-sm font-bold tabular-nums">{peso(qrCollectedToday)}</div>
+                <div className="mt-0.5 text-xs font-bold tabular-nums">{peso(qrCollectedToday)}</div>
               </div>
             </div>
           </div>

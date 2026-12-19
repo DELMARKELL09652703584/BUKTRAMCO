@@ -10,13 +10,16 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  CreditCard,
   Home,
   LocateFixed,
   Map as MapIcon,
   MapPin,
   Plus,
   QrCode,
+  ShieldCheck,
   Star,
+  WalletCards,
   X,
 } from 'lucide-react';
 import { useApp } from '@/app/context.jsx';
@@ -27,7 +30,17 @@ import { Button } from '@/components/ui/button.jsx';
 import { Input } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
 import { Select } from '@/components/ui/select.jsx';
-import { cn, peso, PILOT_LANDMARKS } from '@/lib/utils.js';
+import {
+  cn,
+  DEBIT_CARD_NETWORKS,
+  detectCardNetwork,
+  formatPaymentDisplay,
+  isCardPaymentMethod,
+  MAJOR_CARD_NETWORKS,
+  peso,
+  PILOT_LANDMARKS,
+  USER_PAYMENT_METHODS,
+} from '@/lib/utils.js';
 
 const DISCOUNT_OPTIONS = [
   'None',
@@ -36,10 +49,17 @@ const DISCOUNT_OPTIONS = [
   'Student (20%)',
 ];
 
+const METHOD_ICONS = {
+  Cash: Banknote,
+  'Debit Card': WalletCards,
+  'Credit Card': CreditCard,
+  'QR Ph': QrCode,
+};
+
 /**
- * Clean 2-step EV Ride Booking flow:
+ * Clean 2-step EV Ride Booking & Checkout flow:
  * Step 1: Grab-inspired connected route box, Saved Places, schedule toggle & upfront fare estimate.
- * Step 2: Eligible EV unit selection with battery range guard, payment method & confirmation.
+ * Step 2: Eligible EV unit selection, Cash / Debit Card / Credit Card (all major brands) / QR Ph checkout.
  */
 export default function BookingForm({
   pickup,
@@ -70,6 +90,12 @@ export default function BookingForm({
   outsidePilot,
   payment,
   setPayment,
+  cardBrand = 'Visa',
+  setCardBrand,
+  cardLast4 = '',
+  setCardLast4,
+  savedCards = [],
+  onSaveCard,
   discountNote,
   setDiscountNote,
   onOpenQrModal,
@@ -82,12 +108,16 @@ export default function BookingForm({
   const [placeLabel, setPlaceLabel] = React.useState('Home');
   const [placeAddress, setPlaceAddress] = React.useState('');
   const [savingPlace, setSavingPlace] = React.useState(false);
+  const [savingCard, setSavingCard] = React.useState(false);
 
   const canProceedStep2 = Boolean(
     pickup.trim()
     && dropoff.trim()
     && pickup.trim().toLowerCase() !== dropoff.trim().toLowerCase(),
   );
+
+  const cardNetworks = payment === 'Debit Card' ? DEBIT_CARD_NETWORKS : MAJOR_CARD_NETWORKS;
+  const activePaymentSummary = formatPaymentDisplay(payment, cardBrand, cardLast4);
 
   async function handleSavePlace(e) {
     e.preventDefault();
@@ -102,6 +132,31 @@ export default function BookingForm({
       }
     } finally {
       setSavingPlace(false);
+    }
+  }
+
+  function handleCardDigitsChange(raw) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    const detected = detectCardNetwork(digits);
+    if (detected && setCardBrand) {
+      setCardBrand(detected);
+    }
+    setCardLast4?.(digits.slice(-4));
+  }
+
+  async function handleSaveCurrentCard() {
+    if (!onSaveCard || cardLast4.length !== 4) return;
+    setSavingCard(true);
+    try {
+      await onSaveCard({
+        cardType: payment,
+        cardBrand,
+        cardLast4,
+        label: `${cardBrand} ${payment === 'Debit Card' ? 'Debit' : 'Credit'} •••• ${cardLast4}`,
+        isDefault: true,
+      });
+    } finally {
+      setSavingCard(false);
     }
   }
 
@@ -146,7 +201,6 @@ export default function BookingForm({
 
           {/* Connected Grab-Style Route Input Card */}
           <div className="relative rounded-2xl border border-slate-200 bg-slate-50/70 p-2.5">
-            {/* Pickup Row */}
             <div className="flex items-center gap-2.5">
               <div className="flex w-5 shrink-0 flex-col items-center">
                 <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-blue-600/20">
@@ -175,7 +229,6 @@ export default function BookingForm({
               </button>
             </div>
 
-            {/* Connector + Divider + Swap */}
             <div className="my-1.5 flex items-center gap-2.5">
               <div className="flex w-5 shrink-0 justify-center">
                 <span className="h-3.5 w-[1.5px] border-l border-dashed border-slate-300" />
@@ -184,7 +237,6 @@ export default function BookingForm({
               <SwapRouteButton onClick={onSwapRoute} />
             </div>
 
-            {/* Drop-off Row */}
             <div className="flex items-center gap-2.5">
               <div className="flex w-5 shrink-0 justify-center">
                 <MapPin size={15} className="text-amber-500" fill="currentColor" />
@@ -327,7 +379,6 @@ export default function BookingForm({
             </div>
           </div>
 
-          {/* Schedule Picker (when Scheduled selected) */}
           {scheduleMode === 'scheduled' && (
             <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-blue-200 bg-[#eff6ff]/70 p-3">
               <div>
@@ -385,20 +436,19 @@ export default function BookingForm({
             </Alert>
           )}
 
-          {/* Live Fare Estimate Preview + Primary Next CTA */}
           {fareEstimate && (
             <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-[#f8fafc] px-3.5 py-2.5 text-xs">
               <div>
                 <div className="text-[10.5px] font-medium text-slate-500">Estimated Meter Fare</div>
                 <div className="font-bold text-[#0b1f3a] tabular-nums">
-                  {estDistanceKm} km route · Cash or QR Ph
+                  {estDistanceKm} km · {activePaymentSummary}
                 </div>
               </div>
               <div className="text-right">
                 <div className="text-base font-extrabold text-[#2563eb] tabular-nums">
                   {peso(fareEstimate.estimate)}
                 </div>
-                <div className="text-[10px] text-slate-500">Final via meter</div>
+                <div className="text-[10px] text-slate-500">Cash, Cards &amp; QR Ph</div>
               </div>
             </div>
           )}
@@ -409,7 +459,7 @@ export default function BookingForm({
             onClick={() => setStep(2)}
             className="h-11.5 w-full gap-2 rounded-xl bg-[#2563eb] text-sm font-bold text-white shadow-sm hover:bg-[#1d4ed8]"
           >
-            <span>Choose EV Taxi</span>
+            <span>Choose EV Taxi &amp; Payment</span>
             <ArrowRight size={15} />
           </Button>
         </>
@@ -507,42 +557,161 @@ export default function BookingForm({
             </div>
           </div>
 
-          {/* Payment Method & Optional Discount */}
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              { id: 'Cash', label: 'Cash', icon: Banknote },
-              { id: 'QR Ph', label: 'QR Ph', icon: QrCode },
-            ].map(({ id, label, icon: Icon }) => {
-              const active = payment === id;
-              return (
-                <button
-                  type="button"
-                  key={id}
-                  onClick={() => setPayment(id)}
-                  className={cn(
-                    'flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition cursor-pointer',
-                    active
-                      ? 'border-[#2563eb] bg-[#eff6ff] text-[#2563eb] ring-1 ring-[#2563eb]'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
-                  )}
-                >
-                  <Icon size={14} />
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </div>
+          {/* Preferred Checkout Payment Method */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#0b1f3a]">Payment Method</span>
+              <span className="text-[10.5px] font-medium text-slate-500">
+                Cash &amp; Major Cards accepted
+              </span>
+            </div>
 
-          {payment === 'QR Ph' && (
-            <button
-              type="button"
-              onClick={onOpenQrModal}
-              className="flex w-full items-center justify-between rounded-xl border border-blue-200 bg-[#eff6ff] px-3 py-2 text-[11px] font-semibold text-[#1d4ed8] hover:bg-blue-100/70 cursor-pointer"
-            >
-              <span>Pay via cooperative QR Ph standee inside cab</span>
-              <span className="underline">View guide</span>
-            </button>
-          )}
+            <div className="grid grid-cols-2 gap-2">
+              {USER_PAYMENT_METHODS.map(({ id, label, shortDesc }) => {
+                const Icon = METHOD_ICONS[id] || CreditCard;
+                const active = payment === id;
+                return (
+                  <button
+                    type="button"
+                    key={id}
+                    onClick={() => {
+                      setPayment(id);
+                      if (id === 'Debit Card' && !DEBIT_CARD_NETWORKS.includes(cardBrand)) {
+                        setCardBrand?.('Visa');
+                      } else if (id === 'Credit Card' && !MAJOR_CARD_NETWORKS.includes(cardBrand)) {
+                        setCardBrand?.('Visa');
+                      }
+                    }}
+                    className={cn(
+                      'flex flex-col items-start rounded-xl border p-2.5 text-left transition cursor-pointer',
+                      active
+                        ? 'border-[#2563eb] bg-[#eff6ff]/80 ring-1 ring-[#2563eb]'
+                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70',
+                    )}
+                  >
+                    <div className={cn('flex items-center gap-1.5 text-xs font-bold', active ? 'text-[#2563eb]' : 'text-[#0b1f3a]')}>
+                      <Icon size={14} />
+                      <span>{label}</span>
+                    </div>
+                    <span className="mt-0.5 truncate text-[10px] text-slate-500 w-full">
+                      {shortDesc}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Major Debit / Credit Card Details Drawer */}
+            {isCardPaymentMethod(payment) && (
+              <div className="space-y-2.5 rounded-2xl border border-blue-200/80 bg-slate-50/80 p-3">
+                {savedCards.length > 0 && (
+                  <div className="space-y-1">
+                    <div className="text-[10.5px] font-semibold text-slate-600">Saved Cards</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {savedCards.map(sc => {
+                        const isChosen = payment === sc.cardType && cardBrand === sc.cardBrand && cardLast4 === sc.cardLast4;
+                        return (
+                          <button
+                            type="button"
+                            key={sc.id}
+                            onClick={() => {
+                              setPayment(sc.cardType);
+                              setCardBrand?.(sc.cardBrand);
+                              setCardLast4?.(sc.cardLast4 || '');
+                            }}
+                            className={cn(
+                              'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10.5px] font-semibold transition cursor-pointer',
+                              isChosen
+                                ? 'border-[#2563eb] bg-[#2563eb] text-white'
+                                : 'border-slate-200 bg-white text-[#0b1f3a] hover:border-slate-300',
+                            )}
+                          >
+                            <CreditCard size={11} />
+                            <span>{sc.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-[#0b1f3a]">
+                      Select {payment} Network
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500">
+                      <ShieldCheck size={11} className="text-[#2563eb]" />
+                      Encrypted
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {cardNetworks.map(brand => {
+                      const activeBrand = cardBrand === brand;
+                      return (
+                        <button
+                          type="button"
+                          key={brand}
+                          onClick={() => setCardBrand?.(brand)}
+                          className={cn(
+                            'rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer',
+                            activeBrand
+                              ? 'border-[#2563eb] bg-[#2563eb] text-white shadow-2xs'
+                              : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
+                          )}
+                        >
+                          {brand}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex items-end gap-2">
+                  <div className="min-w-0 flex-1">
+                    <Label className="text-[10.5px] font-semibold text-slate-600">
+                      Last 4 digits or card prefix (optional)
+                    </Label>
+                    <Input
+                      inputMode="numeric"
+                      maxLength={16}
+                      value={cardLast4}
+                      onChange={e => handleCardDigitsChange(e.target.value)}
+                      placeholder="e.g. 4242 (auto-detects Visa/MC/Amex/JCB)"
+                      className="mt-1 h-8.5 bg-white text-xs font-semibold tabular-nums"
+                    />
+                  </div>
+                  {onSaveCard && cardLast4.length === 4 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={savingCard}
+                      onClick={handleSaveCurrentCard}
+                      className="h-8.5 shrink-0 rounded-xl border-blue-200 bg-white px-2.5 text-[11px] font-semibold text-[#2563eb] hover:bg-[#eff6ff]"
+                    >
+                      {savingCard ? 'Saving...' : 'Save Card'}
+                    </Button>
+                  )}
+                </div>
+
+                <p className="text-[10.5px] leading-relaxed text-slate-500">
+                  All major {payment.toLowerCase()}s ({cardNetworks.join(', ')}) accepted via in-cab POS / card terminal.
+                </p>
+              </div>
+            )}
+
+            {payment === 'QR Ph' && (
+              <button
+                type="button"
+                onClick={onOpenQrModal}
+                className="flex w-full items-center justify-between rounded-xl border border-blue-200 bg-[#eff6ff] px-3 py-2 text-[11px] font-semibold text-[#1d4ed8] hover:bg-blue-100/70 cursor-pointer"
+              >
+                <span>Pay via cooperative QR Ph standee inside cab</span>
+                <span className="underline">View guide</span>
+              </button>
+            )}
+          </div>
 
           <div>
             <Label className="text-[11px] font-semibold text-slate-600">Fare Discount Eligibility (Optional)</Label>
@@ -563,8 +732,8 @@ export default function BookingForm({
             className="h-11.5 w-full rounded-xl bg-[#2563eb] text-sm font-bold text-white shadow-sm hover:bg-[#1d4ed8]"
           >
             {scheduleMode === 'scheduled'
-              ? `Confirm Scheduled Ride (${fareEstimate ? peso(fareEstimate.estimate) : 'Meter'})`
-              : `Confirm EV Ride (${fareEstimate ? peso(fareEstimate.estimate) : 'Meter'})`}
+              ? `Confirm Scheduled Ride · ${activePaymentSummary}`
+              : `Confirm Ride (${fareEstimate ? peso(fareEstimate.estimate) : 'Meter'}) · ${payment}`}
           </Button>
         </>
       )}

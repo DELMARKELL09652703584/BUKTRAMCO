@@ -5,7 +5,7 @@ import { ROLE_PERMISSIONS } from '../config/permissions.js';
 import { hashPassword, verifyPassword } from '../data/seedState.js';
 import { requireAuth, sanitizeUser, signAuthToken } from '../middleware/auth.js';
 import { getIntegrationStatus, hasEmailOtpProvider, hasOtpProvider, sendVerificationCode } from '../services/otpDelivery.js';
-import { pushAudit, readState, removeOptionalSavedPlace, updateState } from '../services/store.js';
+import { pushAudit, readState, removeOptionalSavedCard, removeOptionalSavedPlace, updateState } from '../services/store.js';
 
 const router = Router();
 const passwordResets = new Map();
@@ -419,6 +419,81 @@ router.delete('/saved-places/:id', requireAuth, async (req, res, next) => {
       );
     });
     await removeOptionalSavedPlace(req.user.id, req.params.id);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/saved-cards', requireAuth, async (req, res, next) => {
+  try {
+    const state = await readState();
+    const cards = (state.savedCards || []).filter(c => c.userId === req.user.id);
+    res.json({ savedCards: cards });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/saved-cards', requireAuth, async (req, res, next) => {
+  try {
+    const {
+      cardType = 'Credit Card',
+      cardBrand = 'Visa',
+      cardLast4 = '',
+      label = '',
+      isDefault = false,
+    } = req.body || {};
+
+    if (!['Debit Card', 'Credit Card'].includes(cardType)) {
+      return res.status(400).json({ error: 'Card type must be Debit Card or Credit Card.' });
+    }
+    const cleanBrand = String(cardBrand || 'Visa').trim() || 'Visa';
+    const digits = String(cardLast4 || '').replace(/\D/g, '').slice(-4);
+    if (digits.length !== 4) {
+      return res.status(400).json({ error: 'Please provide the last 4 digits of your card.' });
+    }
+
+    const result = await updateState(s => {
+      if (!s.savedCards) s.savedCards = [];
+      const userCards = s.savedCards.filter(c => c.userId === req.user.id);
+      if (isDefault) {
+        userCards.forEach(c => { c.isDefault = false; });
+      }
+      const existing = userCards.find(
+        c => c.cardType === cardType && c.cardBrand.toLowerCase() === cleanBrand.toLowerCase() && c.cardLast4 === digits,
+      );
+      if (existing) {
+        if (label.trim()) existing.label = label.trim();
+        existing.isDefault = Boolean(isDefault || existing.isDefault);
+        return { savedCard: existing };
+      }
+      const savedCard = {
+        id: `CRD-${Date.now().toString(36).toUpperCase().slice(-5)}`,
+        userId: req.user.id,
+        cardType,
+        cardBrand: cleanBrand,
+        cardLast4: digits,
+        label: label.trim() || `${cleanBrand} •••• ${digits}`,
+        isDefault: Boolean(isDefault || userCards.length === 0),
+      };
+      s.savedCards.unshift(savedCard);
+      return { savedCard };
+    });
+    res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/saved-cards/:id', requireAuth, async (req, res, next) => {
+  try {
+    await updateState(s => {
+      s.savedCards = (s.savedCards || []).filter(
+        c => !(c.id === req.params.id && c.userId === req.user.id),
+      );
+    });
+    await removeOptionalSavedCard(req.user.id, req.params.id);
     res.json({ ok: true });
   } catch (err) {
     next(err);

@@ -186,6 +186,9 @@ router.get('/', requireAuth, async (req, res, next) => {
       savedPlaces: role === 'passenger'
         ? (state.savedPlaces || []).filter(p => p.userId === userId)
         : [],
+      savedCards: role === 'passenger'
+        ? (state.savedCards || []).filter(c => c.userId === userId)
+        : [],
       licensing: ['super_admin', 'cooperative_admin'].includes(role) ? (state.licensing || null) : null,
       rangePolicy: state.rangePolicy,
       governance: state.governance,

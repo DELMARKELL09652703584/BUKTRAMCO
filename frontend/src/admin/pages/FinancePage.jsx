@@ -61,6 +61,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
         map.set(key, {
           driverName: key,
           cashLedgerPhp: 0,
+          cardLedgerPhp: 0,
           qrLedgerPhp: 0,
           declaredCashPhp: 0,
           verifiedRemittedPhp: 0,
@@ -72,8 +73,9 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
 
     for (const tx of ledger || []) {
       const entry = ensure(tx.driver);
-      const isQr = String(tx.method || '').toLowerCase().includes('qr');
-      if (isQr) entry.qrLedgerPhp += Number(tx.amount || 0);
+      const lower = String(tx.method || '').toLowerCase();
+      if (lower.includes('qr')) entry.qrLedgerPhp += Number(tx.amount || 0);
+      else if (lower.includes('card')) entry.cardLedgerPhp += Number(tx.amount || 0);
       else entry.cashLedgerPhp += Number(tx.amount || 0);
     }
 
@@ -150,7 +152,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
             <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#64748b]">Finance &amp; Collections · BUKTRAMCO</div>
             <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#0b1f3a] sm:text-2xl">Payment, Refunds &amp; Remittance Ledger</h2>
             <p className="mt-0.5 text-[13px] text-[#64748b]">
-              Verify Cash &amp; QR Ph receipts, track outstanding driver balances, approve remittances, issue refunds, and log EV charging bills.
+              Verify Cash, Debit/Credit Card &amp; QR Ph receipts, track outstanding driver balances, approve remittances, issue refunds, and log EV charging bills.
             </p>
           </div>
           {canExport && (
@@ -173,9 +175,9 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
         />
         <PortalStatCard
           icon={CreditCard}
-          label="Awaiting QR Check"
+          label="Awaiting Slip Check"
           value={String(pending.length)}
-          note="Pending verification"
+          note="Cards & QR Ph verification"
           tone="amber"
           onClick={() => setActiveTab('ledger')}
           actionLabel="Review"
@@ -221,7 +223,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
             <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#f1f5f9] pb-4">
               <div>
                 <CardTitle>Trip Payment Ledger ({filteredLedger.length})</CardTitle>
-                <CardDescription>Verify QR Ph merchant receipts or authorize documented fare refunds.</CardDescription>
+                <CardDescription>Verify Card / QR Ph receipts or authorize documented fare refunds.</CardDescription>
               </div>
               <AdminSearchInput value={ledgerQuery} onChange={setLedgerQuery} placeholder="Search trip, driver, or receipt..." />
             </CardHeader>
@@ -232,7 +234,9 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                     <article key={item.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#f8fafc]">
                       <div className="flex min-w-[240px] flex-1 items-center gap-3.5">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
-                          {String(item.method || '').toLowerCase().includes('qr') ? <CreditCard size={18} /> : <Banknote size={18} />}
+                          {String(item.method || '').toLowerCase().includes('qr') || String(item.method || '').toLowerCase().includes('card')
+                            ? <CreditCard size={18} />
+                            : <Banknote size={18} />}
                         </div>
                         <div className="min-w-0">
                           <div className="text-[13.5px] font-bold text-[#0b1f3a]">
@@ -311,7 +315,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                     <TableRow>
                       <TableHead>Driver</TableHead>
                       <TableHead>Cash Collections</TableHead>
-                      <TableHead>QR Ph Verified</TableHead>
+                      <TableHead>Cards &amp; QR Ph</TableHead>
                       <TableHead>Verified Remitted</TableHead>
                       <TableHead>Pending Check</TableHead>
                       <TableHead className="text-right">Outstanding Balance</TableHead>
@@ -322,7 +326,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                       <TableRow key={d.driverName}>
                         <TableCell className="font-bold text-[#0b1f3a]">{d.driverName}</TableCell>
                         <TableCell className="font-semibold tabular-nums">{peso(d.cashResponsibility)}</TableCell>
-                        <TableCell className="text-xs font-semibold text-[#64748b] tabular-nums">{peso(d.qrLedgerPhp)}</TableCell>
+                        <TableCell className="text-xs font-semibold text-[#64748b] tabular-nums">{peso(d.qrLedgerPhp + d.cardLedgerPhp)}</TableCell>
                         <TableCell className="font-bold text-emerald-700 tabular-nums">{peso(d.verifiedRemittedPhp)}</TableCell>
                         <TableCell className="font-semibold text-amber-700 tabular-nums">{peso(d.pendingRemittedPhp)}</TableCell>
                         <TableCell className="text-right">
@@ -476,8 +480,8 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                 </div>
               </CardHeader>
               <CardContent className="space-y-2 text-[13px] font-medium text-[#475569]">
-                <div>• Cash and in-cab QR Ph merchant payments</div>
-                <div>• Driver verifies payment receipt before trip completion</div>
+                <div>• Cash, major Debit/Credit Cards (Visa, Mastercard, JCB, Amex, UnionPay, BancNet), and QR Ph</div>
+                <div>• Driver verifies terminal / merchant receipt before trip completion</div>
                 <div>• Unified ledger &amp; Finance Officer cash turn-in verification</div>
               </CardContent>
             </Card>

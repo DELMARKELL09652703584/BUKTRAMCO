@@ -21,17 +21,24 @@ export default function UserModals({
       <Dialog open={qrModalOpen} onOpenChange={setQrModalOpen}>
         <DialogContent className="max-w-[390px]">
           <DialogHeader>
-            <DialogTitle className="text-lg">In-Cab QR Ph Payment Guide</DialogTitle>
+            <DialogTitle className="text-lg">Cash, Card &amp; QR Ph Payment Guide</DialogTitle>
             <DialogDescription>
-              Scan the authorized BUKTRAMCO cooperative QR Ph standee inside the EV taxi and show the merchant receipt to the driver.
+              Pay with Cash, any major Debit or Credit Card (Visa, Mastercard, JCB, American Express, UnionPay, Discover, BancNet) via in-cab POS terminal, or scan the BUKTRAMCO QR Ph standee.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center">
-            <div className="flex h-36 w-36 items-center justify-center rounded-2xl border-2 border-dashed border-[#2563eb] bg-white text-[#2563eb] shadow-xs">
-              <QrCode size={84} />
+          <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-50 p-5 text-center">
+            <div className="flex h-32 w-32 items-center justify-center rounded-2xl border-2 border-dashed border-[#2563eb] bg-white text-[#2563eb] shadow-xs">
+              <QrCode size={76} />
             </div>
-            <div className="mt-3 text-sm font-bold text-[#0b1f3a]">BUKTRAMCO COOPERATIVE · QR PH</div>
-            <p className="mt-1 text-xs text-slate-500">Final fare follows the authorized meter.</p>
+            <div className="mt-3 text-sm font-bold text-[#0b1f3a]">BUKTRAMCO COOPERATIVE · QR PH &amp; CARDS</div>
+            <div className="mt-2 flex flex-wrap justify-center gap-1">
+              {['Cash', 'Visa', 'Mastercard', 'JCB', 'Amex', 'UnionPay', 'BancNet'].map(tag => (
+                <span key={tag} className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                  {tag}
+                </span>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-slate-500">Final fare always follows the authorized meter.</p>
           </div>
         </DialogContent>
       </Dialog>

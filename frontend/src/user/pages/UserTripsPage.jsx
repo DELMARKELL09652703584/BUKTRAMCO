@@ -3,7 +3,7 @@ import { CalendarClock, Route } from 'lucide-react';
 import { InitialsAvatar, RouteTimeline } from '@/components/mobile/MobilePrimitives.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
-import { cn, peso } from '@/lib/utils.js';
+import { cn, formatPaymentDisplay, peso } from '@/lib/utils.js';
 
 /**
  * Clean Passenger Trip History & Scheduled Rides page with status filter pills.
@@ -83,7 +83,7 @@ export default function UserTripsPage({
             <RouteTimeline pickup={item.pickup} dropoff={item.dropoff} compact />
 
             <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-500">
-              <span>{item.requestedAt} · {item.payment}</span>
+              <span>{item.requestedAt} · {formatPaymentDisplay(item.payment, item.cardBrand, item.cardLast4)}</span>
               <strong className="text-sm font-extrabold text-[#2563eb] tabular-nums">{peso(item.fare)}</strong>
             </div>
 

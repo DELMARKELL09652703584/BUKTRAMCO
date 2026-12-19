@@ -108,6 +108,8 @@ export default function DriverModals({
               <Label>Payment Method</Label>
               <Select value={hailPayment} onChange={e => setHailPayment(e.target.value)} className="mt-1 h-10 w-full text-sm">
                 <option value="Cash">Cash</option>
+                <option value="Debit Card">Debit Card</option>
+                <option value="Credit Card">Credit Card</option>
                 <option value="QR Ph">QR Ph</option>
               </Select>
             </div>

@@ -7,7 +7,7 @@ import SosEmergencyButton from '@/components/mobile/SosEmergencyButton.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Select } from '@/components/ui/select.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
-import { peso } from '@/lib/utils.js';
+import { formatPaymentDisplay, peso } from '@/lib/utils.js';
 
 const USER_TRIP_STEPS = [
   { key: 'pending', label: 'Requested' },
@@ -160,7 +160,7 @@ export default function ActiveRideTracker({
           </div>
           <div className="shrink-0 text-right">
             <div className="text-sm font-extrabold text-[#2563eb] tabular-nums">{peso(trip.fare)}</div>
-            <div className="text-[10px] font-semibold text-slate-500">{trip.payment}</div>
+            <div className="text-[10px] font-semibold text-slate-500">{formatPaymentDisplay(trip.payment, trip.cardBrand, trip.cardLast4)}</div>
           </div>
         </div>
 

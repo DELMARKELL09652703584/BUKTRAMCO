@@ -141,7 +141,7 @@ create table if not exists public.bookings (
   authorized_discount_php integer not null default 0,
   discount_reason text,
   final_fare_php integer,
-  payment_method text not null check (payment_method in ('Cash', 'QR Ph')),
+  payment_method text not null check (payment_method in ('Cash', 'QR Ph', 'Debit Card', 'Credit Card')),
   status text not null check (status in ('pending', 'accepted', 'declined', 'confirmed', 'cancelled', 'driver-en-route', 'arrived', 'in-progress', 'completed')),
   stage text not null check (stage in ('pending', 'requested', 'matched', 'accepted', 'declined', 'confirmed', 'pickup', 'in-transit', 'driver-en-route', 'arrived', 'in-progress', 'completed', 'cancelled')),
   assigned_vehicle_id text references public.vehicles(id) on delete set null,
@@ -769,3 +769,47 @@ insert into public.audit_logs (id, organization_id, actor_user_id, actor_name, a
   ('AUD-001', 'ORG-001', 'USR-FIN', 'Marites Lim', 'finance', 'payment.reconcile', 'payment', 'TX-901', '{"bookingId":"BK-2040","method":"QR Ph","amount":95}'::jsonb),
   ('AUD-002', 'ORG-001', 'USR-PAX-01', 'Alex Santos', 'passenger', 'booking.create', 'booking', 'BK-2043', '{"driverId":"DRV-01","unit":"EV-01"}'::jsonb)
 on conflict (id) do nothing;
+
+-- Card Payments Extension (Cash, QR Ph, Debit Card & Credit Card)
+create table if not exists public.booking_payment_cards (
+  booking_id text primary key references public.bookings(id) on delete cascade,
+  organization_id text not null references public.organizations(id) on delete cascade,
+  payment_method text not null check (payment_method in ('Debit Card', 'Credit Card')),
+  card_brand text not null,
+  card_last4 text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_booking_payment_cards_org
+  on public.booking_payment_cards(organization_id);
+
+create table if not exists public.passenger_saved_cards (
+  id text primary key,
+  user_id text not null,
+  card_type text not null check (card_type in ('Debit Card', 'Credit Card')),
+  card_brand text not null,
+  card_last4 text,
+  label text not null,
+  is_default boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_passenger_saved_cards_user
+  on public.passenger_saved_cards(user_id);
+
+alter table public.booking_payment_cards enable row level security;
+alter table public.passenger_saved_cards enable row level security;
+
+drop policy if exists "booking_payment_cards_org_read" on public.booking_payment_cards;
+create policy "booking_payment_cards_org_read" on public.booking_payment_cards
+  for select to authenticated using (
+    (select public.current_app_role()) = 'super_admin'
+    or organization_id = (select public.current_org_id())
+  );
+
+drop policy if exists "passenger_saved_cards_self_read" on public.passenger_saved_cards;
+create policy "passenger_saved_cards_self_read" on public.passenger_saved_cards
+  for select to authenticated using (
+    (select public.current_app_role()) in ('super_admin', 'cooperative_admin')
+    or user_id = coalesce((select auth.jwt()) ->> 'sub', '')
+  );

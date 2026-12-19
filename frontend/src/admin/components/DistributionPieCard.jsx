@@ -134,26 +134,32 @@ export default function DistributionPieCard({
 
     if (activeTab === 'payments' && canViewPayments) {
       let qrPhp = 0;
+      let cardPhp = 0;
       let cashPhp = 0;
 
       for (const tx of ledger) {
         const amt = Number(tx.amount || 0);
-        if (String(tx.method || '').toLowerCase().includes('qr')) qrPhp += amt;
+        const lower = String(tx.method || '').toLowerCase();
+        if (lower.includes('qr')) qrPhp += amt;
+        else if (lower.includes('card')) cardPhp += amt;
         else cashPhp += amt;
       }
 
-      if (qrPhp + cashPhp === 0) {
+      if (qrPhp + cardPhp + cashPhp === 0) {
         for (const b of bookings) {
           const amt = Number(b.fare || 0);
-          if (String(b.payment || '').toLowerCase().includes('qr')) qrPhp += amt;
+          const lower = String(b.payment || '').toLowerCase();
+          if (lower.includes('qr')) qrPhp += amt;
+          else if (lower.includes('card')) cardPhp += amt;
           else cashPhp += amt;
         }
       }
 
       const { slices, total } = normalizeSlices(
         [
-          { name: 'QR Ph / Digital', value: qrPhp, color: '#2563eb' },
           { name: 'Cash Fare', value: cashPhp, color: '#10b981' },
+          { name: 'Debit / Credit Card', value: cardPhp, color: '#2563eb' },
+          { name: 'QR Ph', value: qrPhp, color: '#0ea5e9' },
         ],
         v => peso(v),
       );

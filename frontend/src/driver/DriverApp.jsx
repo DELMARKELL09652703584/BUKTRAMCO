@@ -126,8 +126,9 @@ export default function DriverApp() {
   }, [isSignedIn, driverOnline, gpsSharing, vehicleId, isOffline]);
 
   const cashCollectedToday = completedTodayTrips.filter(t => t.payment === 'Cash').reduce((sum, t) => sum + Number(t.fare || 0), 0);
+  const cardCollectedToday = completedTodayTrips.filter(t => ['Debit Card', 'Credit Card'].includes(t.payment)).reduce((sum, t) => sum + Number(t.fare || 0), 0);
   const qrCollectedToday = completedTodayTrips.filter(t => t.payment === 'QR Ph').reduce((sum, t) => sum + Number(t.fare || 0), 0);
-  const shiftTotalPhp = (activeDriver?.earnings || 0) + cashCollectedToday + qrCollectedToday;
+  const shiftTotalPhp = (activeDriver?.earnings || 0) + cashCollectedToday + cardCollectedToday + qrCollectedToday;
 
   const pickupPin = findPilotLandmark(activeRide?.pickup, PILOT_LANDMARKS[0]);
   const dropoffPin = findPilotLandmark(activeRide?.dropoff, PILOT_LANDMARKS[7]);
@@ -187,6 +188,8 @@ export default function DriverApp() {
       authorizedDiscount,
       discountReason,
       paymentMethod,
+      cardBrand: activeRide.cardBrand || null,
+      cardLast4: activeRide.cardLast4 || null,
       qrReceiptRef,
       driverReceiptVerified: qrVerified,
     });
@@ -347,6 +350,7 @@ export default function DriverApp() {
             completedTodayCount={completedTodayTrips.length}
             activeDriver={activeDriver}
             cashCollectedToday={cashCollectedToday}
+            cardCollectedToday={cardCollectedToday}
             qrCollectedToday={qrCollectedToday}
             remitCash={remitCash}
             setRemitCash={setRemitCash}

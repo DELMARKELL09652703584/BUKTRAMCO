@@ -170,3 +170,49 @@ export function downloadCsv(filenamePrefix, rows) {
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export const USER_PAYMENT_METHODS = [
+  { id: 'Cash', label: 'Cash', shortDesc: 'Pay driver in-cab' },
+  { id: 'Debit Card', label: 'Debit Card', shortDesc: 'Visa, Mastercard, BancNet' },
+  { id: 'Credit Card', label: 'Credit Card', shortDesc: 'Visa, MC, Amex, JCB, UnionPay' },
+  { id: 'QR Ph', label: 'QR Ph', shortDesc: 'Scan in-cab standee' },
+];
+
+export const MAJOR_CARD_NETWORKS = [
+  'Visa',
+  'Mastercard',
+  'JCB',
+  'American Express',
+  'UnionPay',
+  'Discover',
+];
+
+export const DEBIT_CARD_NETWORKS = [
+  'Visa',
+  'Mastercard',
+  'BancNet',
+  'UnionPay',
+  'JCB',
+];
+
+export function isCardPaymentMethod(method) {
+  return method === 'Debit Card' || method === 'Credit Card';
+}
+
+export function detectCardNetwork(input = '') {
+  const digits = String(input || '').replace(/\D/g, '');
+  if (!digits) return null;
+  if (digits.startsWith('4')) return 'Visa';
+  if (/^(5[1-5]|222[1-9]|22[3-9]|2[3-6]|27[01]|2720)/.test(digits)) return 'Mastercard';
+  if (/^3[47]/.test(digits)) return 'American Express';
+  if (/^35(2[89]|[3-8])/.test(digits)) return 'JCB';
+  if (/^(62|81)/.test(digits)) return 'UnionPay';
+  if (/^(6011|65|64[4-9])/.test(digits)) return 'Discover';
+  return null;
+}
+
+export function formatPaymentDisplay(payment = 'Cash', cardBrand = null, cardLast4 = null) {
+  if (!isCardPaymentMethod(payment)) return payment || 'Cash';
+  const details = [cardBrand, cardLast4 ? `•••• ${cardLast4}` : null].filter(Boolean).join(' ');
+  return details ? `${payment} (${details})` : payment;
+}

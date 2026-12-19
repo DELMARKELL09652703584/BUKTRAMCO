@@ -2,7 +2,7 @@ import React from 'react';
 import { CheckCircle2, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button.jsx';
 import { Textarea } from '@/components/ui/input.jsx';
-import { peso } from '@/lib/utils.js';
+import { formatPaymentDisplay, peso } from '@/lib/utils.js';
 
 const RATING_LABELS = {
   1: 'Needs improvement',
@@ -51,7 +51,7 @@ export default function TripReceiptCard({
         <ReceiptRow label="Trip ID" value={trip.id} />
         <ReceiptRow label="Route" value={`${trip.pickup} → ${trip.dropoff}`} />
         <ReceiptRow label="Driver / EV" value={`${trip.driver || '-'} · ${trip.unit || '-'}`} />
-        <ReceiptRow label="Payment" value={trip.payment} />
+        <ReceiptRow label="Payment" value={formatPaymentDisplay(trip.payment, trip.cardBrand, trip.cardLast4)} />
         {trip.discount > 0 && (
           <>
             <ReceiptRow label="Meter fare" value={peso(trip.meterFare)} />

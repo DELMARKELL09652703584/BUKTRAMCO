@@ -52,6 +52,8 @@ export default function DispatchModals({
               <Label>Payment Method</Label>
               <Select value={hotlinePayment} onChange={e => setHotlinePayment(e.target.value)} className="mt-1 h-10 w-full text-sm font-semibold">
                 <option value="Cash">Cash</option>
+                <option value="Debit Card">Debit Card</option>
+                <option value="Credit Card">Credit Card</option>
                 <option value="QR Ph">QR Ph</option>
               </Select>
             </div>

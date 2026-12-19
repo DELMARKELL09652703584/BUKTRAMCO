@@ -1,7 +1,12 @@
 import React from 'react';
 import { useApp } from '@/app/context.jsx';
 import { hasPermission } from '@/app/permissions.js';
-import { estimateDemoFare, findPilotLandmark, PILOT_LANDMARKS } from '@/lib/utils.js';
+import {
+  estimateDemoFare,
+  findPilotLandmark,
+  isCardPaymentMethod,
+  PILOT_LANDMARKS,
+} from '@/lib/utils.js';
 import UserModals from '@/user/components/UserModals.jsx';
 import UserLayout from '@/user/layouts/UserLayout.jsx';
 import UserAccountPage from '@/user/pages/UserAccountPage.jsx';
@@ -27,6 +32,7 @@ function defaultScheduleDateTime() {
 export default function UserApp() {
   const {
     currentUser, passengerAuthenticated, bookings, drivers, bookingSchedules, rangePolicy, fleet, serviceAreas, governance, notifications, ledger,
+    savedCards, saveCard, deleteSavedCard,
     createBooking, selectBookingDriver, cancelBooking, submitFeedback, setActiveTripId, loginWithCredentials,
     registerPassenger, logoutPassenger, updateProfile, markAllNotificationsRead, pushToast,
   } = useApp();
@@ -43,6 +49,8 @@ export default function UserApp() {
   const [scheduleTime, setScheduleTime] = React.useState(defaults.time);
   const [selectedDriverId, setSelectedDriverId] = React.useState('DRV-01');
   const [payment, setPayment] = React.useState('Cash');
+  const [cardBrand, setCardBrand] = React.useState('Visa');
+  const [cardLast4, setCardLast4] = React.useState('');
   const [discountNote, setDiscountNote] = React.useState('None');
   const [locationStatus, setLocationStatus] = React.useState('');
   const [tab, setTab] = React.useState('home');
@@ -190,6 +198,8 @@ export default function UserApp() {
       pickup: pickup.trim(),
       dropoff: dropoff.trim(),
       payment,
+      cardBrand: isCardPaymentMethod(payment) ? cardBrand : null,
+      cardLast4: isCardPaymentMethod(payment) ? cardLast4 : null,
       discountNote,
       selectedDriverId: effectiveSelectedDriver.id,
       scheduledAt: scheduledIso,
@@ -351,6 +361,12 @@ export default function UserApp() {
               outsidePilot,
               payment,
               setPayment,
+              cardBrand,
+              setCardBrand,
+              cardLast4,
+              setCardLast4,
+              savedCards,
+              onSaveCard: saveCard,
               discountNote,
               setDiscountNote,
               onOpenQrModal: () => setQrModalOpen(true),
@@ -400,6 +416,15 @@ export default function UserApp() {
           <UserPaymentsPage
             passengerPayments={passengerPayments}
             totalSettledPhp={totalSettledPhp}
+            preferredPayment={payment}
+            setPreferredPayment={setPayment}
+            cardBrand={cardBrand}
+            setCardBrand={setCardBrand}
+            cardLast4={cardLast4}
+            setCardLast4={setCardLast4}
+            savedCards={savedCards}
+            onSaveCard={saveCard}
+            onDeleteSavedCard={deleteSavedCard}
             onOpenQrModal={() => setQrModalOpen(true)}
           />
         )}

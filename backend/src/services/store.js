@@ -54,6 +54,9 @@ async function upsertRows(sb, table, rows, options) {
   if (!rows || (Array.isArray(rows) && rows.length === 0)) return;
   const { error } = await sb.from(table).upsert(rows, options);
   if (error) {
+    if (String(error.message || '').includes('bookings_payment_method_check')) {
+      throw new Error('Database schema needs backend/supabase/006_card_payments.sql applied in Supabase to support Debit Card and Credit Card bookings.');
+    }
     throw new Error(`Supabase upsert on '${table}' failed: ${error.message}`);
   }
 }
@@ -86,6 +89,15 @@ export async function removeOptionalSavedPlace(userId, placeId) {
   const sb = getSupabaseAdmin();
   if (!sb) return;
   const { error } = await sb.from('passenger_saved_places').delete().eq('id', placeId).eq('user_id', userId);
+  if (error && !isMissingTableError(error)) {
+    throw new Error(error.message);
+  }
+}
+
+export async function removeOptionalSavedCard(userId, cardId) {
+  const sb = getSupabaseAdmin();
+  if (!sb) return;
+  const { error } = await sb.from('passenger_saved_cards').delete().eq('id', cardId).eq('user_id', userId);
   if (error && !isMissingTableError(error)) {
     throw new Error(error.message);
   }
@@ -124,6 +136,7 @@ export async function readState() {
     payments, remittances, sessions, downtime, discounts, gpsLogs,
     feedback, notifications, auditLogs, governance,
     supportTicketsRes, refundsRes, chargingExpensesRes, complianceRes, licenseRes, savedPlacesRes,
+    bookingCardsRes, savedCardsRes,
   ] = await Promise.all([
     sb.from('organizations').select('*').order('id'),
     sb.from('app_users').select('*').order('id'),
@@ -153,6 +166,8 @@ export async function readState() {
     safeSelect(sb.from('vehicle_compliance').select('*')),
     safeSelect(sb.from('platform_licenses').select('*').eq('organization_id', 'ORG-001').maybeSingle()),
     safeSelect(sb.from('passenger_saved_places').select('*').order('created_at', { ascending: false })),
+    safeSelect(sb.from('booking_payment_cards').select('*')),
+    safeSelect(sb.from('passenger_saved_cards').select('*').order('created_at', { ascending: false })),
   ]);
 
   const errors = [
@@ -175,6 +190,7 @@ export async function readState() {
   const vehicleRows = vehicles.data || [];
   const vehicleMap = new Map(vehicleRows.map(v => [v.id, v]));
   const complianceMap = new Map((complianceRes?.data || []).map(c => [c.vehicle_id, c]));
+  const bookingCardMap = new Map((bookingCardsRes?.data || []).map(c => [c.booking_id, c]));
 
   return {
     organizations: (orgs.data || []).map(o => ({
@@ -275,6 +291,7 @@ export async function readState() {
     } : seed.rangePolicy,
     bookings: (bookings.data || []).map(b => {
       const assignedVehicle = vehicleMap.get(b.assigned_vehicle_id);
+      const cardMeta = bookingCardMap.get(b.id);
       return {
         id: b.id, organizationId: b.organization_id, passengerUserId: b.passenger_user_id,
         passenger: b.passenger_name, passengerPhoneMasked: b.passenger_phone_masked,
@@ -282,6 +299,8 @@ export async function readState() {
         fare: b.final_fare_php ?? b.estimated_fare_php, meterFare: b.meter_fare_php,
         discount: b.authorized_discount_php, discountReason: b.discount_reason || 'None',
         status: b.status, stage: b.stage, channel: b.channel, payment: b.payment_method,
+        cardBrand: cardMeta?.card_brand || null,
+        cardLast4: cardMeta?.card_last4 || null,
         requestedAt: new Date(b.requested_at).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),
         requestedAtIso: b.requested_at, scheduledAtIso: b.scheduled_at, isScheduled: Boolean(b.is_scheduled),
         selectedDriverId: b.selected_driver_id || null,
@@ -344,6 +363,15 @@ export async function readState() {
     })),
     savedPlaces: (savedPlacesRes?.data || []).map(p => ({
       id: p.id, userId: p.user_id, label: p.label, address: p.address,
+    })),
+    savedCards: (savedCardsRes?.data || []).map(c => ({
+      id: c.id,
+      userId: c.user_id,
+      cardType: c.card_type,
+      cardBrand: c.card_brand,
+      cardLast4: c.card_last4 || null,
+      label: c.label,
+      isDefault: Boolean(c.is_default),
     })),
     licensing: licenseRes?.data ? {
       organizationId: licenseRes.data.organization_id,
@@ -696,7 +724,30 @@ export async function syncToSupabase(state) {
       updated_at: new Date().toISOString(),
     } : null, { onConflict: 'organization_id' }),
     safeOptionalUpsert(sb, 'passenger_saved_places', (state.savedPlaces || []).map(p => ({
-      id: p.id, user_id: p.userId, label: p.label, address: p.address,
+      id: p.id, user_id: p.user_id ?? p.userId, label: p.label, address: p.address,
+    }))),
+    safeOptionalUpsert(
+      sb,
+      'booking_payment_cards',
+      (state.bookings || [])
+        .filter(b => (b.payment === 'Debit Card' || b.payment === 'Credit Card') && b.cardBrand)
+        .map(b => ({
+          booking_id: b.id,
+          organization_id: b.organizationId || 'ORG-001',
+          payment_method: b.payment,
+          card_brand: b.cardBrand,
+          card_last4: b.cardLast4 || null,
+        })),
+      { onConflict: 'booking_id' },
+    ),
+    safeOptionalUpsert(sb, 'passenger_saved_cards', (state.savedCards || []).map(c => ({
+      id: c.id,
+      user_id: c.userId,
+      card_type: c.cardType,
+      card_brand: c.cardBrand,
+      card_last4: c.cardLast4 || null,
+      label: c.label,
+      is_default: Boolean(c.isDefault),
     }))),
   ]);
 }

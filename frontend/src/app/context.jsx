@@ -165,6 +165,7 @@ export function AppProvider({ children }) {
   const [refunds, setRefunds] = useState([]);
   const [chargingExpenses, setChargingExpenses] = useState([]);
   const [savedPlaces, setSavedPlaces] = useState([]);
+  const [savedCards, setSavedCards] = useState([]);
   const [licensing, setLicensing] = useState(null);
   const [gpsLogs, setGpsLogs] = useState([]);
   const [rangePolicy, setRangePolicyState] = useState({ pickupEstimateKm: 2, chargingAccessKm: 10, reserveKm: 10, lowBatteryThresholdPct: 25 });
@@ -235,6 +236,7 @@ export function AppProvider({ children }) {
     setRefunds(data.refunds || []);
     setChargingExpenses(data.chargingExpenses || []);
     setSavedPlaces(data.savedPlaces || []);
+    setSavedCards(data.savedCards || []);
     if (data.licensing !== undefined) setLicensing(data.licensing);
     setGpsLogs(data.gpsLogs || []);
     if (data.rangePolicy) setRangePolicyState(data.rangePolicy);
@@ -1274,6 +1276,33 @@ export function AppProvider({ children }) {
     }
   }, [pushToast, refreshBootstrap]);
 
+  const saveCard = useCallback(async ({ cardType, cardBrand, cardLast4, label, isDefault = true }) => {
+    try {
+      const res = await apiRequest('/api/auth/saved-cards', {
+        method: 'POST',
+        body: { cardType, cardBrand, cardLast4, label, isDefault },
+      });
+      await refreshBootstrap();
+      pushToast(`Saved ${res.savedCard.cardBrand} •••• ${res.savedCard.cardLast4}.`);
+      return res.savedCard;
+    } catch (err) {
+      pushToast(err.message, 'error');
+      return null;
+    }
+  }, [pushToast, refreshBootstrap]);
+
+  const deleteSavedCard = useCallback(async (id) => {
+    try {
+      await apiRequest(`/api/auth/saved-cards/${id}`, { method: 'DELETE' });
+      await refreshBootstrap();
+      pushToast('Saved card removed.');
+      return true;
+    } catch (err) {
+      pushToast(err.message, 'error');
+      return false;
+    }
+  }, [pushToast, refreshBootstrap]);
+
   const broadcastAnnouncement = useCallback(async (payload) => {
     try {
       const res = await apiRequest('/api/admin/announcements', { method: 'POST', body: payload });
@@ -1384,6 +1413,7 @@ export function AppProvider({ children }) {
     refunds,
     chargingExpenses,
     savedPlaces,
+    savedCards,
     licensing,
     gpsLogs,
     rangePolicy,
@@ -1463,6 +1493,8 @@ export function AppProvider({ children }) {
     triggerSosAlert,
     savePlace,
     deleteSavedPlace,
+    saveCard,
+    deleteSavedCard,
     broadcastAnnouncement,
     updateLicensing,
     issueRefund,

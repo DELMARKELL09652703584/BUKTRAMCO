@@ -710,3 +710,89 @@ test('Phase II readiness: health integrations, password reset flow, and signed P
   assert.equal(clearAuditRes.status, 200);
   assert.equal(clearAuditRes.data.cleared, true);
 });
+
+test('Passenger Cash & Major Card Payments (Debit Card & Credit Card) Booking, Saved Cards & Settlement', async () => {
+  const paxAuth = await api('/api/auth/demo-switch', { method: 'POST', body: { role: 'passenger' } });
+  const paxToken = paxAuth.data.token;
+  const drvAuth = await api('/api/auth/demo-switch', { method: 'POST', body: { driverId: 'DRV-02' } });
+  const drvToken = drvAuth.data.token;
+  const finAuth = await api('/api/auth/demo-switch', { method: 'POST', body: { role: 'finance' } });
+  const finToken = finAuth.data.token;
+
+  // Save masked debit & credit cards
+  const savedCardRes = await api('/api/auth/saved-cards', {
+    method: 'POST',
+    token: paxToken,
+    body: { cardType: 'Credit Card', cardBrand: 'Mastercard', cardLast4: '5500', label: 'My Mastercard', isDefault: true },
+  });
+  assert.equal(savedCardRes.status, 201);
+  assert.equal(savedCardRes.data.savedCard.cardBrand, 'Mastercard');
+  assert.equal(savedCardRes.data.savedCard.cardLast4, '5500');
+
+  const invalidMethodRes = await api('/api/bookings', {
+    method: 'POST',
+    token: paxToken,
+    body: { pickup: 'Valencia City Plaza', dropoff: 'Aglayan', payment: 'CryptoCoin' },
+  });
+  assert.equal(invalidMethodRes.status, 400);
+
+  // Create Debit Card booking (Visa)
+  const debitBooking = await api('/api/bookings', {
+    method: 'POST',
+    token: paxToken,
+    body: {
+      pickup: 'Valencia City Plaza',
+      dropoff: 'Malaybalay Terminal',
+      payment: 'Debit Card',
+      cardBrand: 'Visa',
+      cardLast4: '4242',
+      selectedDriverId: 'DRV-02',
+    },
+  });
+  assert.equal(debitBooking.status, 201);
+  assert.equal(debitBooking.data.booking.payment, 'Debit Card');
+  assert.equal(debitBooking.data.booking.cardBrand, 'Visa');
+  assert.equal(debitBooking.data.booking.cardLast4, '4242');
+
+  const bookingId = debitBooking.data.booking.id;
+  assert.equal((await api(`/api/bookings/${bookingId}/accept`, { method: 'POST', token: drvToken })).status, 200);
+  assert.equal((await api(`/api/bookings/${bookingId}/stage`, { method: 'POST', token: drvToken, body: { stage: 'driver-en-route' } })).status, 200);
+  assert.equal((await api(`/api/bookings/${bookingId}/stage`, { method: 'POST', token: drvToken, body: { stage: 'arrived' } })).status, 200);
+  assert.equal((await api(`/api/bookings/${bookingId}/stage`, { method: 'POST', token: drvToken, body: { stage: 'in-progress' } })).status, 200);
+
+  // Driver completes settlement with Credit Card (JCB)
+  const completedCard = await api(`/api/bookings/${bookingId}/stage`, {
+    method: 'POST',
+    token: drvToken,
+    body: {
+      stage: 'completed',
+      meterFare: 175,
+      paymentMethod: 'Credit Card',
+      cardBrand: 'JCB',
+      cardLast4: '8899',
+      qrReceiptRef: 'POS-JCB-8899',
+      driverReceiptVerified: true,
+    },
+  });
+  assert.equal(completedCard.status, 200);
+  assert.equal(completedCard.data.booking.payment, 'Credit Card');
+  assert.equal(completedCard.data.booking.cardBrand, 'JCB');
+  assert.equal(completedCard.data.payment.status, 'pending-verify');
+  assert.ok(completedCard.data.payment.method.includes('Credit Card · JCB •••• 8899'));
+
+  // Finance verifies card slip
+  const reconcileCard = await api(`/api/payments/${completedCard.data.payment.id}/reconcile`, {
+    method: 'POST',
+    token: finToken,
+    body: { receiptRef: 'POS-JCB-8899-OK' },
+  });
+  assert.equal(reconcileCard.status, 200);
+  assert.equal(reconcileCard.data.payment.status, 'reconciled');
+
+  // Cleanup saved card
+  const delCard = await api(`/api/auth/saved-cards/${savedCardRes.data.savedCard.id}`, {
+    method: 'DELETE',
+    token: paxToken,
+  });
+  assert.equal(delCard.status, 200);
+});
