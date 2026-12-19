@@ -88,10 +88,10 @@ export default function DistributionPieCard({
 
       const { slices, total } = normalizeSlices(
         [
-          { name: 'Available / Ready', value: available, color: '#10b981' },
-          { name: 'Active on Trip', value: onTrip, color: '#2563eb' },
-          { name: 'Charging Bay', value: charging, color: '#0ea5e9' },
-          { name: 'Maintenance / Hold', value: service, color: '#f59e0b' },
+          { name: 'Available', value: available, color: '#10b981' },
+          { name: 'On Trip', value: onTrip, color: '#2563eb' },
+          { name: 'Charging', value: charging, color: '#0ea5e9' },
+          { name: 'Service / Hold', value: service, color: '#f59e0b' },
         ],
         v => `${v} unit${v === 1 ? '' : 's'}`,
       );
@@ -117,9 +117,9 @@ export default function DistributionPieCard({
 
       const { slices, total } = normalizeSlices(
         [
-          { name: 'Completed Trips', value: completed, color: '#10b981' },
-          { name: 'Active / Queue', value: active, color: '#2563eb' },
-          { name: 'Cancelled / Declined', value: cancelled, color: '#f43f5e' },
+          { name: 'Completed', value: completed, color: '#10b981' },
+          { name: 'Active Queue', value: active, color: '#2563eb' },
+          { name: 'Cancelled', value: cancelled, color: '#f43f5e' },
         ],
         v => `${v} trip${v === 1 ? '' : 's'}`,
       );
@@ -171,8 +171,8 @@ export default function DistributionPieCard({
 
     const { slices, total } = normalizeSlices(
       [
-        { name: 'Digital App Bookings', value: totalDigital, color: '#2563eb' },
-        { name: 'Street Hail & Hotline', value: totalStreet, color: '#38bdf8' },
+        { name: 'Digital App', value: totalDigital, color: '#2563eb' },
+        { name: 'Street Hail', value: totalStreet, color: '#38bdf8' },
       ],
       v => `${v} rides`,
     );
@@ -226,7 +226,7 @@ export default function DistributionPieCard({
         {chartModel.slices.length ? (
           <>
             {/* Interactive Donut Container */}
-            <div className="relative mx-auto h-[220px] w-[220px] shrink-0">
+            <div className="relative mx-auto h-[204px] w-[204px] shrink-0">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -235,8 +235,8 @@ export default function DistributionPieCard({
                     nameKey="name"
                     cx="50%"
                     cy="50%"
-                    innerRadius={62}
-                    outerRadius={90}
+                    innerRadius={58}
+                    outerRadius={84}
                     paddingAngle={4}
                     cornerRadius={6}
                     stroke="none"

@@ -48,20 +48,37 @@ export default function AdminOverviewPage({
 
   return (
     <div className="space-y-5">
-      {/* Compact Attention Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white px-4 py-3 shadow-xs">
+      {/* Slim Operational Status Strip */}
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 shadow-[0_1px_2px_rgba(11,31,58,0.03)] ${
+          reviewItems.length > 0
+            ? 'border-amber-200/85 bg-gradient-to-r from-amber-50/75 via-white to-white'
+            : 'border-emerald-200/75 bg-gradient-to-r from-emerald-50/60 via-white to-white'
+        }`}
+      >
         <div className="flex items-center gap-3">
-          <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#2563eb]">
-            {reviewItems.length > 0 ? <AlertTriangle size={16} className="text-amber-600" /> : <CheckCircle2 size={16} className="text-emerald-600" />}
+          <div
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+              reviewItems.length > 0 ? 'bg-amber-100/80 text-amber-700' : 'bg-emerald-100/80 text-emerald-700'
+            }`}
+          >
+            {reviewItems.length > 0 ? <AlertTriangle size={16} /> : <CheckCircle2 size={16} />}
           </div>
           <div>
-            <div className="text-[13px] font-semibold text-[#0b1f3a]">
-              {reviewItems.length > 0 ? 'Items needing review today' : 'All queues clear'}
+            <div className="flex items-center gap-2">
+              <span className="text-[13px] font-bold text-[#0b1f3a]">
+                {reviewItems.length > 0 ? 'Items needing review today' : 'All operational queues clear'}
+              </span>
+              {reviewItems.length > 0 && (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 tabular-nums">
+                  {reviewItems.length} action{reviewItems.length > 1 ? 's' : ''}
+                </span>
+              )}
             </div>
             <div className="text-xs text-slate-500">
               {reviewItems.length > 0
-                ? 'Select a queue item on the right to jump straight in.'
-                : 'No pending remittances, urgent tickets, or stalled bookings.'}
+                ? 'Select a queue item on the right to review immediately.'
+                : 'No pending remittances, urgent tickets, or charging alerts.'}
             </div>
           </div>
         </div>
@@ -74,7 +91,7 @@ export default function AdminOverviewPage({
                 size="sm"
                 variant="outline"
                 onClick={() => onNavigate(item.id)}
-                className="h-8 gap-1.5 rounded-xl border-slate-200 bg-slate-50/70 px-3 text-xs font-semibold text-[#0b1f3a] hover:bg-[#eff6ff] hover:text-[#2563eb]"
+                className="h-8 gap-1.5 rounded-xl border-slate-200 bg-white px-3 text-xs font-semibold text-[#0b1f3a] shadow-2xs hover:border-[#2563eb]/40 hover:bg-[#eff6ff] hover:text-[#2563eb]"
               >
                 <span>{item.label}</span>
                 <ArrowRight size={12} />
@@ -153,7 +170,7 @@ export default function AdminOverviewPage({
             icon={LifeBuoy}
             label="Open Support Tickets"
             value={String(openSupportCount)}
-            note={stats.needsAttention > 0 ? `${stats.needsAttention} fleet unit alert(s)` : 'Support queue status'}
+            note={openSupportCount > 0 ? 'Requires staff response' : 'All tickets resolved'}
             tone={openSupportCount > 0 ? 'amber' : 'emerald'}
             onClick={() => onNavigate('support')}
             actionLabel="Resolve"
@@ -171,8 +188,8 @@ export default function AdminOverviewPage({
         )}
       </div>
 
-      {/* Modern Analytics Split: Gradient Bar Chart + Interactive Donut Chart */}
-      <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+      {/* Symmetrical Analytics Row: Gradient Bar Chart + Interactive Donut Chart */}
+      <div className="grid gap-5 lg:grid-cols-2">
         <BookingActivityCard activity={activity} />
         <DistributionPieCard
           activity={activity}

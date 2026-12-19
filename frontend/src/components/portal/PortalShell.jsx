@@ -80,8 +80,8 @@ export default function PortalShell({
   return (
     <div className="mx-auto flex max-w-[1640px] gap-6 px-4 py-5 sm:px-6 lg:py-6">
       {/* Desktop Crisp White Sidebar */}
-      <aside className="hidden w-[256px] shrink-0 lg:block">
-        <div className="sticky top-[72px] flex max-h-[calc(100vh-92px)] flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-[#0b1f3a] shadow-[0_1px_2px_rgba(11,31,58,0.03)]">
+      <aside className="hidden w-[248px] shrink-0 lg:block">
+        <div className="sticky top-[74px] flex max-h-[calc(100vh-94px)] flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-[#0b1f3a] shadow-[0_1px_3px_rgba(11,31,58,0.04),0_8px_24px_-14px_rgba(11,31,58,0.08)]">
           {/* Menu Filter */}
           <div className="border-b border-slate-100 p-3">
             <NavFilterInput value={navQuery} onChange={setNavQuery} />
@@ -218,19 +218,19 @@ export default function PortalShell({
           )}
         </div>
 
-        {/* Clean Editorial Page Header (Slide 5) */}
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/90 pb-4">
+        {/* Clean Editorial Page Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 pb-4">
           <div className="min-w-0">
-            <div className="inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500">
+            <div className="inline-flex flex-wrap items-center gap-1.5 text-[11.5px] font-semibold text-slate-500">
               <span className="text-[#2563eb]">{activeGroupLabel}</span>
-              <ChevronRight size={13} className="text-slate-300" />
+              <ChevronRight size={12} className="text-slate-300" />
               <span className="text-slate-600">{pageTitle}</span>
             </div>
-            <h1 className="mt-1 text-xl font-bold tracking-tight text-[#0b1f3a] sm:text-2xl">
+            <h1 className="mt-1 text-xl font-extrabold tracking-tight text-[#0b1f3a] sm:text-2xl">
               {pageTitle}
             </h1>
             {pageSubtitle && (
-              <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-slate-500">
+              <p className="mt-0.5 max-w-2xl text-[13px] leading-relaxed text-slate-500">
                 {pageSubtitle}
               </p>
             )}

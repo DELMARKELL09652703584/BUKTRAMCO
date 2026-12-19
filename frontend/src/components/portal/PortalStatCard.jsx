@@ -37,11 +37,11 @@ export default function PortalStatCard({
       type={onClick ? 'button' : undefined}
       onClick={onClick}
       className={cn(
-        'group relative flex flex-col justify-between rounded-2xl border bg-white p-4 text-left shadow-[0_1px_2px_rgba(11,31,58,0.03)] transition-all sm:p-5',
+        'group relative flex flex-col justify-between rounded-2xl border bg-white p-4 text-left shadow-[0_1px_3px_rgba(11,31,58,0.04),0_8px_24px_-14px_rgba(11,31,58,0.08)] transition-all sm:p-5',
         active
           ? 'border-[#2563eb] ring-2 ring-[#2563eb]/15'
           : 'border-slate-200/90',
-        onClick && 'cursor-pointer hover:border-[#2563eb]/45 hover:shadow-[0_6px_18px_-6px_rgba(11,31,58,0.09)]',
+        onClick && 'cursor-pointer hover:-translate-y-0.5 hover:border-[#2563eb]/45 hover:shadow-[0_10px_24px_-10px_rgba(37,99,235,0.16)]',
         className,
       )}
     >

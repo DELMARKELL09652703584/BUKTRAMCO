@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { LocateFixed } from 'lucide-react';
+import { LocateFixed, MapPinned } from 'lucide-react';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
 import { createCorridorLeafletMap, escapeHtml } from '@/lib/leafletMap.js';
@@ -117,9 +117,14 @@ export default function CorridorFleetMap({
   return (
     <Card className="admin-surface-card flex flex-col">
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0 border-b border-slate-100 pb-4">
-        <div>
-          <CardTitle className="text-[#0b1f3a]">{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
+            <MapPinned size={17} />
+          </div>
+          <div>
+            <CardTitle className="text-[#0b1f3a]">{title}</CardTitle>
+            <CardDescription>{description}</CardDescription>
+          </div>
         </div>
         {rightTag ? (
           <span className="rounded-full bg-[#eff6ff] px-3 py-1 text-xs font-semibold text-[#2563eb]">
@@ -133,7 +138,7 @@ export default function CorridorFleetMap({
         )}
       </CardHeader>
       <CardContent className="flex-1 pt-4">
-        <div className={cn('relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100', tall ? 'h-[480px]' : 'h-[270px]')}>
+        <div className={cn('relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100', tall ? 'h-[480px]' : 'h-[296px]')}>
           <div ref={mapElRef} className="h-full w-full" />
 
           {/* Re-center Button */}
