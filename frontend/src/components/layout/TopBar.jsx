@@ -13,8 +13,8 @@ import { Label } from '@/components/ui/label.jsx';
 import { cn } from '@/lib/utils.js';
 
 const WEB_PREVIEW_ROLES = [
-  { value: 'cooperative_admin', label: '01 · Cooperative Admin' },
-  { value: 'super_admin', label: '02 · Super Admin' },
+  { value: 'super_admin', label: '01 · Super Admin' },
+  { value: 'cooperative_admin', label: '02 · Cooperative Admin' },
   { value: 'executive_management', label: '03 · Executive Board' },
   { value: 'operations_manager', label: '04 · Operations Manager' },
   { value: 'finance', label: '05 · Finance Officer' },
