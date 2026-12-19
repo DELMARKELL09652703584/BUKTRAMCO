@@ -719,15 +719,24 @@ test('Passenger Cash & Major Card Payments (Debit Card & Credit Card) Booking, S
   const finAuth = await api('/api/auth/demo-switch', { method: 'POST', body: { role: 'finance' } });
   const finToken = finAuth.data.token;
 
-  // Save masked debit & credit cards
+  // Save masked debit & credit cards + GCash wallet
   const savedCardRes = await api('/api/auth/saved-cards', {
     method: 'POST',
     token: paxToken,
-    body: { cardType: 'Credit Card', cardBrand: 'Mastercard', cardLast4: '5500', label: 'My Mastercard', isDefault: true },
+    body: { cardType: 'Credit Card', cardBrand: 'Mastercard', cardLast4: '5500', cardholderName: 'Alex Santos', cardExpiry: '12/28', label: 'My Mastercard', isDefault: true },
   });
   assert.equal(savedCardRes.status, 201);
   assert.equal(savedCardRes.data.savedCard.cardBrand, 'Mastercard');
   assert.equal(savedCardRes.data.savedCard.cardLast4, '5500');
+
+  const savedGcashRes = await api('/api/auth/saved-cards', {
+    method: 'POST',
+    token: paxToken,
+    body: { cardType: 'GCash', gcashNumber: '09171234567', accountName: 'Alex Santos' },
+  });
+  assert.equal(savedGcashRes.status, 201);
+  assert.equal(savedGcashRes.data.savedCard.cardType, 'GCash');
+  assert.equal(savedGcashRes.data.savedCard.cardLast4, '4567');
 
   const invalidMethodRes = await api('/api/bookings', {
     method: 'POST',
@@ -789,10 +798,28 @@ test('Passenger Cash & Major Card Payments (Debit Card & Credit Card) Booking, S
   assert.equal(reconcileCard.status, 200);
   assert.equal(reconcileCard.data.payment.status, 'reconciled');
 
-  // Cleanup saved card
+  // Cleanup saved card & GCash wallet
   const delCard = await api(`/api/auth/saved-cards/${savedCardRes.data.savedCard.id}`, {
     method: 'DELETE',
     token: paxToken,
   });
   assert.equal(delCard.status, 200);
+  assert.equal((await api(`/api/auth/saved-cards/${savedGcashRes.data.savedCard.id}`, { method: 'DELETE', token: paxToken })).status, 200);
+
+  // Create GCash booking and complete settlement
+  const gcashBooking = await api('/api/bookings', {
+    method: 'POST',
+    token: paxToken,
+    body: {
+      pickup: 'Valencia City Plaza',
+      dropoff: 'Malaybalay Public Market',
+      payment: 'GCash',
+      gcashNumber: '09171234567',
+      gcashAccountName: 'Alex Santos',
+      selectedDriverId: 'DRV-02',
+    },
+  });
+  assert.equal(gcashBooking.status, 201);
+  assert.equal(gcashBooking.data.booking.payment, 'GCash');
+  assert.equal(gcashBooking.data.booking.gcashPhoneMasked, '0917 ••• 4567');
 });

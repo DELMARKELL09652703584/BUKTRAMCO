@@ -6,6 +6,8 @@ import {
   findPilotLandmark,
   isCardPaymentMethod,
   PILOT_LANDMARKS,
+  validateCardPayment,
+  validateGcashPayment,
 } from '@/lib/utils.js';
 import UserModals from '@/user/components/UserModals.jsx';
 import UserLayout from '@/user/layouts/UserLayout.jsx';
@@ -50,7 +52,16 @@ export default function UserApp() {
   const [selectedDriverId, setSelectedDriverId] = React.useState('DRV-01');
   const [payment, setPayment] = React.useState('Cash');
   const [cardBrand, setCardBrand] = React.useState('Visa');
-  const [cardLast4, setCardLast4] = React.useState('');
+  const [cardNumber, setCardNumber] = React.useState('');
+  const [cardholderName, setCardholderName] = React.useState('');
+  const [cardExpiry, setCardExpiry] = React.useState('');
+  const [cardCvv, setCardCvv] = React.useState('');
+  const [gcashNumber, setGcashNumber] = React.useState('');
+  const [gcashAccountName, setGcashAccountName] = React.useState('');
+  const [gcashEmail, setGcashEmail] = React.useState('');
+  const [selectedSavedCardId, setSelectedSavedCardId] = React.useState(null);
+  const [paymentErrors, setPaymentErrors] = React.useState({});
+  const [savingCard, setSavingCard] = React.useState(false);
   const [discountNote, setDiscountNote] = React.useState('None');
   const [locationStatus, setLocationStatus] = React.useState('');
   const [tab, setTab] = React.useState('home');
@@ -181,6 +192,123 @@ export default function UserApp() {
     setDropoff(nextDropoff);
   }
 
+  function clearPaymentError(field) {
+    setPaymentErrors(prev => {
+      if (!prev || !prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
+
+  function handleSelectPaymentMethod(nextMethod) {
+    setPayment(nextMethod);
+    setPaymentErrors({});
+    setSelectedSavedCardId(null);
+    if (nextMethod === 'Debit Card' && !['Visa', 'Mastercard', 'BancNet', 'UnionPay', 'JCB'].includes(cardBrand)) {
+      setCardBrand('Visa');
+    } else if (nextMethod === 'Credit Card' && !['Visa', 'Mastercard', 'JCB', 'American Express', 'UnionPay', 'Discover'].includes(cardBrand)) {
+      setCardBrand('Visa');
+    } else if (nextMethod === 'GCash' && !gcashAccountName && currentUser?.fullName) {
+      setGcashAccountName(currentUser.fullName);
+    }
+  }
+
+  function handleSelectSavedMethod(item) {
+    setSelectedSavedCardId(item.id);
+    setPayment(item.cardType);
+    setPaymentErrors({});
+    if (item.cardType === 'GCash') {
+      setGcashNumber(item.gcashPhoneMasked || (item.cardLast4 ? `•••• ${item.cardLast4}` : ''));
+      setGcashAccountName(item.cardholderName || currentUser?.fullName || '');
+    } else {
+      setCardBrand(item.cardBrand || 'Visa');
+      setCardNumber('');
+      setCardholderName(item.cardholderName || '');
+      setCardExpiry(item.cardExpiry || '');
+      setCardCvv('');
+    }
+  }
+
+  function handleClearSavedMethod(resetFields = false) {
+    setSelectedSavedCardId(null);
+    if (resetFields) {
+      setCardNumber('');
+      setCardCvv('');
+      setGcashNumber('');
+      setPaymentErrors({});
+    }
+  }
+
+  async function handleSavePaymentMethod() {
+    if (isCardPaymentMethod(payment)) {
+      const check = validateCardPayment({
+        cardBrand,
+        cardNumber,
+        cardholderName,
+        cardExpiry,
+        cardCvv,
+        usingSavedCard: false,
+      });
+      if (!check.valid) {
+        setPaymentErrors(check.errors);
+        pushToast('Please complete all required card fields.', 'error');
+        return false;
+      }
+      setSavingCard(true);
+      try {
+        const saved = await saveCard({
+          cardType: payment,
+          cardBrand: check.detectedBrand || cardBrand,
+          cardLast4: check.digits.slice(-4),
+          cardholderName: cardholderName.trim(),
+          cardExpiry: cardExpiry.trim(),
+          label: `${check.detectedBrand || cardBrand} •••• ${check.digits.slice(-4)}`,
+          isDefault: true,
+        });
+        if (saved) {
+          setSelectedSavedCardId(saved.id);
+          return true;
+        }
+      } finally {
+        setSavingCard(false);
+      }
+      return false;
+    }
+
+    if (payment === 'GCash') {
+      const check = validateGcashPayment({
+        gcashNumber,
+        gcashAccountName,
+        gcashEmail,
+        usingSavedGcash: false,
+      });
+      if (!check.valid) {
+        setPaymentErrors(check.errors);
+        pushToast('Please enter a valid GCash mobile number and account name.', 'error');
+        return false;
+      }
+      setSavingCard(true);
+      try {
+        const saved = await saveCard({
+          cardType: 'GCash',
+          cardBrand: 'GCash',
+          gcashNumber: check.normalizedNumber,
+          accountName: gcashAccountName.trim(),
+          isDefault: true,
+        });
+        if (saved) {
+          setSelectedSavedCardId(saved.id);
+          return true;
+        }
+      } finally {
+        setSavingCard(false);
+      }
+      return false;
+    }
+    return true;
+  }
+
   async function submit(e) {
     e.preventDefault();
     if (!pickup.trim()) { pushToast('Please enter a pickup location.', 'error'); return; }
@@ -193,18 +321,71 @@ export default function UserApp() {
       pushToast('Please choose an available & eligible driver.', 'error');
       return;
     }
+
+    const activeSaved = (savedCards || []).find(c => c.id === selectedSavedCardId) || null;
+    let resolvedLast4 = activeSaved?.cardLast4 || null;
+    let resolvedBrand = activeSaved?.cardBrand || cardBrand;
+    let resolvedHolder = activeSaved?.cardholderName || cardholderName.trim() || null;
+    let resolvedExpiry = activeSaved?.cardExpiry || cardExpiry.trim() || null;
+    let resolvedGcashNumber = activeSaved?.gcashPhoneMasked || null;
+    let resolvedGcashName = activeSaved?.cardholderName || gcashAccountName.trim() || null;
+
+    if (isCardPaymentMethod(payment)) {
+      const check = validateCardPayment({
+        cardBrand,
+        cardNumber,
+        cardholderName,
+        cardExpiry,
+        cardCvv,
+        usingSavedCard: Boolean(activeSaved && isCardPaymentMethod(activeSaved.cardType)),
+      });
+      if (!check.valid) {
+        setPaymentErrors(check.errors);
+        pushToast('Complete required card details before confirming.', 'error');
+        return;
+      }
+      if (check.digits.length >= 4) {
+        resolvedLast4 = check.digits.slice(-4);
+        resolvedBrand = check.detectedBrand || cardBrand;
+      }
+    } else if (payment === 'GCash') {
+      const check = validateGcashPayment({
+        gcashNumber,
+        gcashAccountName,
+        gcashEmail,
+        usingSavedGcash: Boolean(activeSaved && activeSaved.cardType === 'GCash'),
+      });
+      if (!check.valid) {
+        setPaymentErrors(check.errors);
+        pushToast('Complete required GCash details before confirming.', 'error');
+        return;
+      }
+      if (check.normalizedNumber) {
+        resolvedGcashNumber = check.normalizedNumber;
+        resolvedLast4 = check.normalizedNumber.slice(-4);
+      }
+    }
+
     setBookingDismissed(false);
-    await createBooking({
+    const created = await createBooking({
       pickup: pickup.trim(),
       dropoff: dropoff.trim(),
       payment,
-      cardBrand: isCardPaymentMethod(payment) ? cardBrand : null,
-      cardLast4: isCardPaymentMethod(payment) ? cardLast4 : null,
+      cardBrand: isCardPaymentMethod(payment) ? resolvedBrand : (payment === 'GCash' ? 'GCash' : null),
+      cardLast4: isCardPaymentMethod(payment) || payment === 'GCash' ? resolvedLast4 : null,
+      cardholderName: isCardPaymentMethod(payment) ? resolvedHolder : null,
+      cardExpiry: isCardPaymentMethod(payment) ? resolvedExpiry : null,
+      gcashNumber: payment === 'GCash' ? resolvedGcashNumber : null,
+      gcashAccountName: payment === 'GCash' ? resolvedGcashName : null,
       discountNote,
       selectedDriverId: effectiveSelectedDriver.id,
       scheduledAt: scheduledIso,
       passenger: currentUser?.fullName || 'Alex Santos',
     });
+    if (created) {
+      setCardCvv('');
+      setPaymentErrors({});
+    }
   }
 
   async function handleSendRating() {
@@ -360,13 +541,31 @@ export default function UserApp() {
               fareEstimate,
               outsidePilot,
               payment,
-              setPayment,
+              setPayment: handleSelectPaymentMethod,
               cardBrand,
               setCardBrand,
-              cardLast4,
-              setCardLast4,
+              cardNumber,
+              setCardNumber,
+              cardholderName,
+              setCardholderName,
+              cardExpiry,
+              setCardExpiry,
+              cardCvv,
+              setCardCvv,
+              gcashNumber,
+              setGcashNumber,
+              gcashAccountName,
+              setGcashAccountName,
+              gcashEmail,
+              setGcashEmail,
               savedCards,
-              onSaveCard: saveCard,
+              selectedSavedCardId,
+              onSelectSavedCard: handleSelectSavedMethod,
+              onClearSavedCard: handleClearSavedMethod,
+              onSaveMethod: handleSavePaymentMethod,
+              savingMethod: savingCard,
+              paymentErrors,
+              clearPaymentError,
               discountNote,
               setDiscountNote,
               onOpenQrModal: () => setQrModalOpen(true),
@@ -417,13 +616,31 @@ export default function UserApp() {
             passengerPayments={passengerPayments}
             totalSettledPhp={totalSettledPhp}
             preferredPayment={payment}
-            setPreferredPayment={setPayment}
+            setPreferredPayment={handleSelectPaymentMethod}
             cardBrand={cardBrand}
             setCardBrand={setCardBrand}
-            cardLast4={cardLast4}
-            setCardLast4={setCardLast4}
+            cardNumber={cardNumber}
+            setCardNumber={setCardNumber}
+            cardholderName={cardholderName}
+            setCardholderName={setCardholderName}
+            cardExpiry={cardExpiry}
+            setCardExpiry={setCardExpiry}
+            cardCvv={cardCvv}
+            setCardCvv={setCardCvv}
+            gcashNumber={gcashNumber}
+            setGcashNumber={setGcashNumber}
+            gcashAccountName={gcashAccountName}
+            setGcashAccountName={setGcashAccountName}
+            gcashEmail={gcashEmail}
+            setGcashEmail={setGcashEmail}
             savedCards={savedCards}
-            onSaveCard={saveCard}
+            selectedSavedCardId={selectedSavedCardId}
+            onSelectSavedCard={handleSelectSavedMethod}
+            onClearSavedCard={handleClearSavedMethod}
+            onSaveMethod={handleSavePaymentMethod}
+            savingMethod={savingCard}
+            paymentErrors={paymentErrors}
+            clearPaymentError={clearPaymentError}
             onDeleteSavedCard={deleteSavedCard}
             onOpenQrModal={() => setQrModalOpen(true)}
           />

@@ -175,6 +175,7 @@ export const USER_PAYMENT_METHODS = [
   { id: 'Cash', label: 'Cash', shortDesc: 'Pay driver in-cab' },
   { id: 'Debit Card', label: 'Debit Card', shortDesc: 'Visa, Mastercard, BancNet' },
   { id: 'Credit Card', label: 'Credit Card', shortDesc: 'Visa, MC, Amex, JCB, UnionPay' },
+  { id: 'GCash', label: 'GCash', shortDesc: 'Registered PH mobile wallet' },
   { id: 'QR Ph', label: 'QR Ph', shortDesc: 'Scan in-cab standee' },
 ];
 
@@ -211,7 +212,158 @@ export function detectCardNetwork(input = '') {
   return null;
 }
 
-export function formatPaymentDisplay(payment = 'Cash', cardBrand = null, cardLast4 = null) {
+export function formatCardNumberInput(raw = '', brand = '') {
+  const digits = String(raw || '').replace(/\D/g, '');
+  const detected = detectCardNetwork(digits) || brand;
+  const maxLen = detected === 'American Express' ? 15 : 19;
+  const clipped = digits.slice(0, maxLen);
+  if (detected === 'American Express') {
+    const p1 = clipped.slice(0, 4);
+    const p2 = clipped.slice(4, 10);
+    const p3 = clipped.slice(10, 15);
+    return [p1, p2, p3].filter(Boolean).join(' ');
+  }
+  return clipped.replace(/(.{4})/g, '$1 ').trim();
+}
+
+export function formatCardExpiryInput(raw = '', prev = '') {
+  const cleanRaw = String(raw || '');
+  if (prev && cleanRaw.length < prev.length && prev.endsWith('/')) {
+    const trimmed = prev.slice(0, -1).replace(/\D/g, '');
+    return trimmed.slice(0, 1);
+  }
+  const digits = cleanRaw.replace(/\D/g, '').slice(0, 4);
+  if (digits.length === 0) return '';
+  if (digits.length === 1) {
+    return Number(digits) > 1 ? `0${digits}/` : digits;
+  }
+  const mm = digits.slice(0, 2);
+  const yy = digits.slice(2, 4);
+  return digits.length === 2 && prev.length < cleanRaw.length
+    ? `${mm}/`
+    : yy ? `${mm}/${yy}` : `${mm}/`;
+}
+
+export function formatPhMobileInput(raw = '') {
+  let digits = String(raw || '').replace(/\D/g, '');
+  if (digits.startsWith('63')) {
+    digits = `0${digits.slice(2)}`;
+  } else if (digits.startsWith('9') && digits.length <= 10) {
+    digits = `0${digits}`;
+  }
+  digits = digits.slice(0, 11);
+  if (digits.length <= 4) return digits;
+  if (digits.length <= 7) return `${digits.slice(0, 4)} ${digits.slice(4)}`;
+  return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7, 11)}`;
+}
+
+export function isValidLuhn(cardDigits = '') {
+  const digits = String(cardDigits || '').replace(/\D/g, '');
+  if (digits.length < 13 || digits.length > 19) return false;
+  let sum = 0;
+  let shouldDouble = false;
+  for (let i = digits.length - 1; i >= 0; i -= 1) {
+    let digit = Number(digits[i]);
+    if (shouldDouble) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+    shouldDouble = !shouldDouble;
+  }
+  return sum % 10 === 0;
+}
+
+export function validateCardPayment({
+  cardBrand = 'Visa',
+  cardNumber = '',
+  cardholderName = '',
+  cardExpiry = '',
+  cardCvv = '',
+  usingSavedCard = false,
+} = {}) {
+  const errors = {};
+  const digits = String(cardNumber || '').replace(/\D/g, '');
+  const detectedBrand = detectCardNetwork(digits) || cardBrand;
+  const expectedCvvLen = detectedBrand === 'American Express' ? 4 : 3;
+
+  if (!usingSavedCard || digits.length > 0) {
+    if (digits.length < 13 || digits.length > 19) {
+      errors.cardNumber = 'Enter a complete 13 to 19-digit card number.';
+    } else if (detectedBrand === 'American Express' && digits.length !== 15) {
+      errors.cardNumber = 'American Express numbers must be 15 digits.';
+    } else if (!isValidLuhn(digits)) {
+      errors.cardNumber = 'Card number appears invalid — double-check the digits.';
+    }
+
+    if (String(cardholderName || '').trim().length < 2) {
+      errors.cardholderName = 'Enter the cardholder name printed on the card.';
+    }
+
+    const expMatch = String(cardExpiry || '').trim().match(/^(0[1-9]|1[0-2])\/(\d{2})$/);
+    if (!expMatch) {
+      errors.cardExpiry = 'Enter a valid expiration date (MM/YY).';
+    } else {
+      const expMonth = Number(expMatch[1]);
+      const expYear = 2000 + Number(expMatch[2]);
+      const now = new Date();
+      const curYear = now.getFullYear();
+      const curMonth = now.getMonth() + 1;
+      if (expYear < curYear || (expYear === curYear && expMonth < curMonth)) {
+        errors.cardExpiry = 'Card has expired. Use a valid future date.';
+      }
+    }
+  }
+
+  const cvvDigits = String(cardCvv || '').replace(/\D/g, '');
+  if (cvvDigits.length !== expectedCvvLen) {
+    errors.cardCvv = `Enter a valid ${expectedCvvLen}-digit ${detectedBrand === 'American Express' ? 'CID/CVV' : 'CVV'}.`;
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+    digits,
+    detectedBrand,
+  };
+}
+
+export function validateGcashPayment({
+  gcashNumber = '',
+  gcashAccountName = '',
+  gcashEmail = '',
+  usingSavedGcash = false,
+} = {}) {
+  const errors = {};
+  let digits = String(gcashNumber || '').replace(/\D/g, '');
+  if (digits.startsWith('63')) digits = `0${digits.slice(2)}`;
+
+  if (!usingSavedGcash) {
+    if (!/^09\d{9}$/.test(digits)) {
+      errors.gcashNumber = 'Enter a valid 11-digit PH mobile number (e.g. 0917 123 4567).';
+    }
+    if (String(gcashAccountName || '').trim().length < 2) {
+      errors.gcashAccountName = 'Enter the registered GCash account name.';
+    }
+  }
+
+  if (String(gcashEmail || '').trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(gcashEmail).trim())) {
+    errors.gcashEmail = 'Enter a valid email address for receipt delivery.';
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+    normalizedNumber: digits,
+  };
+}
+
+export function formatPaymentDisplay(payment = 'Cash', cardBrand = null, cardLast4 = null, gcashPhoneMasked = null) {
+  if (payment === 'GCash') {
+    if (gcashPhoneMasked) return `GCash (${gcashPhoneMasked})`;
+    if (cardLast4) return `GCash (•••• ${cardLast4})`;
+    return 'GCash';
+  }
   if (!isCardPaymentMethod(payment)) return payment || 'Cash';
   const details = [cardBrand, cardLast4 ? `•••• ${cardLast4}` : null].filter(Boolean).join(' ');
   return details ? `${payment} (${details})` : payment;

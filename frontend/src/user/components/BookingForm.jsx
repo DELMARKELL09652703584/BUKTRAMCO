@@ -17,7 +17,7 @@ import {
   MapPin,
   Plus,
   QrCode,
-  ShieldCheck,
+  Smartphone,
   Star,
   WalletCards,
   X,
@@ -30,13 +30,11 @@ import { Button } from '@/components/ui/button.jsx';
 import { Input } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
 import { Select } from '@/components/ui/select.jsx';
+import PaymentDetailsFields from '@/user/components/PaymentDetailsFields.jsx';
 import {
   cn,
-  DEBIT_CARD_NETWORKS,
-  detectCardNetwork,
   formatPaymentDisplay,
   isCardPaymentMethod,
-  MAJOR_CARD_NETWORKS,
   peso,
   PILOT_LANDMARKS,
   USER_PAYMENT_METHODS,
@@ -53,13 +51,14 @@ const METHOD_ICONS = {
   Cash: Banknote,
   'Debit Card': WalletCards,
   'Credit Card': CreditCard,
+  GCash: Smartphone,
   'QR Ph': QrCode,
 };
 
 /**
  * Clean 2-step EV Ride Booking & Checkout flow:
- * Step 1: Grab-inspired connected route box, Saved Places, schedule toggle & upfront fare estimate.
- * Step 2: Eligible EV unit selection, Cash / Debit Card / Credit Card (all major brands) / QR Ph checkout.
+ * Step 1: Connected Pickup -> Drop-off route card, Saved Places, schedule toggle & fare preview.
+ * Step 2: Driver selection, Cash / Debit Card / Credit Card / GCash / QR Ph checkout with full input validation.
  */
 export default function BookingForm({
   pickup,
@@ -92,10 +91,28 @@ export default function BookingForm({
   setPayment,
   cardBrand = 'Visa',
   setCardBrand,
-  cardLast4 = '',
-  setCardLast4,
+  cardNumber = '',
+  setCardNumber,
+  cardholderName = '',
+  setCardholderName,
+  cardExpiry = '',
+  setCardExpiry,
+  cardCvv = '',
+  setCardCvv,
+  gcashNumber = '',
+  setGcashNumber,
+  gcashAccountName = '',
+  setGcashAccountName,
+  gcashEmail = '',
+  setGcashEmail,
   savedCards = [],
-  onSaveCard,
+  selectedSavedCardId = null,
+  onSelectSavedCard,
+  onClearSavedCard,
+  onSaveMethod,
+  savingMethod = false,
+  paymentErrors = {},
+  clearPaymentError,
   discountNote,
   setDiscountNote,
   onOpenQrModal,
@@ -108,7 +125,6 @@ export default function BookingForm({
   const [placeLabel, setPlaceLabel] = React.useState('Home');
   const [placeAddress, setPlaceAddress] = React.useState('');
   const [savingPlace, setSavingPlace] = React.useState(false);
-  const [savingCard, setSavingCard] = React.useState(false);
 
   const canProceedStep2 = Boolean(
     pickup.trim()
@@ -116,8 +132,19 @@ export default function BookingForm({
     && pickup.trim().toLowerCase() !== dropoff.trim().toLowerCase(),
   );
 
-  const cardNetworks = payment === 'Debit Card' ? DEBIT_CARD_NETWORKS : MAJOR_CARD_NETWORKS;
-  const activePaymentSummary = formatPaymentDisplay(payment, cardBrand, cardLast4);
+  const activeSaved = savedCards.find(c => c.id === selectedSavedCardId) || null;
+  const typedLast4 = String(cardNumber || '').replace(/\D/g, '').length >= 4
+    ? String(cardNumber || '').replace(/\D/g, '').slice(-4)
+    : activeSaved?.cardLast4 || null;
+  const typedGcashLast4 = String(gcashNumber || '').replace(/\D/g, '').length >= 4
+    ? String(gcashNumber || '').replace(/\D/g, '').slice(-4)
+    : activeSaved?.cardLast4 || null;
+
+  const activePaymentSummary = payment === 'GCash'
+    ? formatPaymentDisplay('GCash', 'GCash', typedGcashLast4, activeSaved?.gcashPhoneMasked || (gcashNumber.trim() || null))
+    : isCardPaymentMethod(payment)
+      ? formatPaymentDisplay(payment, cardBrand, typedLast4)
+      : payment;
 
   async function handleSavePlace(e) {
     e.preventDefault();
@@ -135,31 +162,6 @@ export default function BookingForm({
     }
   }
 
-  function handleCardDigitsChange(raw) {
-    const digits = String(raw || '').replace(/\D/g, '');
-    const detected = detectCardNetwork(digits);
-    if (detected && setCardBrand) {
-      setCardBrand(detected);
-    }
-    setCardLast4?.(digits.slice(-4));
-  }
-
-  async function handleSaveCurrentCard() {
-    if (!onSaveCard || cardLast4.length !== 4) return;
-    setSavingCard(true);
-    try {
-      await onSaveCard({
-        cardType: payment,
-        cardBrand,
-        cardLast4,
-        label: `${cardBrand} ${payment === 'Debit Card' ? 'Debit' : 'Credit'} •••• ${cardLast4}`,
-        isDefault: true,
-      });
-    } finally {
-      setSavingCard(false);
-    }
-  }
-
   return (
     <form
       onSubmit={onSubmit}
@@ -167,7 +169,6 @@ export default function BookingForm({
     >
       {step === 1 ? (
         <>
-          {/* Header & Ride Timing Switcher */}
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-[15px] font-bold tracking-tight text-[#0b1f3a]">Where to?</h2>
@@ -199,7 +200,6 @@ export default function BookingForm({
             </div>
           </div>
 
-          {/* Connected Grab-Style Route Input Card */}
           <div className="relative rounded-2xl border border-slate-200 bg-slate-50/70 p-2.5">
             <div className="flex items-center gap-2.5">
               <div className="flex w-5 shrink-0 flex-col items-center">
@@ -265,7 +265,6 @@ export default function BookingForm({
             </p>
           )}
 
-          {/* Saved Destinations Strip */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold text-slate-600">Saved Places</span>
@@ -352,7 +351,6 @@ export default function BookingForm({
             )}
           </div>
 
-          {/* Horizontal Corridor Stops Tray */}
           <div className="space-y-1">
             <span className="text-[11px] font-semibold text-slate-600">
               Quick stops ({pinTarget === 'pickup' ? 'sets Pickup' : 'sets Destination'})
@@ -392,7 +390,6 @@ export default function BookingForm({
             </div>
           )}
 
-          {/* Optional Interactive Map */}
           <div className="space-y-2">
             <button
               type="button"
@@ -448,7 +445,7 @@ export default function BookingForm({
                 <div className="text-base font-extrabold text-[#2563eb] tabular-nums">
                   {peso(fareEstimate.estimate)}
                 </div>
-                <div className="text-[10px] text-slate-500">Cash, Cards &amp; QR Ph</div>
+                <div className="text-[10px] text-slate-500">Cash, Cards, GCash &amp; QR</div>
               </div>
             </div>
           )}
@@ -465,7 +462,6 @@ export default function BookingForm({
         </>
       ) : (
         <>
-          {/* Step 2 Header */}
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
@@ -487,7 +483,6 @@ export default function BookingForm({
             </span>
           </div>
 
-          {/* Driver / EV Unit Selection */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#0b1f3a]">Select Your EV Driver</span>
@@ -557,12 +552,12 @@ export default function BookingForm({
             </div>
           </div>
 
-          {/* Preferred Checkout Payment Method */}
+          {/* Payment Method Selection + Live Card / GCash Input Fields */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#0b1f3a]">Payment Method</span>
               <span className="text-[10.5px] font-medium text-slate-500">
-                Cash &amp; Major Cards accepted
+                Cash, Cards &amp; GCash
               </span>
             </div>
 
@@ -570,20 +565,15 @@ export default function BookingForm({
               {USER_PAYMENT_METHODS.map(({ id, label, shortDesc }) => {
                 const Icon = METHOD_ICONS[id] || CreditCard;
                 const active = payment === id;
+                const spanFull = id === 'QR Ph';
                 return (
                   <button
                     type="button"
                     key={id}
-                    onClick={() => {
-                      setPayment(id);
-                      if (id === 'Debit Card' && !DEBIT_CARD_NETWORKS.includes(cardBrand)) {
-                        setCardBrand?.('Visa');
-                      } else if (id === 'Credit Card' && !MAJOR_CARD_NETWORKS.includes(cardBrand)) {
-                        setCardBrand?.('Visa');
-                      }
-                    }}
+                    onClick={() => setPayment(id)}
                     className={cn(
                       'flex flex-col items-start rounded-xl border p-2.5 text-left transition cursor-pointer',
+                      spanFull && 'col-span-2',
                       active
                         ? 'border-[#2563eb] bg-[#eff6ff]/80 ring-1 ring-[#2563eb]'
                         : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70',
@@ -593,7 +583,7 @@ export default function BookingForm({
                       <Icon size={14} />
                       <span>{label}</span>
                     </div>
-                    <span className="mt-0.5 truncate text-[10px] text-slate-500 w-full">
+                    <span className="mt-0.5 w-full truncate text-[10px] text-slate-500">
                       {shortDesc}
                     </span>
                   </button>
@@ -601,105 +591,34 @@ export default function BookingForm({
               })}
             </div>
 
-            {/* Major Debit / Credit Card Details Drawer */}
-            {isCardPaymentMethod(payment) && (
-              <div className="space-y-2.5 rounded-2xl border border-blue-200/80 bg-slate-50/80 p-3">
-                {savedCards.length > 0 && (
-                  <div className="space-y-1">
-                    <div className="text-[10.5px] font-semibold text-slate-600">Saved Cards</div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {savedCards.map(sc => {
-                        const isChosen = payment === sc.cardType && cardBrand === sc.cardBrand && cardLast4 === sc.cardLast4;
-                        return (
-                          <button
-                            type="button"
-                            key={sc.id}
-                            onClick={() => {
-                              setPayment(sc.cardType);
-                              setCardBrand?.(sc.cardBrand);
-                              setCardLast4?.(sc.cardLast4 || '');
-                            }}
-                            className={cn(
-                              'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10.5px] font-semibold transition cursor-pointer',
-                              isChosen
-                                ? 'border-[#2563eb] bg-[#2563eb] text-white'
-                                : 'border-slate-200 bg-white text-[#0b1f3a] hover:border-slate-300',
-                            )}
-                          >
-                            <CreditCard size={11} />
-                            <span>{sc.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-[#0b1f3a]">
-                      Select {payment} Network
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500">
-                      <ShieldCheck size={11} className="text-[#2563eb]" />
-                      Encrypted
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {cardNetworks.map(brand => {
-                      const activeBrand = cardBrand === brand;
-                      return (
-                        <button
-                          type="button"
-                          key={brand}
-                          onClick={() => setCardBrand?.(brand)}
-                          className={cn(
-                            'rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer',
-                            activeBrand
-                              ? 'border-[#2563eb] bg-[#2563eb] text-white shadow-2xs'
-                              : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
-                          )}
-                        >
-                          {brand}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="flex items-end gap-2">
-                  <div className="min-w-0 flex-1">
-                    <Label className="text-[10.5px] font-semibold text-slate-600">
-                      Last 4 digits or card prefix (optional)
-                    </Label>
-                    <Input
-                      inputMode="numeric"
-                      maxLength={16}
-                      value={cardLast4}
-                      onChange={e => handleCardDigitsChange(e.target.value)}
-                      placeholder="e.g. 4242 (auto-detects Visa/MC/Amex/JCB)"
-                      className="mt-1 h-8.5 bg-white text-xs font-semibold tabular-nums"
-                    />
-                  </div>
-                  {onSaveCard && cardLast4.length === 4 && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={savingCard}
-                      onClick={handleSaveCurrentCard}
-                      className="h-8.5 shrink-0 rounded-xl border-blue-200 bg-white px-2.5 text-[11px] font-semibold text-[#2563eb] hover:bg-[#eff6ff]"
-                    >
-                      {savingCard ? 'Saving...' : 'Save Card'}
-                    </Button>
-                  )}
-                </div>
-
-                <p className="text-[10.5px] leading-relaxed text-slate-500">
-                  All major {payment.toLowerCase()}s ({cardNetworks.join(', ')}) accepted via in-cab POS / card terminal.
-                </p>
-              </div>
-            )}
+            <PaymentDetailsFields
+              paymentMethod={payment}
+              cardBrand={cardBrand}
+              setCardBrand={setCardBrand}
+              cardNumber={cardNumber}
+              setCardNumber={setCardNumber}
+              cardholderName={cardholderName}
+              setCardholderName={setCardholderName}
+              cardExpiry={cardExpiry}
+              setCardExpiry={setCardExpiry}
+              cardCvv={cardCvv}
+              setCardCvv={setCardCvv}
+              gcashNumber={gcashNumber}
+              setGcashNumber={setGcashNumber}
+              gcashAccountName={gcashAccountName}
+              setGcashAccountName={setGcashAccountName}
+              gcashEmail={gcashEmail}
+              setGcashEmail={setGcashEmail}
+              savedCards={savedCards}
+              selectedSavedCardId={selectedSavedCardId}
+              onSelectSavedCard={onSelectSavedCard}
+              onClearSavedCard={onClearSavedCard}
+              onSaveMethod={onSaveMethod}
+              savingMethod={savingMethod}
+              saveButtonLabel="Save card for future rides"
+              errors={paymentErrors}
+              clearError={clearPaymentError}
+            />
 
             {payment === 'QR Ph' && (
               <button

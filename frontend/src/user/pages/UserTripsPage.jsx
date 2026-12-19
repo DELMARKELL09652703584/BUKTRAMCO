@@ -83,7 +83,7 @@ export default function UserTripsPage({
             <RouteTimeline pickup={item.pickup} dropoff={item.dropoff} compact />
 
             <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-500">
-              <span>{item.requestedAt} · {formatPaymentDisplay(item.payment, item.cardBrand, item.cardLast4)}</span>
+              <span>{item.requestedAt} · {formatPaymentDisplay(item.payment, item.cardBrand, item.cardLast4, item.gcashPhoneMasked)}</span>
               <strong className="text-sm font-extrabold text-[#2563eb] tabular-nums">{peso(item.fare)}</strong>
             </div>
 

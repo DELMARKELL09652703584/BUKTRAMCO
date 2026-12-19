@@ -10,26 +10,58 @@ import { broadcastEvent } from '../services/wsHub.js';
 
 const router = Router();
 
-const SUPPORTED_PAYMENT_METHODS = ['Cash', 'QR Ph', 'Debit Card', 'Credit Card'];
+const SUPPORTED_PAYMENT_METHODS = ['Cash', 'QR Ph', 'Debit Card', 'Credit Card', 'GCash'];
 const SUPPORTED_CARD_BRANDS = ['Visa', 'Mastercard', 'JCB', 'American Express', 'UnionPay', 'Discover', 'BancNet', 'Major Card'];
 
 function isCardMethod(method) {
   return method === 'Debit Card' || method === 'Credit Card';
 }
 
-function sanitizeCardMeta(method, cardBrand, cardLast4) {
-  if (!isCardMethod(method)) return { cardBrand: null, cardLast4: null };
+function maskMobileNumber(raw = '') {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return null;
+  const normalized = digits.startsWith('63') && digits.length >= 12 ? `0${digits.slice(2)}` : digits;
+  if (normalized.length < 7) return normalized;
+  return `${normalized.slice(0, 4)} ••• ${normalized.slice(-4)}`;
+}
+
+function sanitizeCardMeta(method, cardBrand, cardLast4, cardholderName, cardExpiry, gcashNumber, gcashAccountName) {
+  if (method === 'GCash') {
+    const mobileDigits = String(gcashNumber || '').replace(/\D/g, '');
+    const last4 = mobileDigits.length >= 4 ? mobileDigits.slice(-4) : String(cardLast4 || '').replace(/\D/g, '').slice(-4);
+    const masked = maskMobileNumber(gcashNumber);
+    const acct = String(gcashAccountName || cardholderName || '').trim().slice(0, 80) || null;
+    return {
+      cardBrand: 'GCash',
+      cardLast4: last4.length === 4 ? last4 : null,
+      cardholderName: acct,
+      cardExpiry: null,
+      gcashPhoneMasked: masked,
+    };
+  }
+  if (!isCardMethod(method)) {
+    return { cardBrand: null, cardLast4: null, cardholderName: null, cardExpiry: null, gcashPhoneMasked: null };
+  }
   const rawBrand = String(cardBrand || '').trim();
   const brand = SUPPORTED_CARD_BRANDS.find(b => b.toLowerCase() === rawBrand.toLowerCase()) || 'Visa';
   const digits = String(cardLast4 || '').replace(/\D/g, '').slice(-4);
+  const holder = String(cardholderName || '').trim().slice(0, 80) || null;
+  const exp = String(cardExpiry || '').trim().slice(0, 7) || null;
   return {
     cardBrand: brand,
     cardLast4: digits.length === 4 ? digits : null,
+    cardholderName: holder,
+    cardExpiry: exp,
+    gcashPhoneMasked: null,
   };
 }
 
 function formatMethodForLedger(method, cardMeta = {}) {
   if (method === 'QR Ph') return 'QR Ph (pending)';
+  if (method === 'GCash') {
+    const details = [cardMeta.gcashPhoneMasked || (cardMeta.cardLast4 ? `•••• ${cardMeta.cardLast4}` : null), cardMeta.cardholderName].filter(Boolean).join(' · ');
+    return details ? `GCash · ${details}` : 'GCash';
+  }
   if (isCardMethod(method)) {
     const details = [cardMeta.cardBrand, cardMeta.cardLast4 ? `•••• ${cardMeta.cardLast4}` : null].filter(Boolean).join(' ');
     return details ? `${method} · ${details}` : method;
@@ -114,6 +146,10 @@ router.post('/', requireAuth, async (req, res, next) => {
       payment = 'Cash',
       cardBrand = null,
       cardLast4 = null,
+      cardholderName = null,
+      cardExpiry = null,
+      gcashNumber = null,
+      gcashAccountName = null,
       passenger,
       channel = 'app',
       discountNote = 'None',
@@ -136,9 +172,9 @@ router.post('/', requireAuth, async (req, res, next) => {
       return res.status(400).json({ error: 'Pickup and drop-off must be different locations.' });
     }
     if (!SUPPORTED_PAYMENT_METHODS.includes(payment)) {
-      return res.status(400).json({ error: 'Payment method must be Cash, Debit Card, Credit Card, or QR Ph.' });
+      return res.status(400).json({ error: 'Payment method must be Cash, Debit Card, Credit Card, GCash, or QR Ph.' });
     }
-    const cardMeta = sanitizeCardMeta(payment, cardBrand, cardLast4);
+    const cardMeta = sanitizeCardMeta(payment, cardBrand, cardLast4, cardholderName, cardExpiry, gcashNumber, gcashAccountName);
 
     let scheduledAtIso = null;
     if (scheduledAt) {
@@ -207,6 +243,9 @@ router.post('/', requireAuth, async (req, res, next) => {
         payment,
         cardBrand: cardMeta.cardBrand,
         cardLast4: cardMeta.cardLast4,
+        cardholderName: cardMeta.cardholderName,
+        cardExpiry: cardMeta.cardExpiry,
+        gcashPhoneMasked: cardMeta.gcashPhoneMasked,
         requestedAt: new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),
         requestedAtIso: new Date().toISOString(),
         scheduledAtIso,
@@ -305,14 +344,14 @@ router.post('/', requireAuth, async (req, res, next) => {
 // Driver logs street-hail directly
 router.post('/street-hail', requireAuth, requirePermission('trips.street_hail.create'), async (req, res, next) => {
   try {
-    const { pickup, dropoff, payment = 'Cash', cardBrand = null, cardLast4 = null, passenger = 'Street-hail passenger', vehicleId } = req.body || {};
+    const { pickup, dropoff, payment = 'Cash', cardBrand = null, cardLast4 = null, cardholderName = null, cardExpiry = null, gcashNumber = null, gcashAccountName = null, passenger = 'Street-hail passenger', vehicleId } = req.body || {};
     if (!pickup?.trim() || !dropoff?.trim()) {
       return res.status(400).json({ error: 'Pickup and drop-off locations are required for street hail.' });
     }
     if (!SUPPORTED_PAYMENT_METHODS.includes(payment)) {
-      return res.status(400).json({ error: 'Payment method must be Cash, Debit Card, Credit Card, or QR Ph.' });
+      return res.status(400).json({ error: 'Payment method must be Cash, Debit Card, Credit Card, GCash, or QR Ph.' });
     }
-    const cardMeta = sanitizeCardMeta(payment, cardBrand, cardLast4);
+    const cardMeta = sanitizeCardMeta(payment, cardBrand, cardLast4, cardholderName, cardExpiry, gcashNumber, gcashAccountName);
     const result = await updateState(s => {
       const driver = s.drivers.find(d => d.id === req.user.driverId);
       const targetUnitId = vehicleId || driver?.unit;
@@ -349,6 +388,9 @@ router.post('/street-hail', requireAuth, requirePermission('trips.street_hail.cr
         payment,
         cardBrand: cardMeta.cardBrand,
         cardLast4: cardMeta.cardLast4,
+        cardholderName: cardMeta.cardholderName,
+        cardExpiry: cardMeta.cardExpiry,
+        gcashPhoneMasked: cardMeta.gcashPhoneMasked,
         requestedAt: new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),
         requestedAtIso: nowIso,
         scheduledAtIso: null,
@@ -809,6 +851,10 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
       paymentMethod,
       cardBrand = null,
       cardLast4 = null,
+      cardholderName = null,
+      cardExpiry = null,
+      gcashNumber = null,
+      gcashAccountName = null,
       qrReceiptRef = '',
       driverReceiptVerified = false,
       clientSyncId,
@@ -883,12 +929,20 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
 
       const finalPayment = paymentMethod || booking.payment || 'Cash';
       if (!SUPPORTED_PAYMENT_METHODS.includes(finalPayment)) {
-        return { status: 400, error: 'Payment method must be Cash, Debit Card, Credit Card, or QR Ph.' };
+        return { status: 400, error: 'Payment method must be Cash, Debit Card, Credit Card, GCash, or QR Ph.' };
       }
       if (finalPayment === 'QR Ph' && !driverReceiptVerified) {
         return { status: 400, error: 'Driver must verify the actual QR Ph merchant receipt before completing settlement.' };
       }
-      const cardMeta = sanitizeCardMeta(finalPayment, cardBrand ?? booking.cardBrand, cardLast4 ?? booking.cardLast4);
+      const cardMeta = sanitizeCardMeta(
+        finalPayment,
+        cardBrand ?? booking.cardBrand,
+        cardLast4 ?? booking.cardLast4,
+        cardholderName ?? booking.cardholderName,
+        cardExpiry ?? booking.cardExpiry,
+        gcashNumber ?? booking.gcashPhoneMasked,
+        gcashAccountName ?? booking.cardholderName,
+      );
 
       const settled = computeSettlementAmounts(meterFare ?? booking.fare, authorizedDiscount, discountReason);
       if (settled.error) return { status: 400, error: settled.error };
@@ -903,6 +957,9 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
       booking.payment = finalPayment;
       booking.cardBrand = cardMeta.cardBrand;
       booking.cardLast4 = cardMeta.cardLast4;
+      booking.cardholderName = cardMeta.cardholderName;
+      booking.cardExpiry = cardMeta.cardExpiry;
+      booking.gcashPhoneMasked = cardMeta.gcashPhoneMasked;
       booking.completedAtIso = new Date().toISOString();
       if (clientSyncId) booking.clientSyncId = clientSyncId;
       booking.offlineBuffered = booking.offlineBuffered || Boolean(offlineBuffered);
@@ -914,11 +971,13 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
         const isDigitalOrCard = finalPayment !== 'Cash';
         const defaultPrefix = finalPayment === 'QR Ph'
           ? 'QRPH'
-          : finalPayment === 'Credit Card'
-            ? 'CC'
-            : finalPayment === 'Debit Card'
-              ? 'DC'
-              : 'CASH';
+          : finalPayment === 'GCash'
+            ? 'GCASH'
+            : finalPayment === 'Credit Card'
+              ? 'CC'
+              : finalPayment === 'Debit Card'
+                ? 'DC'
+                : 'CASH';
         tx = {
           id: `TX-${nextTx}`,
           organizationId: booking.organizationId,
@@ -933,7 +992,7 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
           cardLast4: cardMeta.cardLast4,
           paymentPhase: 'phase1_manual',
           receiptRef: qrReceiptRef?.trim() || `${defaultPrefix}-${booking.id}`,
-          driverReceiptVerified: isDigitalOrCard ? Boolean(driverReceiptVerified || isCardMethod(finalPayment)) : true,
+          driverReceiptVerified: isDigitalOrCard ? Boolean(driverReceiptVerified || isCardMethod(finalPayment) || finalPayment === 'GCash') : true,
           status: isDigitalOrCard ? 'pending-verify' : 'reconciled',
           verifiedBy: isDigitalOrCard ? null : 'Meter settlement',
           time: new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),

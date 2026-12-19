@@ -141,7 +141,7 @@ create table if not exists public.bookings (
   authorized_discount_php integer not null default 0,
   discount_reason text,
   final_fare_php integer,
-  payment_method text not null check (payment_method in ('Cash', 'QR Ph', 'Debit Card', 'Credit Card')),
+  payment_method text not null check (payment_method in ('Cash', 'QR Ph', 'Debit Card', 'Credit Card', 'GCash')),
   status text not null check (status in ('pending', 'accepted', 'declined', 'confirmed', 'cancelled', 'driver-en-route', 'arrived', 'in-progress', 'completed')),
   stage text not null check (stage in ('pending', 'requested', 'matched', 'accepted', 'declined', 'confirmed', 'pickup', 'in-transit', 'driver-en-route', 'arrived', 'in-progress', 'completed', 'cancelled')),
   assigned_vehicle_id text references public.vehicles(id) on delete set null,
@@ -774,7 +774,7 @@ on conflict (id) do nothing;
 create table if not exists public.booking_payment_cards (
   booking_id text primary key references public.bookings(id) on delete cascade,
   organization_id text not null references public.organizations(id) on delete cascade,
-  payment_method text not null check (payment_method in ('Debit Card', 'Credit Card')),
+  payment_method text not null check (payment_method in ('Debit Card', 'Credit Card', 'GCash')),
   card_brand text not null,
   card_last4 text,
   created_at timestamptz not null default now()
@@ -786,7 +786,7 @@ create index if not exists idx_booking_payment_cards_org
 create table if not exists public.passenger_saved_cards (
   id text primary key,
   user_id text not null,
-  card_type text not null check (card_type in ('Debit Card', 'Credit Card')),
+  card_type text not null check (card_type in ('Debit Card', 'Credit Card', 'GCash')),
   card_brand text not null,
   card_last4 text,
   label text not null,

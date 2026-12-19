@@ -54,6 +54,7 @@ export default function DispatchModals({
                 <option value="Cash">Cash</option>
                 <option value="Debit Card">Debit Card</option>
                 <option value="Credit Card">Credit Card</option>
+                <option value="GCash">GCash</option>
                 <option value="QR Ph">QR Ph</option>
               </Select>
             </div>

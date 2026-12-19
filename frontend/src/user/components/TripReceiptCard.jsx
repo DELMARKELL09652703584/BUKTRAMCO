@@ -51,7 +51,7 @@ export default function TripReceiptCard({
         <ReceiptRow label="Trip ID" value={trip.id} />
         <ReceiptRow label="Route" value={`${trip.pickup} → ${trip.dropoff}`} />
         <ReceiptRow label="Driver / EV" value={`${trip.driver || '-'} · ${trip.unit || '-'}`} />
-        <ReceiptRow label="Payment" value={formatPaymentDisplay(trip.payment, trip.cardBrand, trip.cardLast4)} />
+        <ReceiptRow label="Payment" value={formatPaymentDisplay(trip.payment, trip.cardBrand, trip.cardLast4, trip.gcashPhoneMasked)} />
         {trip.discount > 0 && (
           <>
             <ReceiptRow label="Meter fare" value={peso(trip.meterFare)} />

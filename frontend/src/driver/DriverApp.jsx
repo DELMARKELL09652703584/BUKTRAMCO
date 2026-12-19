@@ -50,7 +50,14 @@ export default function DriverApp() {
   const discountReason = activeEdits.discountReason ?? 'None';
   const discountInput = activeEdits.discountInput ?? '0';
   const paymentMethod = activeEdits.paymentMethod ?? (activeRide?.payment || 'Cash');
-  const qrReceiptRef = activeEdits.qrReceiptRef ?? (activeRide ? `QRPH-${activeRide.id}` : '');
+  const defaultRefPrefix = activeRide?.payment === 'GCash'
+    ? 'GCASH'
+    : activeRide?.payment === 'Credit Card'
+      ? 'CC'
+      : activeRide?.payment === 'Debit Card'
+        ? 'DC'
+        : 'QRPH';
+  const qrReceiptRef = activeEdits.qrReceiptRef ?? (activeRide ? `${defaultRefPrefix}-${activeRide.id}` : '');
   const qrVerified = activeEdits.qrVerified ?? false;
 
   const patchSettlement = patch => setSettlementEdits(prev => ({
@@ -127,7 +134,7 @@ export default function DriverApp() {
 
   const cashCollectedToday = completedTodayTrips.filter(t => t.payment === 'Cash').reduce((sum, t) => sum + Number(t.fare || 0), 0);
   const cardCollectedToday = completedTodayTrips.filter(t => ['Debit Card', 'Credit Card'].includes(t.payment)).reduce((sum, t) => sum + Number(t.fare || 0), 0);
-  const qrCollectedToday = completedTodayTrips.filter(t => t.payment === 'QR Ph').reduce((sum, t) => sum + Number(t.fare || 0), 0);
+  const qrCollectedToday = completedTodayTrips.filter(t => ['QR Ph', 'GCash'].includes(t.payment)).reduce((sum, t) => sum + Number(t.fare || 0), 0);
   const shiftTotalPhp = (activeDriver?.earnings || 0) + cashCollectedToday + cardCollectedToday + qrCollectedToday;
 
   const pickupPin = findPilotLandmark(activeRide?.pickup, PILOT_LANDMARKS[0]);
@@ -190,6 +197,7 @@ export default function DriverApp() {
       paymentMethod,
       cardBrand: activeRide.cardBrand || null,
       cardLast4: activeRide.cardLast4 || null,
+      gcashNumber: activeRide.gcashPhoneMasked || null,
       qrReceiptRef,
       driverReceiptVerified: qrVerified,
     });

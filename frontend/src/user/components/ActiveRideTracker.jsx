@@ -160,7 +160,7 @@ export default function ActiveRideTracker({
           </div>
           <div className="shrink-0 text-right">
             <div className="text-sm font-extrabold text-[#2563eb] tabular-nums">{peso(trip.fare)}</div>
-            <div className="text-[10px] font-semibold text-slate-500">{formatPaymentDisplay(trip.payment, trip.cardBrand, trip.cardLast4)}</div>
+            <div className="text-[10px] font-semibold text-slate-500">{formatPaymentDisplay(trip.payment, trip.cardBrand, trip.cardLast4, trip.gcashPhoneMasked)}</div>
           </div>
         </div>
 

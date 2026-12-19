@@ -441,18 +441,35 @@ router.post('/saved-cards', requireAuth, async (req, res, next) => {
       cardType = 'Credit Card',
       cardBrand = 'Visa',
       cardLast4 = '',
+      cardholderName = '',
+      cardExpiry = '',
+      gcashNumber = '',
+      accountName = '',
       label = '',
       isDefault = false,
     } = req.body || {};
 
-    if (!['Debit Card', 'Credit Card'].includes(cardType)) {
-      return res.status(400).json({ error: 'Card type must be Debit Card or Credit Card.' });
+    if (!['Debit Card', 'Credit Card', 'GCash'].includes(cardType)) {
+      return res.status(400).json({ error: 'Payment type must be Debit Card, Credit Card, or GCash.' });
     }
-    const cleanBrand = String(cardBrand || 'Visa').trim() || 'Visa';
-    const digits = String(cardLast4 || '').replace(/\D/g, '').slice(-4);
+
+    const isGcash = cardType === 'GCash';
+    const rawDigits = String(isGcash ? (gcashNumber || cardLast4) : cardLast4).replace(/\D/g, '');
+    const digits = rawDigits.slice(-4);
     if (digits.length !== 4) {
-      return res.status(400).json({ error: 'Please provide the last 4 digits of your card.' });
+      return res.status(400).json({
+        error: isGcash
+          ? 'Please enter a valid registered GCash mobile number.'
+          : 'Please enter a valid card number.',
+      });
     }
+
+    const cleanBrand = isGcash ? 'GCash' : (String(cardBrand || 'Visa').trim() || 'Visa');
+    const holder = String(isGcash ? (accountName || cardholderName) : cardholderName).trim().slice(0, 80);
+    const exp = isGcash ? '' : String(cardExpiry || '').trim().slice(0, 7);
+    const maskedGcash = isGcash && rawDigits.length >= 10
+      ? `${rawDigits.startsWith('63') ? `0${rawDigits.slice(2, 5)}` : rawDigits.slice(0, 4)} ••• ${digits}`
+      : (isGcash ? `•••• ${digits}` : '');
 
     const result = await updateState(s => {
       if (!s.savedCards) s.savedCards = [];
@@ -465,16 +482,25 @@ router.post('/saved-cards', requireAuth, async (req, res, next) => {
       );
       if (existing) {
         if (label.trim()) existing.label = label.trim();
+        if (holder) existing.cardholderName = holder;
+        if (exp) existing.cardExpiry = exp;
+        if (maskedGcash) existing.gcashPhoneMasked = maskedGcash;
         existing.isDefault = Boolean(isDefault || existing.isDefault);
         return { savedCard: existing };
       }
+      const defaultLabel = isGcash
+        ? `GCash ${maskedGcash}${holder ? ` (${holder})` : ''}`
+        : `${cleanBrand} •••• ${digits}${exp ? ` · ${exp}` : ''}`;
       const savedCard = {
         id: `CRD-${Date.now().toString(36).toUpperCase().slice(-5)}`,
         userId: req.user.id,
         cardType,
         cardBrand: cleanBrand,
         cardLast4: digits,
-        label: label.trim() || `${cleanBrand} •••• ${digits}`,
+        cardholderName: holder || null,
+        cardExpiry: exp || null,
+        gcashPhoneMasked: maskedGcash || null,
+        label: label.trim() || defaultLabel,
         isDefault: Boolean(isDefault || userCards.length === 0),
       };
       s.savedCards.unshift(savedCard);

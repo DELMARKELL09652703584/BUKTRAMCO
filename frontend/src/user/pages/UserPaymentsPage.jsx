@@ -1,23 +1,23 @@
 import React from 'react';
-import { Banknote, Check, CreditCard, Plus, QrCode, ShieldCheck, Trash2, WalletCards } from 'lucide-react';
+import { Banknote, Check, CreditCard, QrCode, Smartphone, Trash2, WalletCards } from 'lucide-react';
 import { Button } from '@/components/ui/button.jsx';
-import { Input } from '@/components/ui/input.jsx';
-import { Label } from '@/components/ui/label.jsx';
-import { Select } from '@/components/ui/select.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
-import {
-  cn,
-  DEBIT_CARD_NETWORKS,
-  detectCardNetwork,
-  MAJOR_CARD_NETWORKS,
-  peso,
-  USER_PAYMENT_METHODS,
-} from '@/lib/utils.js';
+import PaymentDetailsFields from '@/user/components/PaymentDetailsFields.jsx';
+import { cn, peso, USER_PAYMENT_METHODS } from '@/lib/utils.js';
 
-const ACCEPTED_CARDS = ['Visa', 'Mastercard', 'JCB', 'American Express', 'UnionPay', 'Discover', 'BancNet'];
+const ACCEPTED_CARDS = ['Visa', 'Mastercard', 'JCB', 'American Express', 'UnionPay', 'Discover', 'BancNet', 'GCash'];
+
+const METHOD_ICONS = {
+  Cash: Banknote,
+  'Debit Card': WalletCards,
+  'Credit Card': CreditCard,
+  GCash: Smartphone,
+  'QR Ph': QrCode,
+};
 
 /**
- * Clean Passenger Payments, Preferred Method & Saved Cards Manager + Digital Receipts page.
+ * Passenger Payments, Preferred Method & Saved Wallets/Cards Manager + Digital Receipts page.
+ * Tapping Debit Card, Credit Card, or GCash expands full validated input fields immediately.
  */
 export default function UserPaymentsPage({
   passengerPayments,
@@ -26,49 +26,35 @@ export default function UserPaymentsPage({
   setPreferredPayment,
   cardBrand = 'Visa',
   setCardBrand,
-  cardLast4 = '',
-  setCardLast4,
+  cardNumber = '',
+  setCardNumber,
+  cardholderName = '',
+  setCardholderName,
+  cardExpiry = '',
+  setCardExpiry,
+  cardCvv = '',
+  setCardCvv,
+  gcashNumber = '',
+  setGcashNumber,
+  gcashAccountName = '',
+  setGcashAccountName,
+  gcashEmail = '',
+  setGcashEmail,
   savedCards = [],
-  onSaveCard,
+  selectedSavedCardId = null,
+  onSelectSavedCard,
+  onClearSavedCard,
+  onSaveMethod,
+  savingMethod = false,
+  paymentErrors = {},
+  clearPaymentError,
   onDeleteSavedCard,
   onOpenQrModal,
 }) {
-  const [addOpen, setAddOpen] = React.useState(false);
-  const [newCardType, setNewCardType] = React.useState('Credit Card');
-  const [newCardBrand, setNewCardBrand] = React.useState('Visa');
-  const [newCardLast4, setNewCardLast4] = React.useState('');
-  const [newCardLabel, setNewCardLabel] = React.useState('');
-  const [savingCard, setSavingCard] = React.useState(false);
-
-  async function handleSaveCardForm(e) {
-    e.preventDefault();
-    if (!onSaveCard || newCardLast4.length !== 4) return;
-    setSavingCard(true);
-    try {
-      const saved = await onSaveCard({
-        cardType: newCardType,
-        cardBrand: newCardBrand,
-        cardLast4: newCardLast4,
-        label: newCardLabel.trim() || `${newCardBrand} •••• ${newCardLast4}`,
-        isDefault: true,
-      });
-      if (saved) {
-        setPreferredPayment?.(saved.cardType);
-        setCardBrand?.(saved.cardBrand);
-        setCardLast4?.(saved.cardLast4);
-        setNewCardLast4('');
-        setNewCardLabel('');
-        setAddOpen(false);
-      }
-    } finally {
-      setSavingCard(false);
-    }
-  }
-
   return (
     <section className="space-y-3.5">
       <div>
-        <div className="text-[11px] font-medium text-slate-500">Fares, Cards &amp; Receipts</div>
+        <div className="text-[11px] font-medium text-slate-500">Fares, Cards, GCash &amp; Receipts</div>
         <h2 className="text-xl font-bold tracking-tight text-[#0b1f3a]">Payments</h2>
       </div>
 
@@ -94,41 +80,28 @@ export default function UserPaymentsPage({
         </div>
       </div>
 
-      {/* Preferred Checkout Payment & Major Cards */}
+      {/* Preferred Checkout Method + Live Debit/Credit Card & GCash Inputs */}
       <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 text-xs shadow-xs">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <div className="text-sm font-bold text-[#0b1f3a]">Preferred Checkout Method</div>
-            <div className="text-[11px] text-slate-500">Pre-selected when booking a ride</div>
+        <div>
+          <div className="text-sm font-bold text-[#0b1f3a]">Preferred Checkout Method</div>
+          <div className="text-[11px] text-slate-500">
+            Select a method to enter card or GCash details for checkout
           </div>
-          <button
-            type="button"
-            onClick={() => setAddOpen(v => !v)}
-            className="inline-flex items-center gap-1 rounded-full bg-[#eff6ff] px-2.5 py-1 text-[11px] font-semibold text-[#2563eb] hover:bg-blue-100 cursor-pointer"
-          >
-            <Plus size={11} />
-            <span>Add Card</span>
-          </button>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           {USER_PAYMENT_METHODS.map(({ id, label }) => {
             const active = preferredPayment === id;
-            const Icon = id === 'Cash' ? Banknote : id === 'Debit Card' ? WalletCards : id === 'Credit Card' ? CreditCard : QrCode;
+            const Icon = METHOD_ICONS[id] || CreditCard;
+            const spanFull = id === 'QR Ph';
             return (
               <button
                 type="button"
                 key={id}
-                onClick={() => {
-                  setPreferredPayment?.(id);
-                  if (id === 'Debit Card' && !DEBIT_CARD_NETWORKS.includes(cardBrand)) {
-                    setCardBrand?.('Visa');
-                  } else if (id === 'Credit Card' && !MAJOR_CARD_NETWORKS.includes(cardBrand)) {
-                    setCardBrand?.('Visa');
-                  }
-                }}
+                onClick={() => setPreferredPayment?.(id)}
                 className={cn(
                   'flex items-center justify-between rounded-xl border px-3 py-2.5 font-semibold transition cursor-pointer',
+                  spanFull && 'col-span-2',
                   active
                     ? 'border-[#2563eb] bg-[#eff6ff] text-[#2563eb] ring-1 ring-[#2563eb]'
                     : 'border-slate-200 bg-slate-50/60 text-[#0b1f3a] hover:bg-slate-100',
@@ -144,84 +117,43 @@ export default function UserPaymentsPage({
           })}
         </div>
 
-        {/* Add Masked Card Form */}
-        {addOpen && (
-          <form onSubmit={handleSaveCardForm} className="space-y-2.5 rounded-xl border border-blue-200 bg-slate-50/80 p-3">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-[#0b1f3a]">Save Debit or Credit Card</span>
-              <span className="inline-flex items-center gap-1 text-[10px] text-slate-500">
-                <ShieldCheck size={11} className="text-[#2563eb]" />
-                Stores last 4 digits only
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <Label className="text-[10.5px] font-semibold text-slate-600">Card Type</Label>
-                <Select
-                  value={newCardType}
-                  onChange={e => setNewCardType(e.target.value)}
-                  className="mt-1 h-8.5 w-full bg-white text-xs font-semibold"
-                >
-                  <option value="Debit Card">Debit Card</option>
-                  <option value="Credit Card">Credit Card</option>
-                </Select>
-              </div>
-              <div>
-                <Label className="text-[10.5px] font-semibold text-slate-600">Card Network</Label>
-                <Select
-                  value={newCardBrand}
-                  onChange={e => setNewCardBrand(e.target.value)}
-                  className="mt-1 h-8.5 w-full bg-white text-xs font-semibold"
-                >
-                  {ACCEPTED_CARDS.map(b => <option key={b} value={b}>{b}</option>)}
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <Label className="text-[10.5px] font-semibold text-slate-600">Last 4 Digits</Label>
-                <Input
-                  inputMode="numeric"
-                  maxLength={16}
-                  required
-                  value={newCardLast4}
-                  onChange={e => {
-                    const digits = e.target.value.replace(/\D/g, '');
-                    const detected = detectCardNetwork(digits);
-                    if (detected) setNewCardBrand(detected);
-                    setNewCardLast4(digits.slice(-4));
-                  }}
-                  placeholder="e.g. 4242"
-                  className="mt-1 h-8.5 bg-white text-xs font-semibold tabular-nums"
-                />
-              </div>
-              <div>
-                <Label className="text-[10.5px] font-semibold text-slate-600">Nickname (optional)</Label>
-                <Input
-                  value={newCardLabel}
-                  onChange={e => setNewCardLabel(e.target.value)}
-                  placeholder="Personal Visa"
-                  className="mt-1 h-8.5 bg-white text-xs"
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-1.5">
-              <Button type="button" size="sm" variant="outline" onClick={() => setAddOpen(false)} className="h-7.5 rounded-lg text-[11px]">
-                Cancel
-              </Button>
-              <Button type="submit" size="sm" disabled={savingCard || newCardLast4.length !== 4} className="h-7.5 rounded-lg bg-[#2563eb] text-[11px]">
-                {savingCard ? 'Saving...' : 'Save Card'}
-              </Button>
-            </div>
-          </form>
-        )}
+        {/* Directly opens whenever Debit Card, Credit Card, or GCash is active */}
+        <PaymentDetailsFields
+          paymentMethod={preferredPayment}
+          cardBrand={cardBrand}
+          setCardBrand={setCardBrand}
+          cardNumber={cardNumber}
+          setCardNumber={setCardNumber}
+          cardholderName={cardholderName}
+          setCardholderName={setCardholderName}
+          cardExpiry={cardExpiry}
+          setCardExpiry={setCardExpiry}
+          cardCvv={cardCvv}
+          setCardCvv={setCardCvv}
+          gcashNumber={gcashNumber}
+          setGcashNumber={setGcashNumber}
+          gcashAccountName={gcashAccountName}
+          setGcashAccountName={setGcashAccountName}
+          gcashEmail={gcashEmail}
+          setGcashEmail={setGcashEmail}
+          savedCards={savedCards}
+          selectedSavedCardId={selectedSavedCardId}
+          onSelectSavedCard={onSelectSavedCard}
+          onClearSavedCard={onClearSavedCard}
+          onSaveMethod={onSaveMethod}
+          savingMethod={savingMethod}
+          saveButtonLabel="Save & Use for Checkout"
+          errors={paymentErrors}
+          clearError={clearPaymentError}
+        />
 
-        {/* Saved Cards List */}
+        {/* Saved Payment Methods List */}
         {savedCards.length > 0 && (
           <div className="space-y-1.5">
-            <div className="text-[11px] font-semibold text-slate-600">Your Saved Cards</div>
+            <div className="text-[11px] font-semibold text-slate-600">Saved Cards &amp; GCash</div>
             {savedCards.map(sc => {
-              const selected = preferredPayment === sc.cardType && cardBrand === sc.cardBrand && cardLast4 === sc.cardLast4;
+              const selected = selectedSavedCardId === sc.id;
+              const isGcash = sc.cardType === 'GCash';
               return (
                 <div
                   key={sc.id}
@@ -232,17 +164,18 @@ export default function UserPaymentsPage({
                 >
                   <button
                     type="button"
-                    onClick={() => {
-                      setPreferredPayment?.(sc.cardType);
-                      setCardBrand?.(sc.cardBrand);
-                      setCardLast4?.(sc.cardLast4 || '');
-                    }}
+                    onClick={() => onSelectSavedCard?.(sc)}
                     className="flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
                   >
-                    <CreditCard size={15} className="shrink-0 text-[#2563eb]" />
+                    {isGcash
+                      ? <Smartphone size={15} className="shrink-0 text-[#2563eb]" />
+                      : <CreditCard size={15} className="shrink-0 text-[#2563eb]" />}
                     <div className="min-w-0">
                       <div className="truncate font-bold text-[#0b1f3a]">{sc.label}</div>
-                      <div className="text-[10.5px] text-slate-500">{sc.cardType} · {sc.cardBrand}</div>
+                      <div className="text-[10.5px] text-slate-500">
+                        {sc.cardType} · {sc.cardBrand}
+                        {sc.cardExpiry ? ` · Exp ${sc.cardExpiry}` : ''}
+                      </div>
                     </div>
                   </button>
                   {onDeleteSavedCard && (
@@ -261,9 +194,9 @@ export default function UserPaymentsPage({
           </div>
         )}
 
-        {/* Accepted Major Networks Strip */}
+        {/* Accepted Networks Strip */}
         <div className="border-t border-slate-100 pt-2.5">
-          <div className="text-[10.5px] font-medium text-slate-500">Accepted Debit &amp; Credit Networks:</div>
+          <div className="text-[10.5px] font-medium text-slate-500">Accepted Payment Networks:</div>
           <div className="mt-1.5 flex flex-wrap gap-1">
             {ACCEPTED_CARDS.map(net => (
               <span
@@ -283,12 +216,13 @@ export default function UserPaymentsPage({
         {passengerPayments.length ? passengerPayments.map(item => {
           const lowerMethod = String(item.method || '').toLowerCase();
           const isQr = lowerMethod.includes('qr');
+          const isGcash = lowerMethod.includes('gcash');
           const isCard = lowerMethod.includes('card');
           return (
             <article key={item.id} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-[0_2px_10px_-3px_rgba(11,31,58,0.05)]">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
-                  {isQr ? <QrCode size={18} /> : isCard ? <CreditCard size={18} /> : <Banknote size={18} />}
+                  {isQr ? <QrCode size={18} /> : isGcash ? <Smartphone size={18} /> : isCard ? <CreditCard size={18} /> : <Banknote size={18} />}
                 </div>
                 <div className="min-w-0">
                   <div className="truncate text-xs font-bold text-[#0b1f3a]">{item.trip} · {item.method}</div>

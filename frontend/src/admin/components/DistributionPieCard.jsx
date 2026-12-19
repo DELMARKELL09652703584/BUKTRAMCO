@@ -134,6 +134,7 @@ export default function DistributionPieCard({
 
     if (activeTab === 'payments' && canViewPayments) {
       let qrPhp = 0;
+      let gcashPhp = 0;
       let cardPhp = 0;
       let cashPhp = 0;
 
@@ -141,15 +142,17 @@ export default function DistributionPieCard({
         const amt = Number(tx.amount || 0);
         const lower = String(tx.method || '').toLowerCase();
         if (lower.includes('qr')) qrPhp += amt;
+        else if (lower.includes('gcash')) gcashPhp += amt;
         else if (lower.includes('card')) cardPhp += amt;
         else cashPhp += amt;
       }
 
-      if (qrPhp + cardPhp + cashPhp === 0) {
+      if (qrPhp + gcashPhp + cardPhp + cashPhp === 0) {
         for (const b of bookings) {
           const amt = Number(b.fare || 0);
           const lower = String(b.payment || '').toLowerCase();
           if (lower.includes('qr')) qrPhp += amt;
+          else if (lower.includes('gcash')) gcashPhp += amt;
           else if (lower.includes('card')) cardPhp += amt;
           else cashPhp += amt;
         }
@@ -159,6 +162,7 @@ export default function DistributionPieCard({
         [
           { name: 'Cash Fare', value: cashPhp, color: '#10b981' },
           { name: 'Debit / Credit Card', value: cardPhp, color: '#2563eb' },
+          { name: 'GCash Wallet', value: gcashPhp, color: '#6366f1' },
           { name: 'QR Ph', value: qrPhp, color: '#0ea5e9' },
         ],
         v => peso(v),

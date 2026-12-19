@@ -1,5 +1,5 @@
 import React from 'react';
-import { Banknote, CreditCard, MessageSquare, Phone, QrCode, WalletCards } from 'lucide-react';
+import { Banknote, CreditCard, MessageSquare, Phone, QrCode, Smartphone, WalletCards } from 'lucide-react';
 import CorridorMap from '@/components/mobile/CorridorMap.jsx';
 import { InitialsAvatar, RouteTimeline, TripStepper } from '@/components/mobile/MobilePrimitives.jsx';
 import SosEmergencyButton from '@/components/mobile/SosEmergencyButton.jsx';
@@ -82,7 +82,7 @@ export default function ActiveTripPanel({
             <div className="min-w-0">
               <div className="truncate text-xs font-bold text-[#0b1f3a]">{activeRide.passenger}</div>
               <div className="truncate text-[11px] text-slate-500">
-                {activeRide.passengerPhoneMasked || 'Verified Passenger'} · {formatPaymentDisplay(activeRide.payment, activeRide.cardBrand, activeRide.cardLast4)}
+                {activeRide.passengerPhoneMasked || 'Verified Passenger'} · {formatPaymentDisplay(activeRide.payment, activeRide.cardBrand, activeRide.cardLast4, activeRide.gcashPhoneMasked)}
               </div>
             </div>
           </div>
@@ -193,7 +193,15 @@ export default function ActiveTripPanel({
 
             <div className="grid grid-cols-2 gap-2">
               {USER_PAYMENT_METHODS.map(({ id, label }) => {
-                const Icon = id === 'Cash' ? Banknote : id === 'Debit Card' ? WalletCards : id === 'Credit Card' ? CreditCard : QrCode;
+                const Icon = id === 'Cash'
+                  ? Banknote
+                  : id === 'Debit Card'
+                    ? WalletCards
+                    : id === 'Credit Card'
+                      ? CreditCard
+                      : id === 'GCash'
+                        ? Smartphone
+                        : QrCode;
                 return (
                   <button
                     type="button"
@@ -201,6 +209,7 @@ export default function ActiveTripPanel({
                     onClick={() => setPaymentMethod(id)}
                     className={cn(
                       'flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition cursor-pointer',
+                      id === 'QR Ph' && 'col-span-2',
                       paymentMethod === id
                         ? 'border-[#2563eb] bg-[#eff6ff] text-[#2563eb] ring-1 ring-[#2563eb]'
                         : 'border-slate-200 bg-white text-slate-600',
@@ -222,6 +231,24 @@ export default function ActiveTripPanel({
                 <label className="flex items-start gap-2 text-[11px] font-semibold text-amber-900 cursor-pointer">
                   <input type="checkbox" checked={qrVerified} onChange={e => setQrVerified(e.target.checked)} className="mt-0.5 h-3.5 w-3.5 accent-[#2563eb]" />
                   <span>I verified the actual QR Ph merchant receipt.</span>
+                </label>
+              </div>
+            )}
+
+            {paymentMethod === 'GCash' && (
+              <div className="space-y-2 rounded-xl border border-blue-200 bg-[#eff6ff]/80 p-3 text-xs">
+                <div>
+                  <Label className="text-[11px] font-semibold text-[#0b1f3a]">GCash Reference Number</Label>
+                  <Input
+                    value={qrReceiptRef}
+                    onChange={e => setQrReceiptRef(e.target.value)}
+                    placeholder={`e.g. GCASH-${activeRide.id}`}
+                    className="mt-1 h-8.5 bg-white text-xs font-semibold"
+                  />
+                </div>
+                <label className="flex items-start gap-2 text-[11px] font-semibold text-[#0b1f3a] cursor-pointer">
+                  <input type="checkbox" checked={qrVerified} onChange={e => setQrVerified(e.target.checked)} className="mt-0.5 h-3.5 w-3.5 accent-[#2563eb]" />
+                  <span>GCash payment confirmed ({formatPaymentDisplay('GCash', 'GCash', activeRide.cardLast4, activeRide.gcashPhoneMasked)}).</span>
                 </label>
               </div>
             )}

@@ -74,7 +74,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
     for (const tx of ledger || []) {
       const entry = ensure(tx.driver);
       const lower = String(tx.method || '').toLowerCase();
-      if (lower.includes('qr')) entry.qrLedgerPhp += Number(tx.amount || 0);
+      if (lower.includes('qr') || lower.includes('gcash')) entry.qrLedgerPhp += Number(tx.amount || 0);
       else if (lower.includes('card')) entry.cardLedgerPhp += Number(tx.amount || 0);
       else entry.cashLedgerPhp += Number(tx.amount || 0);
     }
@@ -234,7 +234,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                     <article key={item.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#f8fafc]">
                       <div className="flex min-w-[240px] flex-1 items-center gap-3.5">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
-                          {String(item.method || '').toLowerCase().includes('qr') || String(item.method || '').toLowerCase().includes('card')
+                          {String(item.method || '').toLowerCase().includes('qr') || String(item.method || '').toLowerCase().includes('card') || String(item.method || '').toLowerCase().includes('gcash')
                             ? <CreditCard size={18} />
                             : <Banknote size={18} />}
                         </div>
@@ -315,7 +315,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                     <TableRow>
                       <TableHead>Driver</TableHead>
                       <TableHead>Cash Collections</TableHead>
-                      <TableHead>Cards &amp; QR Ph</TableHead>
+                      <TableHead>Cards, GCash &amp; QR Ph</TableHead>
                       <TableHead>Verified Remitted</TableHead>
                       <TableHead>Pending Check</TableHead>
                       <TableHead className="text-right">Outstanding Balance</TableHead>

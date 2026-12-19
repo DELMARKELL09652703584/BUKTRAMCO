@@ -1276,14 +1276,34 @@ export function AppProvider({ children }) {
     }
   }, [pushToast, refreshBootstrap]);
 
-  const saveCard = useCallback(async ({ cardType, cardBrand, cardLast4, label, isDefault = true }) => {
+  const saveCard = useCallback(async ({
+    cardType,
+    cardBrand,
+    cardLast4,
+    cardholderName,
+    cardExpiry,
+    gcashNumber,
+    accountName,
+    label,
+    isDefault = true,
+  }) => {
     try {
       const res = await apiRequest('/api/auth/saved-cards', {
         method: 'POST',
-        body: { cardType, cardBrand, cardLast4, label, isDefault },
+        body: {
+          cardType,
+          cardBrand,
+          cardLast4,
+          cardholderName,
+          cardExpiry,
+          gcashNumber,
+          accountName,
+          label,
+          isDefault,
+        },
       });
       await refreshBootstrap();
-      pushToast(`Saved ${res.savedCard.cardBrand} •••• ${res.savedCard.cardLast4}.`);
+      pushToast(`Saved ${res.savedCard.label}.`);
       return res.savedCard;
     } catch (err) {
       pushToast(err.message, 'error');

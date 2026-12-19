@@ -292,13 +292,15 @@ export async function readState() {
     bookings: (bookings.data || []).map(b => {
       const assignedVehicle = vehicleMap.get(b.assigned_vehicle_id);
       const cardMeta = bookingCardMap.get(b.id);
+      const resolvedPayment = cardMeta?.card_brand === 'GCash' ? 'GCash' : b.payment_method;
       return {
-        id: b.id, organizationId: b.organization_id, passengerUserId: b.passenger_user_id,
+        id: b.id, organization_id: undefined,
+        organizationId: b.organization_id, passengerUserId: b.passenger_user_id,
         passenger: b.passenger_name, passengerPhoneMasked: b.passenger_phone_masked,
         pickup: b.pickup_label, dropoff: b.dropoff_label, serviceAreaId: b.service_area_id,
         fare: b.final_fare_php ?? b.estimated_fare_php, meterFare: b.meter_fare_php,
         discount: b.authorized_discount_php, discountReason: b.discount_reason || 'None',
-        status: b.status, stage: b.stage, channel: b.channel, payment: b.payment_method,
+        status: b.status, stage: b.stage, channel: b.channel, payment: resolvedPayment,
         cardBrand: cardMeta?.card_brand || null,
         cardLast4: cardMeta?.card_last4 || null,
         requestedAt: new Date(b.requested_at).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),
@@ -367,9 +369,10 @@ export async function readState() {
     savedCards: (savedCardsRes?.data || []).map(c => ({
       id: c.id,
       userId: c.user_id,
-      cardType: c.card_type,
+      cardType: c.card_brand === 'GCash' ? 'GCash' : c.card_type,
       cardBrand: c.card_brand,
       cardLast4: c.card_last4 || null,
+      gcashPhoneMasked: c.card_brand === 'GCash' ? (c.card_last4 ? `•••• ${c.card_last4}` : null) : null,
       label: c.label,
       isDefault: Boolean(c.is_default),
     })),
@@ -573,31 +576,52 @@ export async function syncToSupabase(state) {
     }))),
   ]);
 
+  const bookingRows = (state.bookings || []).map(b => ({
+    id: b.id, organization_id: b.organizationId || 'ORG-001', passenger_user_id: b.passengerUserId || null,
+    passenger_name: b.passenger, passenger_phone_masked: b.passengerPhoneMasked || null, channel: b.channel,
+    pickup_label: b.pickup, dropoff_label: b.dropoff, service_area_id: b.serviceAreaId || null,
+    distance_km: b.distanceKm || 5, estimated_fare_php: b.fare || 60, meter_fare_php: b.meterFare ?? null,
+    authorized_discount_php: b.discount || 0, discount_reason: b.discountReason || 'None',
+    final_fare_php: b.status === 'completed' ? b.fare : null, payment_method: b.payment || 'Cash',
+    status: b.status, stage: b.stage || b.status, assigned_vehicle_id: b.unit || null,
+    assigned_driver_id: b.driverId || null, assigned_driver_name: b.driver || null,
+    suggested_unit_id: b.suggestedUnit || null,
+    selected_driver_id: b.selectedDriverId || null,
+    scheduled_at: b.scheduledAtIso || null,
+    is_scheduled: Boolean(b.isScheduled),
+    driver_response: b.driverResponse || 'pending',
+    driver_responded_at: b.driverRespondedAtIso || null,
+    assignment_mode: b.assignmentMode || 'passenger_selected',
+    range_required_km: b.rangeRequired ?? null, eta_min: b.etaMin ?? null, note: b.note || null,
+    client_sync_id: b.clientSyncId || null, offline_buffered: Boolean(b.offlineBuffered),
+    requested_at: b.requestedAtIso || new Date().toISOString(),
+    matched_at: b.matchedAtIso || null, accepted_at: b.acceptedAtIso || null,
+    picked_up_at: b.pickedUpAtIso || null, trip_started_at: b.tripStartedAtIso || null,
+    completed_at: b.completedAtIso || null,
+  }));
+
+  async function upsertBookingsCompat() {
+    try {
+      await upsertRows(sb, 'bookings', bookingRows);
+    } catch (err) {
+      if (String(err.message || '').includes('006_card_payments') || String(err.message || '').includes('bookings_payment_method_check')) {
+        const hasGcash = bookingRows.some(r => r.payment_method === 'GCash');
+        if (hasGcash) {
+          await upsertRows(
+            sb,
+            'bookings',
+            bookingRows.map(r => (r.payment_method === 'GCash' ? { ...r, payment_method: 'QR Ph' } : r)),
+          );
+          return;
+        }
+      }
+      throw err;
+    }
+  }
+
   // Stage 4: Operational parents (bookings, remittances, sessions, downtime, GPS logs)
   await Promise.all([
-    upsertRows(sb, 'bookings', (state.bookings || []).map(b => ({
-      id: b.id, organization_id: b.organizationId || 'ORG-001', passenger_user_id: b.passengerUserId || null,
-      passenger_name: b.passenger, passenger_phone_masked: b.passengerPhoneMasked || null, channel: b.channel,
-      pickup_label: b.pickup, dropoff_label: b.dropoff, service_area_id: b.serviceAreaId || null,
-      distance_km: b.distanceKm || 5, estimated_fare_php: b.fare || 60, meter_fare_php: b.meterFare ?? null,
-      authorized_discount_php: b.discount || 0, discount_reason: b.discountReason || 'None',
-      final_fare_php: b.status === 'completed' ? b.fare : null, payment_method: b.payment || 'Cash',
-      status: b.status, stage: b.stage || b.status, assigned_vehicle_id: b.unit || null,
-      assigned_driver_id: b.driverId || null, assigned_driver_name: b.driver || null,
-      suggested_unit_id: b.suggestedUnit || null,
-      selected_driver_id: b.selectedDriverId || null,
-      scheduled_at: b.scheduledAtIso || null,
-      is_scheduled: Boolean(b.isScheduled),
-      driver_response: b.driverResponse || 'pending',
-      driver_responded_at: b.driverRespondedAtIso || null,
-      assignment_mode: b.assignmentMode || 'passenger_selected',
-      range_required_km: b.rangeRequired ?? null, eta_min: b.etaMin ?? null, note: b.note || null,
-      client_sync_id: b.clientSyncId || null, offline_buffered: Boolean(b.offlineBuffered),
-      requested_at: b.requestedAtIso || new Date().toISOString(),
-      matched_at: b.matchedAtIso || null, accepted_at: b.acceptedAtIso || null,
-      picked_up_at: b.pickedUpAtIso || null, trip_started_at: b.tripStartedAtIso || null,
-      completed_at: b.completedAtIso || null,
-    }))),
+    upsertBookingsCompat(),
     upsertRows(sb, 'remittances', (state.remittances || []).map(r => ({
       id: r.id, organization_id: r.organizationId || 'ORG-001', driver_id: r.driverId,
       driver_name: r.driverName, shift_date: r.shiftDate, cash_collected_php: r.cashCollectedPhp,
@@ -730,12 +754,12 @@ export async function syncToSupabase(state) {
       sb,
       'booking_payment_cards',
       (state.bookings || [])
-        .filter(b => (b.payment === 'Debit Card' || b.payment === 'Credit Card') && b.cardBrand)
+        .filter(b => (b.payment === 'Debit Card' || b.payment === 'Credit Card' || b.payment === 'GCash') && (b.cardBrand || b.payment === 'GCash'))
         .map(b => ({
           booking_id: b.id,
           organization_id: b.organizationId || 'ORG-001',
-          payment_method: b.payment,
-          card_brand: b.cardBrand,
+          payment_method: b.payment === 'GCash' ? 'Debit Card' : b.payment,
+          card_brand: b.payment === 'GCash' ? 'GCash' : b.cardBrand,
           card_last4: b.cardLast4 || null,
         })),
       { onConflict: 'booking_id' },
@@ -743,8 +767,8 @@ export async function syncToSupabase(state) {
     safeOptionalUpsert(sb, 'passenger_saved_cards', (state.savedCards || []).map(c => ({
       id: c.id,
       user_id: c.userId,
-      card_type: c.cardType,
-      card_brand: c.cardBrand,
+      card_type: c.cardType === 'GCash' ? 'Debit Card' : c.cardType,
+      card_brand: c.cardType === 'GCash' ? 'GCash' : c.cardBrand,
       card_last4: c.cardLast4 || null,
       label: c.label,
       is_default: Boolean(c.isDefault),
