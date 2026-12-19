@@ -10,7 +10,10 @@ export function getAppBuildId() {
 async function fetchRemoteBuildId() {
   if (typeof window === 'undefined' || !import.meta.env.PROD) return null;
   try {
-    const res = await fetch(`/?pwa-check=${Date.now()}`, { cache: 'no-store' });
+    const res = await fetch(`/?pwa-check=${Date.now()}`, {
+      cache: 'no-store',
+      headers: { 'Cache-Control': 'no-cache' },
+    });
     if (!res.ok) return null;
     const html = await res.text();
     const match = html.match(/<meta\s+name=["']buktramco-build["']\s+content=["']([^"']+)["']/i);
@@ -105,6 +108,13 @@ export async function applyPwaUpdate() {
   try {
     if ('serviceWorker' in navigator) {
       const reg = await navigator.serviceWorker.getRegistration();
+      if (reg && !reg.waiting && reg.update) {
+        try {
+          await reg.update();
+        } catch {
+          // ignore transient offline update failures
+        }
+      }
       if (reg?.waiting) {
         const controllerChanged = new Promise((resolve) => {
           let settled = false;

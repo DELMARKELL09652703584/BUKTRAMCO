@@ -5,11 +5,30 @@ import { Button } from '@/components/ui/button.jsx';
 
 /**
  * Mobile PWA update UI:
+ * - variant="icon": compact 1-tap Update / Sync button for the MobileShell top bar.
  * - variant="banner": auto-appears at top of MobileShell whenever a new deploy is detected.
- * - variant="card": Check Update / Update Now card inside User Profile & Driver Profile.
+ * - variant="card": Check Update / Update Now card inside User Account, Driver Profile & Sign-in.
  */
 export default function UpdateAppCard({ variant = 'card' }) {
   const { updateAvailable, checkingUpdate, appBuildId, checkAppUpdate, applyAppUpdate } = useApp();
+
+  if (variant === 'icon') {
+    return (
+      <button
+        type="button"
+        onClick={updateAvailable ? applyAppUpdate : checkAppUpdate}
+        disabled={checkingUpdate}
+        title={updateAvailable ? 'Update available — tap to install' : `Check for updates (Build ${appBuildId || 'latest'})`}
+        aria-label={updateAvailable ? 'Install app update' : 'Check for app updates'}
+        className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[#0b1f3a] transition hover:bg-[#eff6ff] hover:text-[#2563eb] cursor-pointer disabled:opacity-60"
+      >
+        <RefreshCw size={15} className={checkingUpdate ? 'animate-spin text-[#2563eb]' : updateAvailable ? 'text-[#2563eb]' : ''} />
+        {updateAvailable && (
+          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#2563eb] ring-2 ring-white animate-pulse" />
+        )}
+      </button>
+    );
+  }
 
   if (variant === 'banner') {
     if (!updateAvailable) return null;

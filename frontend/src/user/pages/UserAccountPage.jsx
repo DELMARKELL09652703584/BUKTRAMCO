@@ -78,6 +78,9 @@ export default function UserAccountPage({
         </div>
       </div>
 
+      {/* Always-visible App Version & Check Update card */}
+      <UpdateAppCard variant="card" />
+
       {/* 3-Tab Switcher to keep Account uncluttered */}
       <div className="grid grid-cols-3 gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-2xs">
         {ACCOUNT_TABS.map(({ id, label, icon: Icon }) => {
@@ -152,7 +155,6 @@ export default function UserAccountPage({
           </div>
 
           <InstallAppBanner appLabel="BUKTRAMCO EV Taxi" />
-          <UpdateAppCard variant="card" />
         </div>
       )}
     </section>

@@ -5,6 +5,7 @@ import {
 import { useApp } from '@/app/context.jsx';
 import ForgotPasswordPanel from '@/components/mobile/ForgotPasswordPanel.jsx';
 import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
+import UpdateAppCard from '@/components/mobile/UpdateAppCard.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { AuthField, PrivacyConsentCheck } from '@/user/components/AuthFields.jsx';
 import { cn } from '@/lib/utils.js';
@@ -280,6 +281,7 @@ export default function UserAuthPage({
         )}
 
         <InstallAppBanner appLabel="BUKTRAMCO EV Taxi" />
+        <UpdateAppCard variant="card" />
       </div>
     </div>
   );

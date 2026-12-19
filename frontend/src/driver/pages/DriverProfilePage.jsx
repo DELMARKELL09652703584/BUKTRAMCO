@@ -85,6 +85,9 @@ export default function DriverProfilePage({
         </div>
       </div>
 
+      {/* Always-visible App Version & Check Update card */}
+      <UpdateAppCard variant="card" />
+
       {/* 3-Tab Switcher */}
       <div className="grid grid-cols-3 gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-2xs">
         {PROFILE_TABS.map(({ id, label, icon: Icon }) => {
@@ -153,7 +156,6 @@ export default function DriverProfilePage({
       {section === 'app' && (
         <div className="space-y-3">
           <InstallAppBanner appLabel="BUKTRAMCO Driver" />
-          <UpdateAppCard variant="card" />
         </div>
       )}
     </div>

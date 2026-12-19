@@ -491,7 +491,8 @@ export function AppProvider({ children }) {
         setUpdateAvailable(true);
         pushToast('New update available! Tap Update Now to load the latest design.');
       } else {
-        pushToast('App is up to date with the latest version.');
+        const buildTag = result.latestBuildId || getAppBuildId();
+        pushToast(`App is up to date (Build ${buildTag}).`);
       }
       return result.hasUpdate;
     } finally {

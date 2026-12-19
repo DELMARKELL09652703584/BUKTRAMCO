@@ -37,9 +37,10 @@ export default function MobileShell({
                   )}
                 </div>
               </div>
-              {headerRight && (
-                <div className="flex shrink-0 items-center gap-2">{headerRight}</div>
-              )}
+              <div className="flex shrink-0 items-center gap-2">
+                <UpdateAppCard variant="icon" />
+                {headerRight}
+              </div>
             </header>
           )}
 
