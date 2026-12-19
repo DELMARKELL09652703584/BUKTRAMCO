@@ -4,6 +4,7 @@ import {
   LifeBuoy, ShieldCheck, Wallet,
 } from 'lucide-react';
 import BookingActivityCard from '@/admin/components/BookingActivityCard.jsx';
+import DistributionPieCard from '@/admin/components/DistributionPieCard.jsx';
 import PilotScorecardCard from '@/admin/components/PilotScorecardCard.jsx';
 import { hasPermission } from '@/app/permissions.js';
 import CorridorFleetMap from '@/components/portal/CorridorFleetMap.jsx';
@@ -13,7 +14,8 @@ import { peso } from '@/lib/utils.js';
 
 /**
  * Cooperative Operations Overview page presenting clickable KPIs,
- * attention checklist, live fleet map, 7-day volume chart, and SLA targets.
+ * attention checklist, interactive gradient BarChart + Donut/PieChart,
+ * live fleet map, and SLA targets.
  */
 export default function AdminOverviewPage({
   role,
@@ -22,6 +24,8 @@ export default function AdminOverviewPage({
   activity,
   fleet,
   chargingStations,
+  bookings = [],
+  ledger = [],
   pendingRemittancesCount = 0,
   openSupportCount = 0,
   canViewPayments,
@@ -167,13 +171,24 @@ export default function AdminOverviewPage({
         )}
       </div>
 
-      {/* Charts & Map Split */}
-      <div className={hasPermission(role, 'fleet.read.own') ? 'grid gap-5 xl:grid-cols-2' : 'grid gap-5'}>
+      {/* Modern Analytics Split: Gradient Bar Chart + Interactive Donut Chart */}
+      <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
         <BookingActivityCard activity={activity} />
-        {hasPermission(role, 'fleet.read.own') && (
-          <CorridorFleetMap fleet={fleet} chargingStations={chargingStations} />
-        )}
+        <DistributionPieCard
+          activity={activity}
+          fleet={fleet}
+          bookings={bookings}
+          ledger={ledger}
+          hasFleetPerm={hasPermission(role, 'fleet.read.own')}
+          hasBookingsPerm={hasPermission(role, 'bookings.read.own')}
+          canViewPayments={canViewPayments}
+        />
       </div>
+
+      {/* Full-Width Live Corridor Fleet Map */}
+      {hasPermission(role, 'fleet.read.own') && (
+        <CorridorFleetMap fleet={fleet} chargingStations={chargingStations} />
+      )}
 
       <PilotScorecardCard pilotMetrics={pilotMetrics} />
     </div>
