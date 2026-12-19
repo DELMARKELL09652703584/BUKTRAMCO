@@ -1,9 +1,18 @@
 import React from 'react';
-import { Banknote, Check, CreditCard, QrCode, Smartphone, Trash2, WalletCards } from 'lucide-react';
+import {
+  ArrowRight,
+  Banknote,
+  Check,
+  CreditCard,
+  QrCode,
+  Smartphone,
+  Trash2,
+  WalletCards,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
 import PaymentDetailsFields from '@/user/components/PaymentDetailsFields.jsx';
-import { cn, peso, USER_PAYMENT_METHODS } from '@/lib/utils.js';
+import { cn, DEBIT_CARD_NETWORKS, peso, USER_PAYMENT_METHODS } from '@/lib/utils.js';
 
 const ACCEPTED_CARDS = ['Visa', 'Mastercard', 'JCB', 'American Express', 'UnionPay', 'Discover', 'BancNet', 'GCash'];
 
@@ -17,7 +26,8 @@ const METHOD_ICONS = {
 
 /**
  * Passenger Payments, Preferred Method & Saved Wallets/Cards Manager + Digital Receipts page.
- * Tapping Debit Card, Credit Card, or GCash expands full validated input fields immediately.
+ * Every payment method (Cash, Debit Card, Credit Card, GCash, QR Ph) and every network badge
+ * responds interactively on tap.
  */
 export default function UserPaymentsPage({
   passengerPayments,
@@ -50,7 +60,25 @@ export default function UserPaymentsPage({
   clearPaymentError,
   onDeleteSavedCard,
   onOpenQrModal,
+  onUseForBooking,
 }) {
+  function handleNetworkBadgeClick(net) {
+    if (net === 'GCash') {
+      setPreferredPayment?.('GCash');
+      return;
+    }
+    if (net === 'BancNet') {
+      setPreferredPayment?.('Debit Card');
+      setCardBrand?.('BancNet');
+      return;
+    }
+    const targetCardType = preferredPayment === 'Debit Card' && DEBIT_CARD_NETWORKS.includes(net)
+      ? 'Debit Card'
+      : 'Credit Card';
+    setPreferredPayment?.(targetCardType);
+    setCardBrand?.(net);
+  }
+
   return (
     <section className="space-y-3.5">
       <div>
@@ -80,12 +108,12 @@ export default function UserPaymentsPage({
         </div>
       </div>
 
-      {/* Preferred Checkout Method + Live Debit/Credit Card & GCash Inputs */}
+      {/* Preferred Checkout Method + Live Panels for Every Payment Option */}
       <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 text-xs shadow-xs">
         <div>
           <div className="text-sm font-bold text-[#0b1f3a]">Preferred Checkout Method</div>
           <div className="text-[11px] text-slate-500">
-            Select a method to enter card or GCash details for checkout
+            Select a payment method to view instructions or enter details
           </div>
         </div>
 
@@ -117,7 +145,7 @@ export default function UserPaymentsPage({
           })}
         </div>
 
-        {/* Directly opens whenever Debit Card, Credit Card, or GCash is active */}
+        {/* Debit Card / Credit Card / GCash Interactive Fields */}
         <PaymentDetailsFields
           paymentMethod={preferredPayment}
           cardBrand={cardBrand}
@@ -146,6 +174,72 @@ export default function UserPaymentsPage({
           errors={paymentErrors}
           clearError={clearPaymentError}
         />
+
+        {/* Interactive QR Ph Panel */}
+        {preferredPayment === 'QR Ph' && (
+          <div className="space-y-2.5 rounded-2xl border border-blue-200/80 bg-[#eff6ff]/70 p-3.5 text-xs">
+            <div className="flex items-start gap-2.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-200 bg-white text-[#2563eb] shadow-2xs">
+                <QrCode size={20} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="font-bold text-[#0b1f3a]">QR Ph Universal In-Cab Scan</div>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600">
+                  Scan the BUKTRAMCO cooperative QR Ph standee inside your EV taxi using BPI, BDO, UnionBank, Maya, GCash, or any PH bank app, then show the confirmation receipt to your driver.
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={onOpenQrModal}
+                className="h-8.5 rounded-xl border-blue-200 bg-white text-[11px] font-semibold text-[#2563eb] hover:bg-blue-50"
+              >
+                <QrCode size={12} /> View QR Standee
+              </Button>
+              {onUseForBooking && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={onUseForBooking}
+                  className="h-8.5 rounded-xl bg-[#2563eb] text-[11px] font-semibold text-white hover:bg-[#1d4ed8]"
+                >
+                  <span>Book Ride</span>
+                  <ArrowRight size={12} />
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Interactive Cash Panel */}
+        {preferredPayment === 'Cash' && (
+          <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200/90 bg-slate-50/80 p-3 text-xs">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#2563eb] shadow-2xs">
+                <Banknote size={17} />
+              </div>
+              <div className="min-w-0">
+                <div className="font-bold text-[#0b1f3a]">Pay Cash In-Cab</div>
+                <div className="text-[10.5px] text-slate-500">
+                  Pay your driver upon drop-off via final meter fare.
+                </div>
+              </div>
+            </div>
+            {onUseForBooking && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={onUseForBooking}
+                className="h-8 shrink-0 rounded-xl bg-[#2563eb] px-3 text-[11px] font-semibold text-white hover:bg-[#1d4ed8]"
+              >
+                Book Ride
+              </Button>
+            )}
+          </div>
+        )}
 
         {/* Saved Payment Methods List */}
         {savedCards.length > 0 && (
@@ -194,18 +288,31 @@ export default function UserPaymentsPage({
           </div>
         )}
 
-        {/* Accepted Networks Strip */}
+        {/* Clickable Quick-Select Payment Networks */}
         <div className="border-t border-slate-100 pt-2.5">
-          <div className="text-[10.5px] font-medium text-slate-500">Accepted Payment Networks:</div>
-          <div className="mt-1.5 flex flex-wrap gap-1">
-            {ACCEPTED_CARDS.map(net => (
-              <span
-                key={net}
-                className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-700"
-              >
-                {net}
-              </span>
-            ))}
+          <div className="text-[10.5px] font-medium text-slate-500">
+            Quick Select Supported Networks:
+          </div>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {ACCEPTED_CARDS.map(net => {
+              const isSelectedNetwork = (preferredPayment === 'GCash' && net === 'GCash')
+                || ((preferredPayment === 'Debit Card' || preferredPayment === 'Credit Card') && cardBrand === net);
+              return (
+                <button
+                  type="button"
+                  key={net}
+                  onClick={() => handleNetworkBadgeClick(net)}
+                  className={cn(
+                    'rounded-lg border px-2.5 py-1 text-[10.5px] font-semibold transition cursor-pointer',
+                    isSelectedNetwork
+                      ? 'border-[#2563eb] bg-[#2563eb] text-white shadow-2xs'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300 hover:bg-[#eff6ff] hover:text-[#2563eb]',
+                  )}
+                >
+                  {net}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

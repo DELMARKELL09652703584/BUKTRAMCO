@@ -653,6 +653,7 @@ export default function UserApp() {
             clearPaymentError={clearPaymentError}
             onDeleteSavedCard={deleteSavedCard}
             onOpenQrModal={() => setQrModalOpen(true)}
+            onUseForBooking={() => setTab('home')}
           />
         )}
 
