@@ -44,9 +44,9 @@ export default function ServiceAreasPage() {
   return (
     <div className="space-y-5">
       <Card className="admin-surface-card">
-        <CardHeader className="border-b border-[#edf3f0] pb-4">
+        <CardHeader className="border-b border-[#f1f5f9] pb-4">
           <CardTitle className="flex items-center gap-2">
-            <MapPin size={17} className="text-[#184a3a]" /> Service Coverage &amp; Fare Tariffs
+            <MapPin size={17} className="text-[#2563eb]" /> Service Coverage &amp; Fare Tariffs
           </CardTitle>
           <CardDescription>Adjust Valencia City and Malaybalay City flagdown &amp; per-kilometer rates, then click Save Rates to apply.</CardDescription>
         </CardHeader>
@@ -70,8 +70,8 @@ export default function ServiceAreasPage() {
                 return (
                   <TableRow key={area.id}>
                     <TableCell>
-                      <div className="font-bold text-[#102924]">{area.municipality}</div>
-                      <div className="mt-0.5 text-[11.5px] text-[#5d7c73]">{area.authorityNote}</div>
+                      <div className="font-bold text-[#0b1f3a]">{area.municipality}</div>
+                      <div className="mt-0.5 text-[11.5px] text-[#64748b]">{area.authorityNote}</div>
                     </TableCell>
                     <TableCell><StatusBadge status={area.authorityStatus} /></TableCell>
                     <TableCell>
@@ -95,7 +95,7 @@ export default function ServiceAreasPage() {
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Switch checked={Boolean(area.ltfrbConfirmed)} onCheckedChange={checked => updateServiceArea(area.id, { ltfrbConfirmed: checked })} />
-                        <span className="text-xs font-semibold text-[#31544b]">{area.ltfrbConfirmed ? 'Confirmed' : 'Pending'}</span>
+                        <span className="text-xs font-semibold text-[#475569]">{area.ltfrbConfirmed ? 'Confirmed' : 'Pending'}</span>
                       </div>
                     </TableCell>
                     <TableCell className="text-right">
@@ -119,9 +119,9 @@ export default function ServiceAreasPage() {
       </Card>
 
       <Card className="admin-surface-card">
-        <CardHeader className="border-b border-[#edf3f0] pb-4">
+        <CardHeader className="border-b border-[#f1f5f9] pb-4">
           <CardTitle className="flex items-center gap-2">
-            <Percent size={17} className="text-[#184a3a]" /> Authorized Discount Policies
+            <Percent size={17} className="text-[#2563eb]" /> Authorized Discount Policies
           </CardTitle>
           <CardDescription>Manage legally mandated and cooperative promo discounts applied during fare calculation</CardDescription>
         </CardHeader>
@@ -131,25 +131,25 @@ export default function ServiceAreasPage() {
             className="admin-toolbar-well grid gap-3 p-3.5 sm:grid-cols-[1fr_120px_auto] sm:items-end"
           >
             <div className="space-y-1">
-              <Label className="text-[11px] font-bold text-[#4a6a61]">Discount Policy Name</Label>
+              <Label className="text-[11px] font-bold text-[#475569]">Discount Policy Name</Label>
               <Input value={discName} onChange={e => setDiscName(e.target.value)} placeholder="e.g. Solo Parent / Student Discount" className="h-9.5 bg-white text-xs" required />
             </div>
             <div className="space-y-1">
-              <Label className="text-[11px] font-bold text-[#4a6a61]">Discount (%)</Label>
+              <Label className="text-[11px] font-bold text-[#475569]">Discount (%)</Label>
               <Input type="number" min="1" max="100" value={discPct} onChange={e => setDiscPct(e.target.value)} className="h-9.5 bg-white text-xs font-bold tabular-nums" required />
             </div>
             <Button type="submit" size="sm" className="h-9.5 rounded-xl font-bold"><Plus size={14} /> Add Discount</Button>
           </form>
 
-          <div className="divide-y divide-[#edf3f0]">
+          <div className="divide-y divide-[#f1f5f9]">
             {discountPolicies.map(d => (
               <div key={d.id} className="flex items-center justify-between gap-4 py-3 text-xs">
                 <div>
-                  <div className="text-[13px] font-bold text-[#102924]">{d.name}</div>
-                  <div className="mt-0.5 text-[#5d7c73]">{d.discountPct}% fare discount · {d.requiresIdCheck ? 'Requires ID verification on board' : 'No ID required'}</div>
+                  <div className="text-[13px] font-bold text-[#0b1f3a]">{d.name}</div>
+                  <div className="mt-0.5 text-[#64748b]">{d.discountPct}% fare discount · {d.requiresIdCheck ? 'Requires ID verification on board' : 'No ID required'}</div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-[#55746c]">{d.isActive ? 'Enabled' : 'Paused'}</span>
+                  <span className="text-xs font-semibold text-[#64748b]">{d.isActive ? 'Enabled' : 'Paused'}</span>
                   <Switch checked={d.isActive} onCheckedChange={checked => updateDiscountPolicy(d.id, { isActive: checked })} />
                 </div>
               </div>

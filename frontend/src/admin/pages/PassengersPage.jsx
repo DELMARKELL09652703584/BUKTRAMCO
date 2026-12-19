@@ -64,15 +64,15 @@ export default function PassengersPage() {
         <PortalStatCard icon={ShieldCheck} label="RA 10173 Protection" value="Masked" note={`DPO: ${governance.ra10173DpoContact}`} tone="emerald" />
       </div>
 
-      <Alert className="rounded-2xl border-[#d6e7df] bg-[#f4faf7]">
-        <ShieldCheck className="h-4 w-4 text-[#184a3a]" />
-        <AlertDescription className="text-xs font-medium text-[#224b40]">
+      <Alert className="rounded-2xl border-[#e2e8f0] bg-[#eff6ff]">
+        <ShieldCheck className="h-4 w-4 text-[#2563eb]" />
+        <AlertDescription className="text-xs font-medium text-[#475569]">
           Passenger mobile numbers are automatically masked in compliance with the <strong>Data Privacy Act (RA 10173)</strong>.
         </AlertDescription>
       </Alert>
 
       <Card className="admin-surface-card">
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#edf3f0] pb-4">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#f1f5f9] pb-4">
           <div>
             <CardTitle>Passenger Directory ({filtered.length})</CardTitle>
             <CardDescription>Registered riders, masked contacts, trip counts, and recent routes.</CardDescription>
@@ -95,13 +95,13 @@ export default function PassengersPage() {
                 {filtered.map(p => (
                   <TableRow key={`${p.name}-${p.email}`}>
                     <TableCell>
-                      <div className="font-bold text-[#102924]">{p.name}</div>
-                      {p.email && <div className="text-[11.5px] font-medium text-[#607f76]">{p.email}</div>}
+                      <div className="font-bold text-[#0b1f3a]">{p.name}</div>
+                      {p.email && <div className="text-[11.5px] font-medium text-[#64748b]">{p.email}</div>}
                     </TableCell>
-                    <TableCell className="text-xs font-medium text-[#5d7c73]">{p.phone}</TableCell>
+                    <TableCell className="text-xs font-medium text-[#64748b]">{p.phone}</TableCell>
                     <TableCell className="font-bold tabular-nums">{p.trips}</TableCell>
-                    <TableCell className="font-extrabold text-[#144736] tabular-nums">{peso(p.total)}</TableCell>
-                    <TableCell className="text-xs font-medium text-[#3b5e54]">{p.lastRoute}</TableCell>
+                    <TableCell className="font-extrabold text-[#2563eb] tabular-nums">{peso(p.total)}</TableCell>
+                    <TableCell className="text-xs font-medium text-[#475569]">{p.lastRoute}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

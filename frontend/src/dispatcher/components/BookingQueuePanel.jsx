@@ -122,7 +122,7 @@ export default function BookingQueuePanel({
         )}
 
         <Alert className="rounded-xl">
-          <ShieldCheck className="h-4 w-4 text-[#184a3a]" />
+          <ShieldCheck className="h-4 w-4 text-[#2563eb]" />
           <AlertDescription className="text-xs">
             Use <strong>Auto-match</strong> for nearest spatial + Range Guard matching, or select an eligible unit manually on the right.
           </AlertDescription>

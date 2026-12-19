@@ -24,23 +24,23 @@ export function BookingAuditModal({
           </DialogDescription>
         </DialogHeader>
         {inspectedSchedule && (
-          <div className="rounded-xl border border-emerald-200 bg-[#eff8f4] p-3 text-xs">
-            <div className="font-extrabold text-[#144736]">Reserved Schedule Slot ({inspectedSchedule.scheduleStatus})</div>
-            <div className="mt-1 font-medium text-[#2c5449]">
+          <div className="rounded-xl border border-blue-200 bg-[#eff6ff] p-3 text-xs">
+            <div className="font-extrabold text-[#2563eb]">Reserved Schedule Slot ({inspectedSchedule.scheduleStatus})</div>
+            <div className="mt-1 font-medium text-[#475569]">
               {new Date(inspectedSchedule.scheduledStart).toLocaleString('en-PH')} — {new Date(inspectedSchedule.scheduledEnd).toLocaleTimeString('en-PH')} ({inspectedSchedule.vehicleId})
             </div>
           </div>
         )}
         <div className="max-h-[300px] space-y-2 overflow-y-auto">
           {inspectedHistory.length ? inspectedHistory.map(h => (
-            <div key={h.id} className="rounded-xl border border-border bg-[#f8fbfa] p-3 text-xs">
+            <div key={h.id} className="rounded-xl border border-border bg-[#f8fafc] p-3 text-xs">
               <div className="flex items-center justify-between">
-                <span className="font-extrabold text-[#12332c]">
+                <span className="font-extrabold text-[#0b1f3a]">
                   {h.fromStatus ? `${h.fromStatus} → ${h.toStatus}` : h.toStatus}
                 </span>
                 <span className="text-[11px] text-muted-foreground tabular-nums">{new Date(h.changedAt).toLocaleTimeString('en-PH')}</span>
               </div>
-              <div className="mt-0.5 text-[11.5px] text-[#5c7c73]">{h.note} ({h.changedByRole})</div>
+              <div className="mt-0.5 text-[11.5px] text-[#64748b]">{h.note} ({h.changedByRole})</div>
             </div>
           )) : <p className="text-xs text-muted-foreground">No status transition logs recorded yet.</p>}
         </div>
@@ -123,8 +123,8 @@ export function AddDriverModal({
             <div><Label>LTO Driver License No.</Label><Input value={licenseNo} onChange={e => setLicenseNo(e.target.value)} required className="mt-1" /></div>
             <div><Label>Mobile number</Label><Input value={phone} onChange={e => setPhone(e.target.value)} placeholder="09171234567" className="mt-1" /></div>
           </div>
-          <div className="space-y-2.5 rounded-xl border border-emerald-950/[0.08] bg-[#f7fbf9] p-3.5">
-            <div className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#184a3a]">
+          <div className="space-y-2.5 rounded-xl border border-slate-200 bg-[#f8fafc] p-3.5">
+            <div className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#2563eb]">
               Driver App Account Credentials
             </div>
             <div>

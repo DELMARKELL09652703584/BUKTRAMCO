@@ -21,10 +21,10 @@ export default function DispatchReportsPage({
 }) {
   return (
     <Card className="portal-surface-card">
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#edf3f0] pb-4">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#f1f5f9] pb-4">
         <div>
           <CardTitle className="flex items-center gap-2">
-            <FileBarChart2 size={17} className="text-[#184a3a]" /> Dispatch Operational Reports
+            <FileBarChart2 size={17} className="text-[#2563eb]" /> Dispatch Operational Reports
           </CardTitle>
           <CardDescription>Channel mix, operational SLA metrics, and complete dispatch log export</CardDescription>
         </div>
@@ -56,12 +56,12 @@ export default function DispatchReportsPage({
             <TableBody>
               {bookings.map(b => (
                 <TableRow key={b.id}>
-                  <TableCell className="font-mono text-xs font-extrabold text-[#12332c]">{b.id}</TableCell>
+                  <TableCell className="font-mono text-xs font-extrabold text-[#0b1f3a]">{b.id}</TableCell>
                   <TableCell className="text-xs font-semibold capitalize">{b.channel}</TableCell>
                   <TableCell className="text-xs">{b.pickup} → {b.dropoff}</TableCell>
                   <TableCell className="text-xs tabular-nums">{b.rangeRequired || '—'} km</TableCell>
-                  <TableCell className="text-xs font-bold text-[#144736]">{b.unit || '—'}</TableCell>
-                  <TableCell className="font-extrabold text-[#144736] tabular-nums">{peso(b.fare)}</TableCell>
+                  <TableCell className="text-xs font-bold text-[#2563eb]">{b.unit || '—'}</TableCell>
+                  <TableCell className="font-extrabold text-[#2563eb] tabular-nums">{peso(b.fare)}</TableCell>
                   <TableCell><StatusBadge status={b.status} /></TableCell>
                 </TableRow>
               ))}

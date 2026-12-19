@@ -145,11 +145,11 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
   return (
     <div className={cn(embedded ? 'space-y-5' : 'mx-auto max-w-[1480px] space-y-5 px-4 py-6 sm:px-6')}>
       {!embedded && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-950/[0.08] bg-white px-6 py-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-6 py-5 shadow-xs">
           <div>
-            <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#5e7f76]">Finance &amp; Collections · BUKTRAMCO</div>
-            <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#0f2922] sm:text-2xl">Payment, Refunds &amp; Remittance Ledger</h2>
-            <p className="mt-0.5 text-[13px] text-[#5c7c73]">
+            <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#64748b]">Finance &amp; Collections · BUKTRAMCO</div>
+            <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#0b1f3a] sm:text-2xl">Payment, Refunds &amp; Remittance Ledger</h2>
+            <p className="mt-0.5 text-[13px] text-[#64748b]">
               Verify Cash &amp; QR Ph receipts, track outstanding driver balances, approve remittances, issue refunds, and log EV charging bills.
             </p>
           </div>
@@ -210,7 +210,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
           </TabsList>
 
           {embedded && canExport && (
-            <Button variant="outline" size="sm" onClick={exportLedger} className="h-9 rounded-xl border-[#cfe0d9] font-bold text-[#184a3a]">
+            <Button variant="outline" size="sm" onClick={exportLedger} className="h-9 rounded-xl border-[#e2e8f0] font-bold text-[#2563eb]">
               <Download size={14} /> Export Ledger CSV
             </Button>
           )}
@@ -218,7 +218,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
 
         <TabsContent value="ledger">
           <Card className="admin-surface-card">
-            <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#edf3f0] pb-4">
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#f1f5f9] pb-4">
               <div>
                 <CardTitle>Trip Payment Ledger ({filteredLedger.length})</CardTitle>
                 <CardDescription>Verify QR Ph merchant receipts or authorize documented fare refunds.</CardDescription>
@@ -227,22 +227,22 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
             </CardHeader>
             <CardContent className="p-0">
               {filteredLedger.length ? (
-                <div className="divide-y divide-[#edf3f0]">
+                <div className="divide-y divide-[#f1f5f9]">
                   {filteredLedger.map(item => (
-                    <article key={item.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#f9fcfb]">
+                    <article key={item.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#f8fafc]">
                       <div className="flex min-w-[240px] flex-1 items-center gap-3.5">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef7f2] text-[#184a3a]">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
                           {String(item.method || '').toLowerCase().includes('qr') ? <CreditCard size={18} /> : <Banknote size={18} />}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-[13.5px] font-bold text-[#102924]">
-                            {item.id} · {item.trip} <span className="font-semibold text-[#5d7c73]">· {item.driver}</span>
+                          <div className="text-[13.5px] font-bold text-[#0b1f3a]">
+                            {item.id} · {item.trip} <span className="font-semibold text-[#64748b]">· {item.driver}</span>
                           </div>
-                          <div className="mt-0.5 text-xs font-medium text-[#64827a]">
+                          <div className="mt-0.5 text-xs font-medium text-[#64748b]">
                             {item.method} · {item.time} {item.receiptRef ? `· Ref: ${item.receiptRef}` : ''}
                           </div>
                           {(item.discount || 0) > 0 && (
-                            <div className="mt-0.5 text-[11px] font-semibold text-[#55746c]">
+                            <div className="mt-0.5 text-[11px] font-semibold text-[#64748b]">
                               Meter {peso(item.meterFare)} · authorized discount {peso(item.discount)}
                             </div>
                           )}
@@ -250,7 +250,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                       </div>
                       <div className="flex flex-wrap items-center gap-3 text-right">
                         <div>
-                          <div className="text-[15px] font-extrabold text-[#144736] tabular-nums">{peso(item.amount)}</div>
+                          <div className="text-[15px] font-extrabold text-[#2563eb] tabular-nums">{peso(item.amount)}</div>
                           <StatusBadge status={item.status} className="mt-1 px-2 py-0.5 text-[10px]" />
                         </div>
                         {canReconcile && item.status === 'pending-verify' && (
@@ -299,9 +299,9 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
         <TabsContent value="remittances" className="space-y-5">
           {driverBalances.length > 0 && (
             <Card className="admin-surface-card">
-              <CardHeader className="border-b border-[#edf3f0] pb-4">
+              <CardHeader className="border-b border-[#f1f5f9] pb-4">
                 <CardTitle className="flex items-center gap-2">
-                  <Users size={17} className="text-[#184a3a]" /> Driver Boundary &amp; Outstanding Balances
+                  <Users size={17} className="text-[#2563eb]" /> Driver Boundary &amp; Outstanding Balances
                 </CardTitle>
                 <CardDescription>Tracks collected cash vs verified turn-ins to highlight unverified or remaining driver cash balances.</CardDescription>
               </CardHeader>
@@ -320,9 +320,9 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                   <TableBody>
                     {driverBalances.map(d => (
                       <TableRow key={d.driverName}>
-                        <TableCell className="font-bold text-[#102924]">{d.driverName}</TableCell>
+                        <TableCell className="font-bold text-[#0b1f3a]">{d.driverName}</TableCell>
                         <TableCell className="font-semibold tabular-nums">{peso(d.cashResponsibility)}</TableCell>
-                        <TableCell className="text-xs font-semibold text-[#5d7c73] tabular-nums">{peso(d.qrLedgerPhp)}</TableCell>
+                        <TableCell className="text-xs font-semibold text-[#64748b] tabular-nums">{peso(d.qrLedgerPhp)}</TableCell>
                         <TableCell className="font-bold text-emerald-700 tabular-nums">{peso(d.verifiedRemittedPhp)}</TableCell>
                         <TableCell className="font-semibold text-amber-700 tabular-nums">{peso(d.pendingRemittedPhp)}</TableCell>
                         <TableCell className="text-right">
@@ -339,27 +339,27 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
           )}
 
           <Card className="admin-surface-card">
-            <CardHeader className="border-b border-[#edf3f0] pb-4">
+            <CardHeader className="border-b border-[#f1f5f9] pb-4">
               <CardTitle>Driver Cash &amp; Shift Remittances</CardTitle>
               <CardDescription>Verify physical cash deposits and shift collection summaries turned in by drivers.</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               {remittances.length ? (
-                <div className="divide-y divide-[#edf3f0]">
+                <div className="divide-y divide-[#f1f5f9]">
                   {remittances.map(r => (
-                    <div key={r.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#f9fcfb]">
+                    <div key={r.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#f8fafc]">
                       <div>
-                        <div className="text-[13.5px] font-bold text-[#102924]">
-                          {r.id} · {r.driverName} <span className="font-medium text-[#607f76]">({r.shiftDate})</span>
+                        <div className="text-[13.5px] font-bold text-[#0b1f3a]">
+                          {r.id} · {r.driverName} <span className="font-medium text-[#64748b]">({r.shiftDate})</span>
                         </div>
-                        <div className="mt-1 text-xs text-[#58786f] tabular-nums">
-                          Cash: {peso(r.cashCollectedPhp)} · QR Ph: {peso(r.qrCollectedPhp)} · Deposit Ref: <strong className="text-[#102924]">{r.referenceNo}</strong>
+                        <div className="mt-1 text-xs text-[#64748b] tabular-nums">
+                          Cash: {peso(r.cashCollectedPhp)} · QR Ph: {peso(r.qrCollectedPhp)} · Deposit Ref: <strong className="text-[#0b1f3a]">{r.referenceNo}</strong>
                         </div>
-                        {r.notes && <div className="mt-0.5 text-[11.5px] text-[#6e8d84]">{r.notes}</div>}
+                        {r.notes && <div className="mt-0.5 text-[11.5px] text-[#64748b]">{r.notes}</div>}
                       </div>
                       <div className="flex items-center gap-2.5">
                         <div className="mr-1 text-right">
-                          <div className="text-[15px] font-extrabold text-[#144736] tabular-nums">{peso(r.remittedAmountPhp)}</div>
+                          <div className="text-[15px] font-extrabold text-[#2563eb] tabular-nums">{peso(r.remittedAmountPhp)}</div>
                           <StatusBadge status={r.status} className="mt-0.5 px-2 py-0.5 text-[10px]" />
                         </div>
                         {canVerifyRemittance && r.status === 'submitted' && (
@@ -384,19 +384,19 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
         <TabsContent value="expenses" className="space-y-4">
           <div className="grid gap-5 lg:grid-cols-2">
             <Card className="admin-surface-card">
-              <CardHeader className="border-b border-[#edf3f0] pb-4">
+              <CardHeader className="border-b border-[#f1f5f9] pb-4">
                 <CardTitle>Authorized Refunds Log</CardTitle>
                 <CardDescription>Approved fare adjustments and passenger refunds recorded by Finance</CardDescription>
               </CardHeader>
               <CardContent className="p-0">
                 {(refunds || []).length ? (
-                  <div className="divide-y divide-[#edf3f0]">
+                  <div className="divide-y divide-[#f1f5f9]">
                     {refunds.map(r => (
                       <div key={r.id} className="flex items-center justify-between gap-3 px-6 py-4 text-xs">
                         <div>
-                          <div className="text-[13px] font-bold text-[#102924]">{r.id} · {r.tripId} ({r.paymentId})</div>
-                          <div className="mt-0.5 text-[#58786f]">{r.reason}</div>
-                          <div className="mt-0.5 text-[11px] text-[#6d8c83]">Authorized by {r.refundedBy}</div>
+                          <div className="text-[13px] font-bold text-[#0b1f3a]">{r.id} · {r.tripId} ({r.paymentId})</div>
+                          <div className="mt-0.5 text-[#64748b]">{r.reason}</div>
+                          <div className="mt-0.5 text-[11px] text-[#64748b]">Authorized by {r.refundedBy}</div>
                         </div>
                         <Badge variant="destructive" className="font-extrabold tabular-nums">-{peso(r.amountPhp)}</Badge>
                       </div>
@@ -411,7 +411,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
             </Card>
 
             <Card className="admin-surface-card">
-              <CardHeader className="border-b border-[#edf3f0] pb-4">
+              <CardHeader className="border-b border-[#f1f5f9] pb-4">
                 <CardTitle>EV Charging Utility Expenses</CardTitle>
                 <CardDescription>Record fleet electricity charging receipts and depot utility bills</CardDescription>
               </CardHeader>
@@ -419,27 +419,27 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                 {canReconcile && (
                   <form onSubmit={handleAddChargingExpense} className="admin-toolbar-well grid grid-cols-2 gap-3 p-3.5 text-xs">
                     <div className="space-y-1">
-                      <Label className="text-[11px] font-bold text-[#4a6a61]">EV Unit ID</Label>
+                      <Label className="text-[11px] font-bold text-[#475569]">EV Unit ID</Label>
                       <Input value={expVehicleId} onChange={e => setExpVehicleId(e.target.value)} placeholder="EV-01" className="h-9 bg-white text-xs font-bold" required />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[11px] font-bold text-[#4a6a61]">Charging Hub</Label>
+                      <Label className="text-[11px] font-bold text-[#475569]">Charging Hub</Label>
                       <Input value={expStationName} onChange={e => setExpStationName(e.target.value)} placeholder="Valencia Charging Hub" className="h-9 bg-white text-xs" required />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[11px] font-bold text-[#4a6a61]">Energy (kWh)</Label>
+                      <Label className="text-[11px] font-bold text-[#475569]">Energy (kWh)</Label>
                       <Input type="number" step="0.1" min="0" value={expKwh} onChange={e => setExpKwh(e.target.value)} placeholder="0.0" className="h-9 bg-white text-xs tabular-nums" />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[11px] font-bold text-[#4a6a61]">Amount (₱)</Label>
+                      <Label className="text-[11px] font-bold text-[#475569]">Amount (₱)</Label>
                       <Input type="number" min="0" value={expAmount} onChange={e => setExpAmount(e.target.value)} placeholder="0" className="h-9 bg-white text-xs font-bold tabular-nums" required />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[11px] font-bold text-[#4a6a61]">OR / Receipt Ref</Label>
+                      <Label className="text-[11px] font-bold text-[#475569]">OR / Receipt Ref</Label>
                       <Input value={expRef} onChange={e => setExpRef(e.target.value)} placeholder="Optional ref no." className="h-9 bg-white text-xs" />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[11px] font-bold text-[#4a6a61]">Notes</Label>
+                      <Label className="text-[11px] font-bold text-[#475569]">Notes</Label>
                       <Input value={expNotes} onChange={e => setExpNotes(e.target.value)} placeholder="Shift top-up details" className="h-9 bg-white text-xs" />
                     </div>
                     <Button type="submit" size="sm" className="col-span-2 h-9.5 rounded-xl text-xs font-bold">Record Charging Expense</Button>
@@ -447,14 +447,14 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                 )}
 
                 {(chargingExpenses || []).length ? (
-                  <div className="divide-y divide-[#edf3f0]">
+                  <div className="divide-y divide-[#f1f5f9]">
                     {chargingExpenses.map(exp => (
                       <div key={exp.id} className="flex items-center justify-between gap-3 py-3 text-xs">
                         <div>
-                          <div className="text-[13px] font-bold text-[#102924]">{exp.vehicleId} @ {exp.stationName}</div>
-                          <div className="mt-0.5 text-[11.5px] text-[#607f76]">{exp.energyKwh} kWh · Ref: {exp.referenceNo || 'N/A'} {exp.notes ? `· ${exp.notes}` : ''}</div>
+                          <div className="text-[13px] font-bold text-[#0b1f3a]">{exp.vehicleId} @ {exp.stationName}</div>
+                          <div className="mt-0.5 text-[11.5px] text-[#64748b]">{exp.energyKwh} kWh · Ref: {exp.referenceNo || 'N/A'} {exp.notes ? `· ${exp.notes}` : ''}</div>
                         </div>
-                        <span className="text-[13.5px] font-extrabold text-[#144736] tabular-nums">{peso(exp.amountPhp)}</span>
+                        <span className="text-[13.5px] font-extrabold text-[#2563eb] tabular-nums">{peso(exp.amountPhp)}</span>
                       </div>
                     ))}
                   </div>
@@ -468,14 +468,14 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
 
         <TabsContent value="architecture">
           <div className="grid gap-4 md:grid-cols-2">
-            <Card className="border-emerald-200 bg-[#f3fbf7]">
+            <Card className="border-emerald-200 bg-[#f8fafc]">
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle>Phase I | Direct Settlement (Active)</CardTitle>
                   <Badge variant="success">Active</Badge>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-2 text-[13px] font-medium text-[#244e43]">
+              <CardContent className="space-y-2 text-[13px] font-medium text-[#475569]">
                 <div>• Cash and in-cab QR Ph merchant payments</div>
                 <div>• Driver verifies payment receipt before trip completion</div>
                 <div>• Unified ledger &amp; Finance Officer cash turn-in verification</div>
@@ -506,9 +506,9 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
               </CardContent>
             </Card>
           </div>
-          <Alert className="mt-4 rounded-2xl border-[#d6e7df] bg-white">
-            <ShieldCheck className="h-4 w-4 text-[#184a3a]" />
-            <AlertDescription className="text-xs text-[#244b41]">
+          <Alert className="mt-4 rounded-2xl border-[#e2e8f0] bg-white">
+            <ShieldCheck className="h-4 w-4 text-[#2563eb]" />
+            <AlertDescription className="text-xs text-[#475569]">
               Final fare follows the authorized meter. Super Admins configure gateway integrations; Finance Officers reconcile trip payments, remittances, refunds, and charging bills.
             </AlertDescription>
           </Alert>

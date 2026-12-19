@@ -160,9 +160,9 @@ export default function AdminApp({ initialTab = null }) {
         )}
 
         {role === 'executive_management' && (
-          <Alert className="mb-4 rounded-2xl border-emerald-200 bg-[#eff8f3]">
-            <Eye className="h-4 w-4 text-[#184a3a]" />
-            <AlertDescription className="text-xs font-medium text-[#19463b]">
+          <Alert className="mb-4 rounded-2xl border-sky-200 bg-sky-50/75">
+            <Eye className="h-4 w-4 text-[#2563eb]" />
+            <AlertDescription className="text-xs font-medium text-[#0b1f3a]">
               <strong>Executive Oversight (View-Only Mode):</strong> Dashboard KPIs, fleet statuses, trip history, financial ledgers, remittances, and SLA analytics are open for inspection.
             </AlertDescription>
           </Alert>

@@ -81,9 +81,9 @@ export default function SystemBackupPage() {
   return (
     <div className="space-y-5">
       <Card className="admin-surface-card">
-        <CardHeader className="border-b border-[#edf3f0] pb-4">
+        <CardHeader className="border-b border-[#f1f5f9] pb-4">
           <CardTitle className="flex items-center gap-2">
-            <DatabaseBackup size={17} className="text-[#184a3a]" /> Database Backup &amp; Recovery
+            <DatabaseBackup size={17} className="text-[#2563eb]" /> Database Backup &amp; Recovery
           </CardTitle>
           <CardDescription>Download a full SHA-256 verified JSON snapshot or restore saved cooperative records</CardDescription>
         </CardHeader>
@@ -91,7 +91,7 @@ export default function SystemBackupPage() {
           <Button onClick={exportBackup} className="h-10 rounded-xl font-bold">
             <Download size={14} /> Download Verified Backup Snapshot
           </Button>
-          <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#cfe0d9] bg-white px-4 text-sm font-bold text-[#184a3a] shadow-xs transition hover:bg-[#eff7f3]">
+          <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-4 text-sm font-bold text-[#2563eb] shadow-xs transition hover:bg-[#eff6ff]">
             <Upload size={14} /> Restore from Snapshot JSON
             <input type="file" accept="application/json" onChange={handleRestoreUpload} className="hidden" />
           </label>
@@ -100,10 +100,10 @@ export default function SystemBackupPage() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="admin-surface-card">
-          <CardHeader className="border-b border-[#edf3f0] pb-4">
+          <CardHeader className="border-b border-[#f1f5f9] pb-4">
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2">
-                <CreditCard size={17} className="text-[#184a3a]" /> Payment Gateway Configuration
+                <CreditCard size={17} className="text-[#2563eb]" /> Payment Gateway Configuration
               </CardTitle>
               <Badge variant={governance.phase2Approved ? 'success' : 'outline'}>
                 {governance.phase2Approved ? 'Active Gateway' : 'Pending Approval'}
@@ -112,8 +112,8 @@ export default function SystemBackupPage() {
             <CardDescription>Select PayMongo or Maya Checkout provider and manage signed webhook setup</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3.5 pt-4 text-xs">
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-3.5">
-              <Label className="font-bold text-[#102924]">Gateway Provider</Label>
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3.5">
+              <Label className="font-bold text-[#0b1f3a]">Gateway Provider</Label>
               <AdminSelect
                 value={governance.phase2Provider}
                 onChange={e => updateGovernance({ phase2Provider: e.target.value })}
@@ -124,18 +124,18 @@ export default function SystemBackupPage() {
                 <option value="maya">Maya Checkout</option>
               </AdminSelect>
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-3.5">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3.5">
               <div>
-                <div className="font-extrabold text-[#102924]">Board Gateway Approval</div>
-                <div className="text-[11.5px] text-[#5d7c73]">Enable automated Phase II webhook settlements</div>
+                <div className="font-extrabold text-[#0b1f3a]">Board Gateway Approval</div>
+                <div className="text-[11.5px] text-[#64748b]">Enable automated Phase II webhook settlements</div>
               </div>
               <Switch
                 checked={Boolean(governance.phase2Approved)}
                 onCheckedChange={checked => updateGovernance({ phase2Approved: checked })}
               />
             </div>
-            <div className="space-y-2 rounded-xl border border-[#dfeae5] bg-white p-3.5">
-              <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#144736]">
+            <div className="space-y-2 rounded-xl border border-[#e2e8f0] bg-white p-3.5">
+              <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#2563eb]">
                 <span className="inline-flex items-center gap-1.5">
                   <Webhook size={13} />
                   Signed Webhook Endpoint (<code>x-webhook-signature</code>)
@@ -146,12 +146,12 @@ export default function SystemBackupPage() {
                     navigator.clipboard?.writeText(webhookUrl);
                     pushToast('Copied gateway webhook URL.');
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#eff8f3] px-2.5 py-1 text-[11px] font-bold text-[#184a3a] hover:bg-[#dfeee7] cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#eff6ff] px-2.5 py-1 text-[11px] font-bold text-[#2563eb] hover:bg-[#e2e8f0] cursor-pointer"
                 >
                   <Copy size={11} /> Copy URL
                 </button>
               </div>
-              <code className="block break-all rounded-lg bg-[#f4f8f6] px-3 py-2 text-[11px] font-bold text-[#102924]">
+              <code className="block break-all rounded-lg bg-[#f8fafc] px-3 py-2 text-[11px] font-bold text-[#0b1f3a]">
                 {webhookUrl}
               </code>
               <div className="flex flex-wrap gap-1.5 pt-1">
@@ -167,10 +167,10 @@ export default function SystemBackupPage() {
         </Card>
 
         <Card className="admin-surface-card">
-          <CardHeader className="border-b border-[#edf3f0] pb-4">
+          <CardHeader className="border-b border-[#f1f5f9] pb-4">
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2">
-                <KeyRound size={17} className="text-[#184a3a]" /> Software Subscription &amp; Licensing
+                <KeyRound size={17} className="text-[#2563eb]" /> Software Subscription &amp; Licensing
               </CardTitle>
               <Badge variant={licenseStatus === 'Active' ? 'success' : 'warning'}>{licenseStatus}</Badge>
             </div>
@@ -232,10 +232,10 @@ export default function SystemBackupPage() {
 
       {/* App Version & Release Management */}
       <Card className="admin-surface-card">
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#edf3f0] pb-4">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#f1f5f9] pb-4">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Rocket size={17} className="text-[#184a3a]" /> App Version &amp; Release Management
+              <Rocket size={17} className="text-[#2563eb]" /> App Version &amp; Release Management
             </CardTitle>
             <CardDescription>Verify active frontend build release and check for newly deployed portal or PWA updates</CardDescription>
           </div>
@@ -245,17 +245,17 @@ export default function SystemBackupPage() {
         </CardHeader>
         <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-4 text-xs">
           <div className="grid gap-3 sm:grid-cols-3 flex-1 min-w-[260px]">
-            <div className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-3.5">
-              <div className="font-bold text-[#527067]">Current Portal Build ID</div>
-              <div className="mt-1 font-mono text-[13px] font-extrabold text-[#102924]">{appBuildId}</div>
+            <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3.5">
+              <div className="font-bold text-[#64748b]">Current Portal Build ID</div>
+              <div className="mt-1 font-mono text-[13px] font-extrabold text-[#0b1f3a]">{appBuildId}</div>
             </div>
-            <div className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-3.5">
-              <div className="font-bold text-[#527067]">API Server Base</div>
-              <div className="mt-1 truncate font-mono text-[12px] font-bold text-[#144736]" title={apiBase}>{apiBase}</div>
+            <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3.5">
+              <div className="font-bold text-[#64748b]">API Server Base</div>
+              <div className="mt-1 truncate font-mono text-[12px] font-bold text-[#2563eb]" title={apiBase}>{apiBase}</div>
             </div>
-            <div className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-3.5">
-              <div className="font-bold text-[#527067]">Mobile PWA Sync</div>
-              <div className="mt-1 text-[12.5px] font-semibold text-[#184a3a]">Automatic SW + Build Check</div>
+            <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3.5">
+              <div className="font-bold text-[#64748b]">Mobile PWA Sync</div>
+              <div className="mt-1 text-[12.5px] font-semibold text-[#2563eb]">Automatic SW + Build Check</div>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -265,7 +265,7 @@ export default function SystemBackupPage() {
               variant="outline"
               disabled={checkingUpdate}
               onClick={checkAppUpdate}
-              className="h-9.5 gap-1.5 rounded-xl border-[#cfe0d9] font-bold text-[#184a3a]"
+              className="h-9.5 gap-1.5 rounded-xl border-[#e2e8f0] font-bold text-[#2563eb]"
             >
               <RefreshCw size={13} className={checkingUpdate ? 'animate-spin' : ''} />
               {checkingUpdate ? 'Checking...' : 'Check Release'}
@@ -280,58 +280,58 @@ export default function SystemBackupPage() {
       </Card>
 
       <Card className="admin-surface-card">
-        <CardHeader className="border-b border-[#edf3f0] pb-4">
+        <CardHeader className="border-b border-[#f1f5f9] pb-4">
           <CardTitle className="flex items-center gap-2">
-            <Server size={17} className="text-[#184a3a]" /> Central Backend Infrastructure Status
+            <Server size={17} className="text-[#2563eb]" /> Central Backend Infrastructure Status
           </CardTitle>
           <CardDescription>Live connection diagnostics for database, real-time sockets, telemetry cache, and mapping</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3.5 pt-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
-          <div className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-4">
-            <div className="font-bold text-[#102924]">Database &amp; Storage</div>
-            <div className="mt-1 text-[12.5px] font-semibold text-[#184a3a]">{storageMode === 'supabase' ? 'Supabase PostgreSQL Live' : 'Local Store'}</div>
+          <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-4">
+            <div className="font-bold text-[#0b1f3a]">Database &amp; Storage</div>
+            <div className="mt-1 text-[12.5px] font-semibold text-[#2563eb]">{storageMode === 'supabase' ? 'Supabase PostgreSQL Live' : 'Local Store'}</div>
           </div>
-          <div className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-4">
-            <div className="font-bold text-[#102924]">Realtime WebSockets</div>
-            <div className="mt-1 text-[12.5px] font-semibold text-[#184a3a]">{wsConnected ? `Connected (${wsStats.connectedClients} clients)` : 'Connecting...'}</div>
+          <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-4">
+            <div className="font-bold text-[#0b1f3a]">Realtime WebSockets</div>
+            <div className="mt-1 text-[12.5px] font-semibold text-[#2563eb]">{wsConnected ? `Connected (${wsStats.connectedClients} clients)` : 'Connecting...'}</div>
           </div>
-          <div className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-4">
-            <div className="font-bold text-[#102924]">Telemetry Cache</div>
-            <div className="mt-1 text-[12.5px] font-semibold text-[#184a3a]">{cacheStats.mode} ({cacheStats.activeKeys} cached keys)</div>
+          <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-4">
+            <div className="font-bold text-[#0b1f3a]">Telemetry Cache</div>
+            <div className="mt-1 text-[12.5px] font-semibold text-[#2563eb]">{cacheStats.mode} ({cacheStats.activeKeys} cached keys)</div>
           </div>
-          <div className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-4">
-            <div className="font-bold text-[#102924]">Email OTP &amp; Password Recovery</div>
+          <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-4">
+            <div className="font-bold text-[#0b1f3a]">Email OTP &amp; Password Recovery</div>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <Badge variant={integrations?.emailOtpConfigured ? 'success' : 'outline'}>
                 {integrations?.emailOtpConfigured ? 'Resend Email Active' : 'Admin-Assisted Fallback'}
               </Badge>
-              <span className="text-[11px] text-[#527067]">Env: RESEND_API_KEY</span>
+              <span className="text-[11px] text-[#64748b]">Env: RESEND_API_KEY</span>
             </div>
           </div>
-          <div className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-4">
-            <div className="font-bold text-[#102924]">SMS OTP Gateway</div>
+          <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-4">
+            <div className="font-bold text-[#0b1f3a]">SMS OTP Gateway</div>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <Badge variant={integrations?.smsOtpConfigured ? 'success' : 'outline'}>
                 {integrations?.smsOtpConfigured ? 'Semaphore SMS Active' : 'Optional (Direct Signup)'}
               </Badge>
-              <span className="text-[11px] text-[#527067]">Env: SEMAPHORE_API_KEY</span>
+              <span className="text-[11px] text-[#64748b]">Env: SEMAPHORE_API_KEY</span>
             </div>
           </div>
-          <div className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-4">
+          <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-4">
             <div className="flex items-center justify-between gap-2">
-              <div className="font-bold text-[#102924]">Render Keep-Alive Health</div>
+              <div className="font-bold text-[#0b1f3a]">Render Keep-Alive Health</div>
               <button
                 type="button"
                 onClick={() => {
                   navigator.clipboard?.writeText(healthPingUrl);
                   pushToast('Copied /api/health keep-alive URL.');
                 }}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#eff8f3] px-2 py-0.5 text-[10.5px] font-bold text-[#184a3a] hover:bg-[#dfeee7] cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#eff6ff] px-2 py-0.5 text-[10.5px] font-bold text-[#2563eb] hover:bg-[#e2e8f0] cursor-pointer"
               >
                 <Copy size={10} /> Copy Ping
               </button>
             </div>
-            <div className="mt-1 truncate font-mono text-[11px] font-bold text-[#184a3a]" title={healthPingUrl}>{healthPingUrl}</div>
+            <div className="mt-1 truncate font-mono text-[11px] font-bold text-[#2563eb]" title={healthPingUrl}>{healthPingUrl}</div>
           </div>
         </CardContent>
       </Card>

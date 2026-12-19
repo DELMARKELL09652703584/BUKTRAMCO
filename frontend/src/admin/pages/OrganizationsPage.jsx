@@ -27,10 +27,10 @@ export default function OrganizationsPage({
 
   return (
     <Card className="admin-surface-card">
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#edf3f0] pb-4">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#f1f5f9] pb-4">
         <div>
           <CardTitle className="flex items-center gap-2">
-            <Building2 size={17} className="text-[#184a3a]" /> Organization Directory ({visibleOrganizations.length})
+            <Building2 size={17} className="text-[#2563eb]" /> Organization Directory ({visibleOrganizations.length})
           </CardTitle>
           <CardDescription>Manage cooperative workspaces operating on BUKTRAMCO Mobility OS</CardDescription>
         </div>
@@ -60,14 +60,14 @@ export default function OrganizationsPage({
               {visibleOrganizations.map(org => (
                 <TableRow key={org.id}>
                   <TableCell>
-                    <div className="font-bold text-[#102924]">{org.name}</div>
-                    <div className="text-[11px] font-medium text-[#607f76]">{org.id}</div>
+                    <div className="font-bold text-[#0b1f3a]">{org.name}</div>
+                    <div className="text-[11px] font-medium text-[#64748b]">{org.id}</div>
                   </TableCell>
-                  <TableCell className="text-xs font-semibold text-[#183b32]">{org.region}</TableCell>
-                  <TableCell className="text-xs font-extrabold tabular-nums text-[#184a3a]">{org.units}</TableCell>
+                  <TableCell className="text-xs font-semibold text-[#0b1f3a]">{org.region}</TableCell>
+                  <TableCell className="text-xs font-extrabold tabular-nums text-[#2563eb]">{org.units}</TableCell>
                   <TableCell className="text-xs font-semibold tabular-nums">{org.members}</TableCell>
                   <TableCell><OrganizationStatusBadge status={org.status} /></TableCell>
-                  <TableCell className="text-xs text-[#5d7c73]">{org.scope}</TableCell>
+                  <TableCell className="text-xs text-[#64748b]">{org.scope}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

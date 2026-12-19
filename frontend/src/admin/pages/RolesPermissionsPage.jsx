@@ -119,16 +119,16 @@ export default function RolesPermissionsPage() {
 
   return (
     <div className="space-y-5">
-      <Alert className="rounded-2xl border-[#d6e7df] bg-[#f4faf7]">
-        <ShieldCheck className="h-4 w-4 text-[#184a3a]" />
-        <AlertDescription className="text-xs font-medium text-[#224b40]">
+      <Alert className="rounded-2xl border-[#e2e8f0] bg-[#eff6ff]">
+        <ShieldCheck className="h-4 w-4 text-[#2563eb]" />
+        <AlertDescription className="text-xs font-medium text-[#475569]">
           <strong>10-Role RBAC Hierarchy:</strong> Super Admin (<strong>SA</strong>) → Cooperative Admin (<strong>CA</strong>) → Staff Roles <strong>03–08 &amp; Driver</strong> (Operations Manager <strong>OM</strong> may also provision Drivers; Passengers self-register).
         </AlertDescription>
       </Alert>
 
       {/* Official Recommended Access Control Matrix (Page 5) */}
       <Card className="admin-surface-card">
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#edf3f0] pb-4">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#f1f5f9] pb-4">
           <div>
             <CardTitle>BUKTRAMCO Access Control Matrix</CardTitle>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
@@ -154,7 +154,7 @@ export default function RolesPermissionsPage() {
             <TableBody>
               {MATRIX_ROWS.map(([moduleName, ...codes]) => (
                 <TableRow key={moduleName}>
-                  <TableCell className="font-bold text-[#102924]">{moduleName}</TableCell>
+                  <TableCell className="font-bold text-[#0b1f3a]">{moduleName}</TableCell>
                   {codes.map((code, idx) => (
                     <TableCell key={`${moduleName}-${MATRIX_COLS[idx]}`} className="text-center">
                       <span className={cn('inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-extrabold', matrixBadgeClass(code))}>
@@ -177,14 +177,14 @@ export default function RolesPermissionsPage() {
           const creates = ACCOUNT_CREATION_MATRIX[roleKey] || [];
           return (
             <Card key={roleKey} className="admin-surface-card flex flex-col">
-              <CardHeader className="flex-row items-start justify-between gap-2 space-y-0 border-b border-[#edf3f0] pb-4">
+              <CardHeader className="flex-row items-start justify-between gap-2 space-y-0 border-b border-[#f1f5f9] pb-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="rounded-lg bg-[#f4f9f6] font-mono text-[10.5px] font-extrabold text-[#184a3a]">{meta.code}</Badge>
+                    <Badge variant="outline" className="rounded-lg bg-[#f8fafc] font-mono text-[10.5px] font-extrabold text-[#2563eb]">{meta.code}</Badge>
                     <CardTitle>{meta.label}</CardTitle>
                   </div>
                   <CardDescription className="mt-1">{meta.classification} · {meta.platform}</CardDescription>
-                  <div className="mt-1 text-[11px] font-semibold text-[#55746c]">{CREATOR_NOTES[roleKey]}</div>
+                  <div className="mt-1 text-[11px] font-semibold text-[#64748b]">{CREATOR_NOTES[roleKey]}</div>
                 </div>
                 <Badge variant="secondary" className="shrink-0 text-[10.5px] font-extrabold tabular-nums">
                   {perms.length} rules
@@ -192,13 +192,13 @@ export default function RolesPermissionsPage() {
               </CardHeader>
               <CardContent className="space-y-3 pt-4">
                 {creates.length > 0 && (
-                  <div className="rounded-xl border border-emerald-200/80 bg-[#eff8f3] px-3 py-2 text-xs font-bold text-[#144736]">
+                  <div className="rounded-xl border border-emerald-200/80 bg-[#eff6ff] px-3 py-2 text-xs font-bold text-[#2563eb]">
                     Can create: {creates.map(r => ROLE_META[r]?.label || r).join(', ')}
                   </div>
                 )}
                 <ul className="space-y-1.5">
                   {perms.map(p => (
-                    <li key={p} className="flex items-start gap-2 rounded-lg bg-[#f7faf9] px-3 py-2 text-xs font-medium text-[#264b42]">
+                    <li key={p} className="flex items-start gap-2 rounded-lg bg-[#f8fafc] px-3 py-2 text-xs font-medium text-[#475569]">
                       <Check size={13} className="mt-0.5 shrink-0 text-emerald-600" />
                       <span>{readablePermission(p)}</span>
                     </li>

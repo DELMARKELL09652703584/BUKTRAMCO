@@ -46,7 +46,9 @@ export default function TopBar() {
     : (adminProfile || currentUser?.role || 'cooperative_admin');
   const portalLabel = (appSurface === 'dispatch' || workspace === 'dispatch')
     ? 'Dispatch Console'
-    : 'Operations & Admin';
+    : isWebAuthed
+      ? formatRoleLabel(currentPreviewRole)
+      : 'Admin Portal';
   const unreadNotifs = notifications.filter(n => !n.read).length;
 
   function handlePreviewRoleChange(nextRole) {
@@ -128,7 +130,7 @@ export default function TopBar() {
                       aria-label="Switch demo role view"
                       value={currentPreviewRole}
                       onChange={e => handlePreviewRoleChange(e.target.value)}
-                      className="hidden h-9 cursor-pointer rounded-xl border border-blue-200/80 bg-[#eff6ff] px-2.5 text-xs font-semibold text-[#1d4ed8] transition hover:border-[#2563eb] focus:outline-none md:block"
+                      className="hidden h-9 max-w-[215px] cursor-pointer truncate rounded-xl border border-blue-200/80 bg-[#eff6ff] px-2.5 text-xs font-semibold text-[#1d4ed8] transition hover:border-[#2563eb] focus:outline-none md:block"
                     >
                       {WEB_PREVIEW_ROLES.map(opt => (
                         <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -225,20 +227,20 @@ export default function TopBar() {
                           {getInitials(currentUser?.fullName)}
                       </span>
                       <span className="hidden min-w-0 sm:block">
-                        <span className="block max-w-[130px] truncate text-xs font-bold leading-none text-[#102924]">
+                        <span className="block max-w-[130px] truncate text-xs font-bold leading-none text-[#0b1f3a]">
                           {currentUser?.fullName || 'Account'}
                         </span>
-                        <span className="mt-0.5 block text-[10px] font-semibold leading-none text-[#587970]">
+                        <span className="mt-0.5 block max-w-[130px] truncate text-[10px] font-semibold leading-none text-slate-500">
                           {formatRoleLabel(currentPreviewRole)}
                         </span>
                       </span>
-                      <ChevronDown size={13} className="text-[#5e7f76]" />
+                      <ChevronDown size={13} className="text-slate-400" />
                     </button>
                   </DialogTrigger>
                   <DialogContent>
                     <DialogHeader>
-                      <DialogTitle className="flex items-center gap-2">
-                        <User size={18} className="text-[#184a3a]" />
+                      <DialogTitle className="flex items-center gap-2 text-[#0b1f3a]">
+                        <User size={18} className="text-[#2563eb]" />
                         Operator Account &amp; Security
                       </DialogTitle>
                       <DialogDescription>
@@ -246,18 +248,18 @@ export default function TopBar() {
                       </DialogDescription>
                     </DialogHeader>
 
-                    <div className="rounded-xl border border-[#dce8e2] bg-[#f7fbf9] p-4 text-xs text-[#456a62]">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs text-slate-600">
                       <div className="flex items-center justify-between gap-2">
                         <div>
-                          <div className="text-sm font-extrabold text-[#102924]">{currentUser?.fullName}</div>
-                          <div className="mt-0.5 font-medium text-[#5c7d74]">{currentUser?.email}</div>
+                          <div className="text-sm font-extrabold text-[#0b1f3a]">{currentUser?.fullName}</div>
+                          <div className="mt-0.5 font-medium text-slate-500">{currentUser?.email}</div>
                         </div>
-                        <Badge variant="success" className="font-bold">
+                        <Badge variant="secondary" className="font-bold text-[#2563eb]">
                           {formatRoleLabel(currentUser?.role)}
                         </Badge>
                       </div>
-                      <div className="mt-2 border-t border-[#e4efea] pt-2 text-[11px] font-semibold text-[#607f76]">
-                        Organization ID: <span className="text-[#12332c]">{currentUser?.organizationId}</span>
+                      <div className="mt-2 border-t border-slate-200/80 pt-2 text-[11px] font-semibold text-slate-500">
+                        Organization ID: <span className="text-[#0b1f3a]">{currentUser?.organizationId}</span>
                       </div>
                     </div>
 
@@ -282,8 +284,8 @@ export default function TopBar() {
                     <ChangePasswordCard />
 
                     <form onSubmit={handleLogin} className="space-y-3 border-t border-border pt-3">
-                      <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#12332c]">
-                        <KeyRound size={13} className="text-[#184a3a]" />
+                      <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#0b1f3a]">
+                        <KeyRound size={13} className="text-[#2563eb]" />
                         Switch Operator Account
                       </div>
                       <div className="grid gap-3 sm:grid-cols-2">

@@ -6,6 +6,7 @@ import {
   isAdminNavItemAllowed,
 } from '@/admin/adminNav.js';
 import PortalShell from '@/components/portal/PortalShell.jsx';
+import { formatRoleLabel } from '@/app/permissions.js';
 import { Button } from '@/components/ui/button.jsx';
 
 /**
@@ -48,7 +49,7 @@ export default function AdminLayout({
       groups={visibleGroups}
       activeId={activeTab}
       onSelect={onSelectTab}
-      pageEyebrow={role === 'executive_management' ? 'Executive Read-Only' : 'Admin Portal'}
+      pageEyebrow={role === 'executive_management' ? 'Executive Read-Only' : formatRoleLabel(role)}
       pageTitle={activeTitle}
       pageSubtitle={activeSubtitle}
       headerRight={canExportReports ? (

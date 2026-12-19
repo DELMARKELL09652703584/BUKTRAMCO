@@ -280,7 +280,7 @@ export default function DriversPage() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Clock size={17} className="text-[#184a3a]" /> Schedule Driver Shift · {shiftDriver?.name}
+                <Clock size={17} className="text-[#2563eb]" /> Schedule Driver Shift · {shiftDriver?.name}
               </DialogTitle>
               <DialogDescription>
                 Configure authorized operating shift hours for {shiftDriver?.id} ({shiftDriver?.unit || 'No EV assigned'}).

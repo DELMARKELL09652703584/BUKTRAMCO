@@ -184,10 +184,10 @@ export default function SupportTicketsPage({ embedded = false }) {
 
         <TabsContent value="tickets">
           <Card className="admin-surface-card">
-            <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#edf3f0] pb-4">
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#f1f5f9] pb-4">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  <LifeBuoy size={17} className="text-[#184a3a]" />
+                  <LifeBuoy size={17} className="text-[#2563eb]" />
                   Support &amp; Incident Tickets ({visible.length})
                 </CardTitle>
                 <CardDescription>
@@ -224,17 +224,17 @@ export default function SupportTicketsPage({ embedded = false }) {
                   />
                 </div>
               ) : (
-                <div className="divide-y divide-[#edf3f0]">
+                <div className="divide-y divide-[#f1f5f9]">
                   {visible.map(t => (
-                    <div key={t.id} className="flex flex-wrap items-start justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#f9fcfb]">
+                    <div key={t.id} className="flex flex-wrap items-start justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#f8fafc]">
                       <div className="min-w-0 flex-1 space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-md bg-[#eef6f2] px-2 py-0.5 font-mono text-xs font-extrabold text-[#144736]">{t.id}</span>
+                          <span className="rounded-md bg-[#eff6ff] px-2 py-0.5 font-mono text-xs font-extrabold text-[#2563eb]">{t.id}</span>
                           <StatusBadge status={t.status} />
                           <Badge variant={t.priority === 'urgent' || t.priority === 'high' ? 'warning' : 'outline'} className="text-[10.5px] font-bold uppercase">
                             {t.priority}
                           </Badge>
-                          <span className="rounded-md bg-[#f1f6f4] px-2 py-0.5 text-[11px] font-bold text-[#355a50]">
+                          <span className="rounded-md bg-[#f8fafc] px-2 py-0.5 text-[11px] font-bold text-[#475569]">
                             {t.category}
                           </span>
                           {t.bookingId && (
@@ -243,20 +243,20 @@ export default function SupportTicketsPage({ embedded = false }) {
                             </span>
                           )}
                         </div>
-                        <div className="text-[14px] font-bold text-[#102924]">{t.subject}</div>
-                        <p className="text-[13px] leading-relaxed text-[#47685e]">{t.description}</p>
-                        <div className="text-xs font-medium text-[#607f76]">
-                          Submitted by <strong className="text-[#143930]">{t.requesterName}</strong> ({t.requesterRole}) · Assigned to{' '}
-                          <span className="font-bold capitalize text-[#184a3a]">{String(t.assignedToRole || 'customer_support').replace(/_/g, ' ')}</span>
+                        <div className="text-[14px] font-bold text-[#0b1f3a]">{t.subject}</div>
+                        <p className="text-[13px] leading-relaxed text-[#475569]">{t.description}</p>
+                        <div className="text-xs font-medium text-[#64748b]">
+                          Submitted by <strong className="text-[#0b1f3a]">{t.requesterName}</strong> ({t.requesterRole}) · Assigned to{' '}
+                          <span className="font-bold capitalize text-[#2563eb]">{String(t.assignedToRole || 'customer_support').replace(/_/g, ' ')}</span>
                         </div>
                         {t.resolutionNote && (
-                          <div className="rounded-xl border border-emerald-200/80 bg-[#f2faf5] px-3.5 py-2.5 text-xs text-[#1d4c3e]">
+                          <div className="rounded-xl border border-emerald-200/80 bg-[#f8fafc] px-3.5 py-2.5 text-xs text-[#2563eb]">
                             <strong>Resolution:</strong> {t.resolutionNote} {t.resolvedBy ? `— ${t.resolvedBy}` : ''}
                           </div>
                         )}
                       </div>
                       {canManage && (
-                        <Button type="button" size="sm" variant="outline" onClick={() => openEdit(t)} className="h-8.5 rounded-xl border-[#cfe0d9] text-xs font-bold text-[#184a3a]">
+                        <Button type="button" size="sm" variant="outline" onClick={() => openEdit(t)} className="h-8.5 rounded-xl border-[#e2e8f0] text-xs font-bold text-[#2563eb]">
                           Update / Resolve
                         </Button>
                       )}
@@ -275,9 +275,9 @@ export default function SupportTicketsPage({ embedded = false }) {
                 <Card key={d.driver} className="admin-surface-card">
                   <CardContent className="flex items-center justify-between gap-3 p-4">
                     <div>
-                      <div className="text-xs font-bold text-[#527067]">Driver Rating</div>
-                      <div className="mt-0.5 text-sm font-extrabold text-[#102924]">{d.driver}</div>
-                      <div className="text-[11px] text-[#607f76]">{d.count} trip review{d.count === 1 ? '' : 's'}</div>
+                      <div className="text-xs font-bold text-[#64748b]">Driver Rating</div>
+                      <div className="mt-0.5 text-sm font-extrabold text-[#0b1f3a]">{d.driver}</div>
+                      <div className="text-[11px] text-[#64748b]">{d.count} trip review{d.count === 1 ? '' : 's'}</div>
                     </div>
                     <div className="flex items-center gap-1 rounded-xl bg-amber-50 px-3 py-1.5 text-sm font-extrabold text-amber-800 ring-1 ring-amber-200 tabular-nums">
                       <Star size={14} className="fill-amber-500 text-amber-500" />
@@ -290,7 +290,7 @@ export default function SupportTicketsPage({ embedded = false }) {
           )}
 
           <Card className="admin-surface-card">
-            <CardHeader className="border-b border-[#edf3f0] pb-4">
+            <CardHeader className="border-b border-[#f1f5f9] pb-4">
               <CardTitle className="flex items-center gap-2">
                 <Star size={17} className="text-amber-500" /> Passenger Feedback &amp; Driver Rating Reviews
               </CardTitle>
@@ -298,24 +298,24 @@ export default function SupportTicketsPage({ embedded = false }) {
             </CardHeader>
             <CardContent className="p-0">
               {feedbackReviews.list.length ? (
-                <div className="divide-y divide-[#edf3f0]">
+                <div className="divide-y divide-[#f1f5f9]">
                   {feedbackReviews.list.map(rev => (
-                    <div key={rev.bookingId} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#f9fcfb]">
+                    <div key={rev.bookingId} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#f8fafc]">
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-md bg-[#eef6f2] px-2 py-0.5 font-mono text-xs font-extrabold text-[#144736]">{rev.bookingId}</span>
+                          <span className="rounded-md bg-[#eff6ff] px-2 py-0.5 font-mono text-xs font-extrabold text-[#2563eb]">{rev.bookingId}</span>
                           <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-extrabold text-amber-800 ring-1 ring-amber-200 tabular-nums">
                             <Star size={12} className="fill-amber-500 text-amber-500" /> {rev.rating}.0 / 5
                           </span>
-                          <span className="text-xs font-bold text-[#102924]">{rev.driver} ({rev.unit})</span>
+                          <span className="text-xs font-bold text-[#0b1f3a]">{rev.driver} ({rev.unit})</span>
                         </div>
-                        <p className="text-[13px] font-medium text-[#244b41]">&ldquo;{rev.comment}&rdquo;</p>
-                        <div className="text-xs text-[#607f76]">
+                        <p className="text-[13px] font-medium text-[#475569]">&ldquo;{rev.comment}&rdquo;</p>
+                        <div className="text-xs text-[#64748b]">
                           Rider: <strong>{rev.passenger}</strong> · Route: {rev.route}
                         </div>
                       </div>
                       {canManage && (
-                        <Button type="button" size="sm" variant="outline" onClick={() => openFollowUpFromReview(rev)} className="h-8.5 rounded-xl border-[#cfe0d9] text-xs font-bold text-[#184a3a]">
+                        <Button type="button" size="sm" variant="outline" onClick={() => openFollowUpFromReview(rev)} className="h-8.5 rounded-xl border-[#e2e8f0] text-xs font-bold text-[#2563eb]">
                           Create Follow-Up Ticket
                         </Button>
                       )}

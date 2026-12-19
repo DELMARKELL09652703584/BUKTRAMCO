@@ -92,7 +92,7 @@ export default function BookingsPage() {
       </div>
 
       <Card className="admin-surface-card">
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#edf3f0] pb-4">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#f1f5f9] pb-4">
           <div>
             <CardTitle>Booking Queue &amp; Trip History ({filtered.length})</CardTitle>
             <CardDescription>Track passenger requests, assigned EVs, route progress, fares, and booking timelines.</CardDescription>
@@ -137,19 +137,19 @@ export default function BookingsPage() {
                 {filtered.map(b => (
                   <TableRow key={b.id}>
                     <TableCell>
-                      <div className="font-bold text-[#102924]">{b.passenger}</div>
-                      <div className="mt-0.5 text-[11.5px] font-medium text-[#5d7c73]">
+                      <div className="font-bold text-[#0b1f3a]">{b.passenger}</div>
+                      <div className="mt-0.5 text-[11.5px] font-medium text-[#64748b]">
                         {b.id} · <span className="capitalize">{b.channel}</span>
                       </div>
                     </TableCell>
                     <TableCell className="text-xs">
-                      <div className="font-bold text-[#1a3e35]">{b.driver || 'Unassigned'}</div>
-                      <div className="mt-0.5 text-[11.5px] text-[#5d7c73]">
+                      <div className="font-bold text-[#0b1f3a]">{b.driver || 'Unassigned'}</div>
+                      <div className="mt-0.5 text-[11.5px] text-[#64748b]">
                         {b.unit ? `${b.unit}${b.vehiclePlate ? ` · ${b.vehiclePlate}` : ''}` : 'No EV assigned'}
                       </div>
                     </TableCell>
                     <TableCell className="max-w-[230px] text-xs">
-                      <div className="truncate font-semibold text-[#183b32]" title={`${b.pickup} → ${b.dropoff}`}>
+                      <div className="truncate font-semibold text-[#0b1f3a]" title={`${b.pickup} → ${b.dropoff}`}>
                         {b.pickup} → {b.dropoff}
                       </div>
                       <div className="mt-0.5 text-[11.5px] font-medium text-indigo-700">
@@ -161,16 +161,16 @@ export default function BookingsPage() {
                     <TableCell>
                       <div className="flex flex-col items-start gap-1">
                         <StatusBadge status={b.status} />
-                        <span className="text-[11px] font-medium text-[#5f7e75]">
+                        <span className="text-[11px] font-medium text-[#64748b]">
                           Driver: {b.driverResponse || 'pending'}
                         </span>
                       </div>
                     </TableCell>
                     <TableCell className="tabular-nums">
-                      <div className="text-[13px] font-extrabold text-[#144736]">{peso(b.fare)}</div>
-                      <div className="text-[11.5px] font-medium text-[#5d7c73]">{b.payment}</div>
+                      <div className="text-[13px] font-extrabold text-[#2563eb]">{peso(b.fare)}</div>
+                      <div className="text-[11.5px] font-medium text-[#64748b]">{b.payment}</div>
                     </TableCell>
-                    <TableCell className="text-xs whitespace-nowrap text-[#5b7a72] tabular-nums">
+                    <TableCell className="text-xs whitespace-nowrap text-[#64748b] tabular-nums">
                       {b.requestedAtIso
                         ? new Date(b.requestedAtIso).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
                         : b.requestedAt}

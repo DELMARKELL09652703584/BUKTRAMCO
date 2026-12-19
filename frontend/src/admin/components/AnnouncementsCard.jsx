@@ -39,9 +39,9 @@ export default function AnnouncementsCard() {
 
   return (
     <Card className="admin-surface-card">
-      <CardHeader className="border-b border-[#edf3f0] pb-4">
+      <CardHeader className="border-b border-[#f1f5f9] pb-4">
         <CardTitle className="flex items-center gap-2">
-          <Megaphone size={17} className="text-[#184a3a]" />
+          <Megaphone size={17} className="text-[#2563eb]" />
           Broadcast Cooperative Announcement
         </CardTitle>
         <CardDescription>

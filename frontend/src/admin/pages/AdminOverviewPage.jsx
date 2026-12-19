@@ -76,7 +76,9 @@ export default function AdminOverviewPage({
             <div className="text-xs text-slate-500">
               {reviewItems.length > 0
                 ? 'Select a queue item on the right to review immediately.'
-                : 'No pending remittances, urgent tickets, or charging alerts.'}
+                : role === 'super_admin'
+                  ? 'Platform configuration, user access, and governance systems online.'
+                  : 'No pending remittances, urgent tickets, or charging alerts.'}
             </div>
           </div>
         </div>
@@ -173,15 +175,25 @@ export default function AdminOverviewPage({
             onClick={() => onNavigate('support')}
             actionLabel="Resolve"
           />
-        ) : (
+        ) : hasPermission(role, 'ev.read.own') ? (
           <PortalStatCard
             icon={AlertTriangle}
             label="Needs Attention"
             value={String(stats.needsAttention)}
             note="Low charge / charging / hold"
             tone="amber"
-            onClick={hasPermission(role, 'ev.read.own') ? () => onNavigate('charging') : undefined}
-            actionLabel={hasPermission(role, 'ev.read.own') ? 'Inspect' : undefined}
+            onClick={() => onNavigate('charging')}
+            actionLabel="Inspect"
+          />
+        ) : (
+          <PortalStatCard
+            icon={ShieldCheck}
+            label="System Governance"
+            value="Active"
+            note="Audit, backups & config ready"
+            tone="emerald"
+            onClick={() => onNavigate('settings')}
+            actionLabel="Settings"
           />
         )}
       </div>

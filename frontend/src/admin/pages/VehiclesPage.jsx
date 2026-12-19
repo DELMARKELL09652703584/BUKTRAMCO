@@ -179,24 +179,24 @@ export default function VehiclesPage() {
                       <TableCell className="min-w-[175px]">
                         <div className="flex items-center justify-between gap-2 text-xs font-bold tabular-nums">
                           <span>{v.battery}%</span>
-                          <span className="text-[#144736]">{v.rangeKm} km range</span>
+                          <span className="text-[#2563eb]">{v.rangeKm} km range</span>
                         </div>
                         <Progress
                           value={v.battery}
                           className="mt-1.5 h-2"
                           indicatorClassName={batteryColor(v.battery)}
                         />
-                        <div className="mt-1 text-[11px] font-semibold text-[#5b7a72] tabular-nums">
+                        <div className="mt-1 text-[11px] font-semibold text-[#64748b] tabular-nums">
                           Odometer: {Number(v.odometerKm || 0).toLocaleString()} km
                         </div>
                       </TableCell>
                       <TableCell className="space-y-1.5 text-xs">
                         <div className="flex items-center gap-1.5">
-                          <span className="w-8 text-[10.5px] font-bold text-[#607f76]">INS</span>
+                          <span className="w-8 text-[10.5px] font-bold text-[#64748b]">INS</span>
                           <Badge variant={insBadge.variant} className="px-2 py-0.5 text-[10.5px] font-bold">{insBadge.label}</Badge>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <span className="w-8 text-[10.5px] font-bold text-[#607f76]">REG</span>
+                          <span className="w-8 text-[10.5px] font-bold text-[#64748b]">REG</span>
                           <Badge variant={regBadge.variant} className="px-2 py-0.5 text-[10.5px] font-bold">{regBadge.label}</Badge>
                         </div>
                       </TableCell>
@@ -207,7 +207,7 @@ export default function VehiclesPage() {
                           size="sm"
                           variant="outline"
                           onClick={() => openSpecsModal(v)}
-                          className="h-8.5 gap-1.5 rounded-xl border-[#cfe0d9] text-xs font-bold text-[#184a3a]"
+                          className="h-8.5 gap-1.5 rounded-xl border-[#e2e8f0] text-xs font-bold text-[#2563eb]"
                         >
                           <FileCheck2 size={13} />
                           {canManageVehicles ? 'Specs & Repairs' : 'Inspect'}
@@ -247,7 +247,7 @@ export default function VehiclesPage() {
       <Dialog open={Boolean(specTarget)} onOpenChange={open => { if (!open) setSpecTarget(null); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Wrench size={17} className="text-[#184a3a]" /> {specTarget?.id} Compliance, Odometer &amp; Repairs</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><Wrench size={17} className="text-[#2563eb]" /> {specTarget?.id} Compliance, Odometer &amp; Repairs</DialogTitle>
             <DialogDescription>{specTarget?.model} · {specTarget?.plate}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveSpecs} className="space-y-3.5 text-xs">
@@ -271,8 +271,8 @@ export default function VehiclesPage() {
             </div>
 
             {canManageVehicles && (
-              <div className="space-y-2.5 rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-3.5">
-                <div className="font-extrabold text-[#12332c]">Log Maintenance / Repair Entry (Optional)</div>
+              <div className="space-y-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3.5">
+                <div className="font-extrabold text-[#0b1f3a]">Log Maintenance / Repair Entry (Optional)</div>
                 <Input value={repairNotes} onChange={e => setRepairNotes(e.target.value)} placeholder="e.g. Tire rotation & brake pad check" className="h-9 bg-white text-xs" />
                 <div className="grid grid-cols-2 gap-2.5">
                   <Input value={repairShop} onChange={e => setRepairShop(e.target.value)} placeholder="Service shop" className="h-9 bg-white text-xs" />
@@ -283,11 +283,11 @@ export default function VehiclesPage() {
 
             {(specTarget?.repairHistory || []).length > 0 && (
               <div className="max-h-36 space-y-1.5 overflow-y-auto border-t border-border pt-2.5">
-                <div className="font-extrabold text-[#12332c]">Recorded Repair History</div>
+                <div className="font-extrabold text-[#0b1f3a]">Recorded Repair History</div>
                 {specTarget.repairHistory.map(r => (
-                  <div key={r.id} className="flex items-center justify-between rounded-lg bg-[#f6faf8] px-3 py-2 text-xs">
-                    <span className="truncate font-medium text-[#214a40]">{r.notes} · {r.serviceProvider}</span>
-                    <span className="ml-2 shrink-0 font-bold text-[#144736] tabular-nums">{peso(r.costPhp)}</span>
+                  <div key={r.id} className="flex items-center justify-between rounded-lg bg-[#f8fafc] px-3 py-2 text-xs">
+                    <span className="truncate font-medium text-[#475569]">{r.notes} · {r.serviceProvider}</span>
+                    <span className="ml-2 shrink-0 font-bold text-[#2563eb] tabular-nums">{peso(r.costPhp)}</span>
                   </div>
                 ))}
               </div>
