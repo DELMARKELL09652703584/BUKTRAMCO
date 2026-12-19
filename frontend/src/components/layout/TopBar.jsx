@@ -15,12 +15,12 @@ import { cn } from '@/lib/utils.js';
 const WEB_PREVIEW_ROLES = [
   { value: 'super_admin', label: '01 · Super Admin' },
   { value: 'cooperative_admin', label: '02 · Cooperative Admin' },
-  { value: 'executive_management', label: '03 · Executive Board' },
+  { value: 'executive_management', label: '03 · Executive Management / Board' },
   { value: 'operations_manager', label: '04 · Operations Manager' },
-  { value: 'finance', label: '05 · Finance Officer' },
-  { value: 'dispatch', label: '06 · Dispatcher Console' },
-  { value: 'fleet_officer', label: '07 · Fleet Officer' },
-  { value: 'customer_support', label: '08 · Customer Support' },
+  { value: 'finance', label: '05 · Finance Officer / Cashier' },
+  { value: 'dispatch', label: '06 · Dispatcher' },
+  { value: 'fleet_officer', label: '07 · Fleet Management Officer' },
+  { value: 'customer_support', label: '08 · Customer Support Officer' },
 ];
 
 function getInitials(name = '') {
