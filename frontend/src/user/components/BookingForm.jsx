@@ -153,8 +153,6 @@ export default function BookingForm({
       ? formatPaymentDisplay(payment, cardBrand, typedLast4)
       : payment;
 
-  const visibleStops = showAllStops ? PILOT_LANDMARKS : PILOT_LANDMARKS.slice(0, 4);
-
   async function handleSavePlace(e) {
     e.preventDefault();
     const targetAddr = (placeAddress || dropoff || pickup).trim();
@@ -381,37 +379,36 @@ export default function BookingForm({
               </div>
             )}
 
-            {/* Full-label wrapping stops chips (zero text cutoff) */}
-            <div className="flex flex-wrap gap-1.5">
-              {visibleStops.map(l => {
-                const activeStop = (pinTarget === 'pickup' ? pickup : dropoff) === l.name;
-                return (
-                  <button
-                    type="button"
-                    key={l.name}
-                    onClick={() => onLandmarkClick(l.name)}
-                    className={cn(
-                      'rounded-full border px-3 py-1 text-[11px] font-medium transition cursor-pointer',
-                      activeStop
-                        ? 'border-[#2563eb] bg-[#eff6ff] font-semibold text-[#2563eb]'
-                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50',
-                    )}
-                  >
-                    {l.name}
-                  </button>
-                );
-              })}
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowAllStops(v => !v)}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563eb] hover:underline cursor-pointer"
+            >
+              <span>{showAllStops ? 'Hide corridor stops' : `View all ${PILOT_LANDMARKS.length} corridor stops`}</span>
+              {showAllStops ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+            </button>
 
-            {PILOT_LANDMARKS.length > 4 && (
-              <button
-                type="button"
-                onClick={() => setShowAllStops(v => !v)}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563eb] hover:underline cursor-pointer"
-              >
-                <span>{showAllStops ? 'Show fewer stops' : `View all ${PILOT_LANDMARKS.length} corridor stops`}</span>
-                {showAllStops ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-              </button>
+            {showAllStops && (
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {PILOT_LANDMARKS.map(l => {
+                  const activeStop = (pinTarget === 'pickup' ? pickup : dropoff) === l.name;
+                  return (
+                    <button
+                      type="button"
+                      key={l.name}
+                      onClick={() => onLandmarkClick(l.name)}
+                      className={cn(
+                        'rounded-full border px-3 py-1 text-[11px] font-medium transition cursor-pointer',
+                        activeStop
+                          ? 'border-[#2563eb] bg-[#eff6ff] font-semibold text-[#2563eb]'
+                          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50',
+                      )}
+                    >
+                      {l.name}
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
 
