@@ -5,7 +5,30 @@ import { ROLE_PERMISSIONS } from '../config/permissions.js';
 import { hashPassword, verifyPassword } from '../data/seedState.js';
 import { requireAuth, sanitizeUser, signAuthToken } from '../middleware/auth.js';
 import { getIntegrationStatus, hasEmailOtpProvider, hasOtpProvider, sendVerificationCode } from '../services/otpDelivery.js';
+import {
+  cleanText,
+  decryptSensitiveValue,
+  encryptSensitiveValue,
+  findProhibitedPaymentSecrets,
+  validateAndNormalizePayment,
+} from '../services/paymentCrypto.js';
 import { pushAudit, readState, removeOptionalSavedCard, removeOptionalSavedPlace, updateState } from '../services/store.js';
+
+function presentSavedCard(c) {
+  if (!c) return c;
+  return {
+    id: c.id,
+    userId: c.userId,
+    cardType: c.cardType,
+    cardBrand: c.cardBrand,
+    cardLast4: c.cardLast4,
+    cardholderName: decryptSensitiveValue(c.cardholderNameEnc) ?? c.cardholderName ?? null,
+    cardExpiry: decryptSensitiveValue(c.cardExpiryEnc) ?? c.cardExpiry ?? null,
+    gcashPhoneMasked: decryptSensitiveValue(c.gcashPhoneEnc) ?? c.gcashPhoneMasked ?? null,
+    label: c.label,
+    isDefault: Boolean(c.isDefault),
+  };
+}
 
 const router = Router();
 const passwordResets = new Map();
@@ -428,7 +451,9 @@ router.delete('/saved-places/:id', requireAuth, async (req, res, next) => {
 router.get('/saved-cards', requireAuth, async (req, res, next) => {
   try {
     const state = await readState();
-    const cards = (state.savedCards || []).filter(c => c.userId === req.user.id);
+    const cards = (state.savedCards || [])
+      .filter(c => c.userId === req.user.id)
+      .map(presentSavedCard);
     res.json({ savedCards: cards });
   } catch (err) {
     next(err);
@@ -437,6 +462,10 @@ router.get('/saved-cards', requireAuth, async (req, res, next) => {
 
 router.post('/saved-cards', requireAuth, async (req, res, next) => {
   try {
+    const prohibitedError = findProhibitedPaymentSecrets(req.body);
+    if (prohibitedError) {
+      return res.status(400).json({ error: prohibitedError });
+    }
     const {
       cardType = 'Credit Card',
       cardBrand = 'Visa',
@@ -455,8 +484,20 @@ router.post('/saved-cards', requireAuth, async (req, res, next) => {
 
     const isGcash = cardType === 'GCash';
     const rawDigits = String(isGcash ? (gcashNumber || cardLast4) : cardLast4).replace(/\D/g, '');
-    const digits = rawDigits.slice(-4);
-    if (digits.length !== 4) {
+    const normalized = validateAndNormalizePayment({
+      payment: cardType,
+      cardBrand,
+      cardLast4: isGcash ? rawDigits.slice(-4) : cardLast4,
+      cardholderName: isGcash ? (accountName || cardholderName) : cardholderName,
+      cardExpiry: isGcash ? null : cardExpiry,
+      gcashNumber: isGcash ? gcashNumber : null,
+      gcashAccountName: isGcash ? (accountName || cardholderName) : null,
+      requireStrictDetails: false,
+    });
+    if (normalized.error) {
+      return res.status(400).json({ error: normalized.error });
+    }
+    if (!normalized.cardLast4 || normalized.cardLast4.length !== 4) {
       return res.status(400).json({
         error: isGcash
           ? 'Please enter a valid registered GCash mobile number.'
@@ -464,12 +505,12 @@ router.post('/saved-cards', requireAuth, async (req, res, next) => {
       });
     }
 
-    const cleanBrand = isGcash ? 'GCash' : (String(cardBrand || 'Visa').trim() || 'Visa');
-    const holder = String(isGcash ? (accountName || cardholderName) : cardholderName).trim().slice(0, 80);
-    const exp = isGcash ? '' : String(cardExpiry || '').trim().slice(0, 7);
-    const maskedGcash = isGcash && rawDigits.length >= 10
-      ? `${rawDigits.startsWith('63') ? `0${rawDigits.slice(2, 5)}` : rawDigits.slice(0, 4)} ••• ${digits}`
-      : (isGcash ? `•••• ${digits}` : '');
+    const cleanBrand = normalized.cardBrand;
+    const digits = normalized.cardLast4;
+    const holder = normalized.cardholderName;
+    const exp = normalized.cardExpiry;
+    const maskedGcash = normalized.gcashPhoneMasked;
+    const safeLabel = cleanText(label || '', 60);
 
     const result = await updateState(s => {
       if (!s.savedCards) s.savedCards = [];
@@ -481,12 +522,12 @@ router.post('/saved-cards', requireAuth, async (req, res, next) => {
         c => c.cardType === cardType && c.cardBrand.toLowerCase() === cleanBrand.toLowerCase() && c.cardLast4 === digits,
       );
       if (existing) {
-        if (label.trim()) existing.label = label.trim();
-        if (holder) existing.cardholderName = holder;
-        if (exp) existing.cardExpiry = exp;
-        if (maskedGcash) existing.gcashPhoneMasked = maskedGcash;
+        if (safeLabel) existing.label = safeLabel;
+        if (holder) existing.cardholderNameEnc = encryptSensitiveValue(holder);
+        if (exp) existing.cardExpiryEnc = encryptSensitiveValue(exp);
+        if (maskedGcash) existing.gcashPhoneEnc = encryptSensitiveValue(maskedGcash);
         existing.isDefault = Boolean(isDefault || existing.isDefault);
-        return { savedCard: existing };
+        return { savedCard: presentSavedCard(existing) };
       }
       const defaultLabel = isGcash
         ? `GCash ${maskedGcash}${holder ? ` (${holder})` : ''}`
@@ -497,14 +538,19 @@ router.post('/saved-cards', requireAuth, async (req, res, next) => {
         cardType,
         cardBrand: cleanBrand,
         cardLast4: digits,
-        cardholderName: holder || null,
-        cardExpiry: exp || null,
-        gcashPhoneMasked: maskedGcash || null,
-        label: label.trim() || defaultLabel,
+        cardholderNameEnc: encryptSensitiveValue(holder),
+        cardExpiryEnc: encryptSensitiveValue(exp),
+        gcashPhoneEnc: encryptSensitiveValue(maskedGcash),
+        label: safeLabel || defaultLabel,
         isDefault: Boolean(isDefault || userCards.length === 0),
       };
       s.savedCards.unshift(savedCard);
-      return { savedCard };
+      pushAudit(s, req.user, 'auth.saved_payment_added', 'payment', savedCard.id, {
+        cardType,
+        cardBrand: cleanBrand,
+        cardLast4: digits,
+      });
+      return { savedCard: presentSavedCard(savedCard) };
     });
     res.status(201).json(result);
   } catch (err) {

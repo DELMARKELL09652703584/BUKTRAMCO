@@ -468,6 +468,11 @@ export default function PaymentDetailsFields({
           )}
         </>
       )}
+      {/* Cryptographic Security Assurance Strip */}
+      <div className="flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-2.5 py-2 text-[10.5px] font-medium text-slate-600">
+        <Lock size={11} className="shrink-0 text-[#2563eb]" />
+        <span>TLS encrypted · AES-256 protected · Raw card numbers &amp; CVVs are never stored</span>
+      </div>
     </div>
   );
 }

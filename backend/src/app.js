@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { env } from './config/env.js';
+import { createRateLimiter } from './middleware/rateLimit.js';
 import healthRoutes from './routes/health.js';
 import authRoutes from './routes/auth.js';
 import bootstrapRoutes from './routes/bootstrap.js';
@@ -21,7 +22,10 @@ export function createApp() {
 
   const allowedOrigins = env.corsOrigin.split(',').map(s => s.trim()).filter(Boolean);
 
-  app.use(helmet({ contentSecurityPolicy: false }));
+  app.use(helmet({
+    contentSecurityPolicy: false,
+    referrerPolicy: { policy: 'no-referrer' },
+  }));
   app.use(cors({
     origin(origin, callback) {
       if (!origin) return callback(null, true);
@@ -42,16 +46,20 @@ export function createApp() {
     });
   });
 
+  const authLimiter = createRateLimiter({ windowMs: 60_000, max: 40, name: 'auth' });
+  const paymentLimiter = createRateLimiter({ windowMs: 60_000, max: 90, name: 'payment' });
+  const bookingLimiter = createRateLimiter({ windowMs: 60_000, max: 120, name: 'booking' });
+
   app.use('/api/health', healthRoutes);
-  app.use('/api/auth', authRoutes);
+  app.use('/api/auth', authLimiter, authRoutes);
   app.use('/api/bootstrap', bootstrapRoutes);
-  app.use('/api/bookings', bookingsRoutes);
+  app.use('/api/bookings', bookingLimiter, bookingsRoutes);
   app.use('/api/fleet', fleetRoutes);
   app.use('/api/drivers', driversRoutes);
   app.use('/api/charging', chargingRoutes);
   app.use('/api/dispatch', dispatchRoutes);
-  app.use('/api/payments', paymentsRoutes);
-  app.use('/api/remittances', remittancesRoutes);
+  app.use('/api/payments', paymentLimiter, paymentsRoutes);
+  app.use('/api/remittances', paymentLimiter, remittancesRoutes);
   app.use('/api/admin', adminRoutes);
   app.use('/api/support', supportRoutes);
   app.use('/api', geoRoutes);
@@ -61,10 +69,12 @@ export function createApp() {
   });
 
   app.use((err, _req, res, _next) => {
+    const status = err.status || 500;
     console.error('[BUKTRAMCO API Error]', err);
-    res.status(err.status || 500).json({
-      error: err.message || 'Internal server error.',
-    });
+    const safeMessage = status >= 500 && env.nodeEnv === 'production'
+      ? 'Internal server error.'
+      : (err.message || 'Internal server error.');
+    res.status(status).json({ error: safeMessage });
   });
 
   return app;

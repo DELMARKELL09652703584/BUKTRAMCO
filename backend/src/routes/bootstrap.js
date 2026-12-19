@@ -3,6 +3,7 @@ import { ROLE_PERMISSIONS } from '../config/permissions.js';
 import { requireAuth } from '../middleware/auth.js';
 import { cacheStats } from '../services/cacheService.js';
 import { getIntegrationStatus } from '../services/otpDelivery.js';
+import { decryptSensitiveValue } from '../services/paymentCrypto.js';
 import { computePilotMetrics } from '../services/pilotMetrics.js';
 import { getStorageMode, readState } from '../services/store.js';
 import { getWebSocketStats } from '../services/wsHub.js';
@@ -16,7 +17,33 @@ router.get('/', requireAuth, async (req, res, next) => {
 
     const orgFleet = state.fleet.filter(v => v.organizationId === organizationId);
     const orgDrivers = state.drivers.filter(d => d.organizationId === organizationId);
-    const orgBookings = state.bookings.filter(b => b.organizationId === organizationId);
+
+    const formatPublicBooking = b => {
+      const { cardholderNameEnc, cardExpiryEnc, gcashPhoneEnc, ...rest } = b;
+      return {
+        ...rest,
+        cardholderName: decryptSensitiveValue(cardholderNameEnc) ?? b.cardholderName ?? null,
+        cardExpiry: decryptSensitiveValue(cardExpiryEnc) ?? b.cardExpiry ?? null,
+        gcashPhoneMasked: decryptSensitiveValue(gcashPhoneEnc) ?? b.gcashPhoneMasked ?? null,
+      };
+    };
+
+    const presentCard = c => ({
+      id: c.id,
+      userId: c.userId,
+      cardType: c.cardType,
+      cardBrand: c.cardBrand,
+      cardLast4: c.cardLast4,
+      cardholderName: decryptSensitiveValue(c.cardholderNameEnc) ?? c.cardholderName ?? null,
+      cardExpiry: decryptSensitiveValue(c.cardExpiryEnc) ?? c.cardExpiry ?? null,
+      gcashPhoneMasked: decryptSensitiveValue(c.gcashPhoneEnc) ?? c.gcashPhoneMasked ?? null,
+      label: c.label,
+      isDefault: Boolean(c.isDefault),
+    });
+
+    const orgBookings = state.bookings
+      .filter(b => b.organizationId === organizationId)
+      .map(formatPublicBooking);
     const orgLedger = state.ledger.filter(l => l.organizationId === organizationId);
     const orgRemittances = state.remittances.filter(r => r.organizationId === organizationId);
     const orgAreas = state.serviceAreas.filter(a => a.organizationId === organizationId);
@@ -187,7 +214,7 @@ router.get('/', requireAuth, async (req, res, next) => {
         ? (state.savedPlaces || []).filter(p => p.userId === userId)
         : [],
       savedCards: role === 'passenger'
-        ? (state.savedCards || []).filter(c => c.userId === userId)
+        ? (state.savedCards || []).filter(c => c.userId === userId).map(presentCard)
         : [],
       licensing: ['super_admin', 'cooperative_admin'].includes(role) ? (state.licensing || null) : null,
       rangePolicy: state.rangePolicy,

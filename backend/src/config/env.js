@@ -17,6 +17,7 @@ export const env = {
   port: Number(process.env.PORT || 4000),
   nodeEnv: process.env.NODE_ENV || 'development',
   jwtSecret: process.env.JWT_SECRET || 'buktramco-dev-secret-change-in-production',
+  paymentEncryptionKey: (process.env.PAYMENT_ENCRYPTION_KEY || '').trim(),
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176',
   allowDemoSwitch: isTestRun ? true : process.env.ALLOW_DEMO_SWITCH === 'true',
   supabaseUrl: isTestRun ? '' : (process.env.SUPABASE_URL || '').trim(),

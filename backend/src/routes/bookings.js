@@ -6,55 +6,19 @@ import { haversineKm, resolveCoordinates } from '../services/geoService.js';
 import { computeRequiredRangeKm, evaluateVehicleEligibility } from '../services/rangeGuard.js';
 import { evaluateDriverSelection, findScheduleConflict, getBookingTimeWindow, recordStatusTransition } from '../services/scheduleService.js';
 import { pushAudit, pushNotification, readState, updateState } from '../services/store.js';
+import {
+  cleanText,
+  decryptSensitiveValue,
+  encryptSensitiveValue,
+  findProhibitedPaymentSecrets,
+  isCardMethod,
+  signTransactionIntegrity,
+  SUPPORTED_PAYMENT_METHODS,
+  validateAndNormalizePayment,
+} from '../services/paymentCrypto.js';
 import { broadcastEvent } from '../services/wsHub.js';
 
 const router = Router();
-
-const SUPPORTED_PAYMENT_METHODS = ['Cash', 'QR Ph', 'Debit Card', 'Credit Card', 'GCash'];
-const SUPPORTED_CARD_BRANDS = ['Visa', 'Mastercard', 'JCB', 'American Express', 'UnionPay', 'Discover', 'BancNet', 'Major Card'];
-
-function isCardMethod(method) {
-  return method === 'Debit Card' || method === 'Credit Card';
-}
-
-function maskMobileNumber(raw = '') {
-  const digits = String(raw || '').replace(/\D/g, '');
-  if (!digits) return null;
-  const normalized = digits.startsWith('63') && digits.length >= 12 ? `0${digits.slice(2)}` : digits;
-  if (normalized.length < 7) return normalized;
-  return `${normalized.slice(0, 4)} ••• ${normalized.slice(-4)}`;
-}
-
-function sanitizeCardMeta(method, cardBrand, cardLast4, cardholderName, cardExpiry, gcashNumber, gcashAccountName) {
-  if (method === 'GCash') {
-    const mobileDigits = String(gcashNumber || '').replace(/\D/g, '');
-    const last4 = mobileDigits.length >= 4 ? mobileDigits.slice(-4) : String(cardLast4 || '').replace(/\D/g, '').slice(-4);
-    const masked = maskMobileNumber(gcashNumber);
-    const acct = String(gcashAccountName || cardholderName || '').trim().slice(0, 80) || null;
-    return {
-      cardBrand: 'GCash',
-      cardLast4: last4.length === 4 ? last4 : null,
-      cardholderName: acct,
-      cardExpiry: null,
-      gcashPhoneMasked: masked,
-    };
-  }
-  if (!isCardMethod(method)) {
-    return { cardBrand: null, cardLast4: null, cardholderName: null, cardExpiry: null, gcashPhoneMasked: null };
-  }
-  const rawBrand = String(cardBrand || '').trim();
-  const brand = SUPPORTED_CARD_BRANDS.find(b => b.toLowerCase() === rawBrand.toLowerCase()) || 'Visa';
-  const digits = String(cardLast4 || '').replace(/\D/g, '').slice(-4);
-  const holder = String(cardholderName || '').trim().slice(0, 80) || null;
-  const exp = String(cardExpiry || '').trim().slice(0, 7) || null;
-  return {
-    cardBrand: brand,
-    cardLast4: digits.length === 4 ? digits : null,
-    cardholderName: holder,
-    cardExpiry: exp,
-    gcashPhoneMasked: null,
-  };
-}
 
 function formatMethodForLedger(method, cardMeta = {}) {
   if (method === 'QR Ph') return 'QR Ph (pending)';
@@ -67,6 +31,17 @@ function formatMethodForLedger(method, cardMeta = {}) {
     return details ? `${method} · ${details}` : method;
   }
   return 'Cash';
+}
+
+function presentBookingForClient(b) {
+  if (!b) return b;
+  const { cardholderNameEnc, cardExpiryEnc, gcashPhoneEnc, ...rest } = b;
+  return {
+    ...rest,
+    cardholderName: decryptSensitiveValue(cardholderNameEnc) ?? b.cardholderName ?? null,
+    cardExpiry: decryptSensitiveValue(cardExpiryEnc) ?? b.cardExpiry ?? null,
+    gcashPhoneMasked: decryptSensitiveValue(gcashPhoneEnc) ?? b.gcashPhoneMasked ?? null,
+  };
 }
 
 router.get('/', requireAuth, async (req, res, next) => {
@@ -82,7 +57,7 @@ router.get('/', requireAuth, async (req, res, next) => {
     } else if (role === 'driver') {
       items = items.filter(b => b.driverId === driverId || b.selectedDriverId === driverId);
     }
-    res.json({ bookings: items });
+    res.json({ bookings: items.map(presentBookingForClient) });
   } catch (err) {
     next(err);
   }
@@ -140,6 +115,10 @@ router.get('/eligible-drivers', requireAuth, async (req, res, next) => {
 // until the selected driver explicitly clicks Accept!
 router.post('/', requireAuth, async (req, res, next) => {
   try {
+    const prohibitedError = findProhibitedPaymentSecrets(req.body);
+    if (prohibitedError) {
+      return res.status(400).json({ error: prohibitedError });
+    }
     const {
       pickup,
       dropoff,
@@ -171,10 +150,19 @@ router.post('/', requireAuth, async (req, res, next) => {
     if (pickup.trim().toLowerCase() === dropoff.trim().toLowerCase()) {
       return res.status(400).json({ error: 'Pickup and drop-off must be different locations.' });
     }
-    if (!SUPPORTED_PAYMENT_METHODS.includes(payment)) {
-      return res.status(400).json({ error: 'Payment method must be Cash, Debit Card, Credit Card, GCash, or QR Ph.' });
+    const cardMeta = validateAndNormalizePayment({
+      payment,
+      cardBrand,
+      cardLast4,
+      cardholderName,
+      cardExpiry,
+      gcashNumber,
+      gcashAccountName,
+      requireStrictDetails: false,
+    });
+    if (cardMeta.error) {
+      return res.status(400).json({ error: cardMeta.error });
     }
-    const cardMeta = sanitizeCardMeta(payment, cardBrand, cardLast4, cardholderName, cardExpiry, gcashNumber, gcashAccountName);
 
     let scheduledAtIso = null;
     if (scheduledAt) {
@@ -243,9 +231,9 @@ router.post('/', requireAuth, async (req, res, next) => {
         payment,
         cardBrand: cardMeta.cardBrand,
         cardLast4: cardMeta.cardLast4,
-        cardholderName: cardMeta.cardholderName,
-        cardExpiry: cardMeta.cardExpiry,
-        gcashPhoneMasked: cardMeta.gcashPhoneMasked,
+        cardholderNameEnc: encryptSensitiveValue(cardMeta.cardholderName),
+        cardExpiryEnc: encryptSensitiveValue(cardMeta.cardExpiry),
+        gcashPhoneEnc: encryptSensitiveValue(cardMeta.gcashPhoneMasked),
         requestedAt: new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),
         requestedAtIso: new Date().toISOString(),
         scheduledAtIso,
@@ -328,14 +316,15 @@ router.post('/', requireAuth, async (req, res, next) => {
         'dispatch',
       );
 
-      return { booking };
+      return { booking: presentBookingForClient(booking) };
     });
 
     if (result.error) return res.status(result.status).json({ error: result.error });
-    if (!result.deduplicated) {
-      broadcastEvent('booking.created', { booking: result.booking });
+    const safeResult = { ...result, booking: presentBookingForClient(result.booking) };
+    if (!safeResult.deduplicated) {
+      broadcastEvent('booking.created', { booking: safeResult.booking });
     }
-    return res.status(result.deduplicated ? 200 : 201).json(result);
+    return res.status(safeResult.deduplicated ? 200 : 201).json(safeResult);
   } catch (err) {
     next(err);
   }
@@ -344,14 +333,27 @@ router.post('/', requireAuth, async (req, res, next) => {
 // Driver logs street-hail directly
 router.post('/street-hail', requireAuth, requirePermission('trips.street_hail.create'), async (req, res, next) => {
   try {
+    const prohibitedError = findProhibitedPaymentSecrets(req.body);
+    if (prohibitedError) {
+      return res.status(400).json({ error: prohibitedError });
+    }
     const { pickup, dropoff, payment = 'Cash', cardBrand = null, cardLast4 = null, cardholderName = null, cardExpiry = null, gcashNumber = null, gcashAccountName = null, passenger = 'Street-hail passenger', vehicleId } = req.body || {};
     if (!pickup?.trim() || !dropoff?.trim()) {
       return res.status(400).json({ error: 'Pickup and drop-off locations are required for street hail.' });
     }
-    if (!SUPPORTED_PAYMENT_METHODS.includes(payment)) {
-      return res.status(400).json({ error: 'Payment method must be Cash, Debit Card, Credit Card, GCash, or QR Ph.' });
+    const cardMeta = validateAndNormalizePayment({
+      payment,
+      cardBrand,
+      cardLast4,
+      cardholderName,
+      cardExpiry,
+      gcashNumber,
+      gcashAccountName,
+      requireStrictDetails: false,
+    });
+    if (cardMeta.error) {
+      return res.status(400).json({ error: cardMeta.error });
     }
-    const cardMeta = sanitizeCardMeta(payment, cardBrand, cardLast4, cardholderName, cardExpiry, gcashNumber, gcashAccountName);
     const result = await updateState(s => {
       const driver = s.drivers.find(d => d.id === req.user.driverId);
       const targetUnitId = vehicleId || driver?.unit;
@@ -388,9 +390,9 @@ router.post('/street-hail', requireAuth, requirePermission('trips.street_hail.cr
         payment,
         cardBrand: cardMeta.cardBrand,
         cardLast4: cardMeta.cardLast4,
-        cardholderName: cardMeta.cardholderName,
-        cardExpiry: cardMeta.cardExpiry,
-        gcashPhoneMasked: cardMeta.gcashPhoneMasked,
+        cardholderNameEnc: encryptSensitiveValue(cardMeta.cardholderName),
+        cardExpiryEnc: encryptSensitiveValue(cardMeta.cardExpiry),
+        gcashPhoneEnc: encryptSensitiveValue(cardMeta.gcashPhoneMasked),
         requestedAt: new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),
         requestedAtIso: nowIso,
         scheduledAtIso: null,
@@ -422,7 +424,7 @@ router.post('/street-hail', requireAuth, requirePermission('trips.street_hail.cr
       s.bookings.unshift(booking);
       recordStatusTransition(s, { ...booking, status: null }, 'in-progress', req.user, 'Driver initiated street-hail trip');
       pushAudit(s, req.user, 'booking.street_hail', 'booking', id, { unitId: unit.id, distanceKm, payment });
-      return { booking };
+      return { booking: presentBookingForClient(booking) };
     });
 
     if (result.error) return res.status(result.status).json({ error: result.error });
@@ -843,6 +845,10 @@ router.post('/:id/cancel', requireAuth, async (req, res, next) => {
 // Unified Trip Stage Progression: confirmed -> driver-en-route -> arrived -> in-progress -> completed
 router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'), async (req, res, next) => {
   try {
+    const prohibitedError = findProhibitedPaymentSecrets(req.body);
+    if (prohibitedError) {
+      return res.status(400).json({ error: prohibitedError });
+    }
     const {
       stage,
       meterFare,
@@ -934,17 +940,23 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
       if (finalPayment === 'QR Ph' && !driverReceiptVerified) {
         return { status: 400, error: 'Driver must verify the actual QR Ph merchant receipt before completing settlement.' };
       }
-      const cardMeta = sanitizeCardMeta(
-        finalPayment,
-        cardBrand ?? booking.cardBrand,
-        cardLast4 ?? booking.cardLast4,
-        cardholderName ?? booking.cardholderName,
-        cardExpiry ?? booking.cardExpiry,
-        gcashNumber ?? booking.gcashPhoneMasked,
-        gcashAccountName ?? booking.cardholderName,
-      );
+      const parsedFare = Number(meterFare ?? booking.fare);
+      if (!Number.isFinite(parsedFare) || parsedFare <= 0 || parsedFare > 50000) {
+        return { status: 400, error: 'Final meter fare must be between ₱1 and ₱50,000.' };
+      }
+      const cardMeta = validateAndNormalizePayment({
+        payment: finalPayment,
+        cardBrand: cardBrand ?? booking.cardBrand,
+        cardLast4: cardLast4 ?? booking.cardLast4,
+        cardholderName: cardholderName ?? decryptSensitiveValue(booking.cardholderNameEnc) ?? booking.cardholderName,
+        cardExpiry: cardExpiry ?? decryptSensitiveValue(booking.cardExpiryEnc) ?? booking.cardExpiry,
+        gcashNumber: gcashNumber ?? decryptSensitiveValue(booking.gcashPhoneEnc) ?? booking.gcashPhoneMasked,
+        gcashAccountName: gcashAccountName ?? decryptSensitiveValue(booking.cardholderNameEnc) ?? booking.cardholderName,
+        requireStrictDetails: false,
+      });
+      if (cardMeta.error) return { status: 400, error: cardMeta.error };
 
-      const settled = computeSettlementAmounts(meterFare ?? booking.fare, authorizedDiscount, discountReason);
+      const settled = computeSettlementAmounts(parsedFare, authorizedDiscount, cleanText(discountReason, 60));
       if (settled.error) return { status: 400, error: settled.error };
 
       recordStatusTransition(s, booking, 'completed', req.user, `Trip completed · ₱${settled.finalFare} (${finalPayment})`);
@@ -957,9 +969,9 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
       booking.payment = finalPayment;
       booking.cardBrand = cardMeta.cardBrand;
       booking.cardLast4 = cardMeta.cardLast4;
-      booking.cardholderName = cardMeta.cardholderName;
-      booking.cardExpiry = cardMeta.cardExpiry;
-      booking.gcashPhoneMasked = cardMeta.gcashPhoneMasked;
+      booking.cardholderNameEnc = encryptSensitiveValue(cardMeta.cardholderName);
+      booking.cardExpiryEnc = encryptSensitiveValue(cardMeta.cardExpiry);
+      booking.gcashPhoneEnc = encryptSensitiveValue(cardMeta.gcashPhoneMasked);
       booking.completedAtIso = new Date().toISOString();
       if (clientSyncId) booking.clientSyncId = clientSyncId;
       booking.offlineBuffered = booking.offlineBuffered || Boolean(offlineBuffered);
@@ -978,6 +990,8 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
               : finalPayment === 'Debit Card'
                 ? 'DC'
                 : 'CASH';
+        const safeRef = cleanText(qrReceiptRef || '', 64) || `${defaultPrefix}-${booking.id}`;
+        const resolvedMethod = formatMethodForLedger(finalPayment, cardMeta);
         tx = {
           id: `TX-${nextTx}`,
           organizationId: booking.organizationId,
@@ -987,16 +1001,17 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
           amount: settled.finalFare,
           meterFare: settled.meterFare,
           discount: settled.authorizedDiscount,
-          method: formatMethodForLedger(finalPayment, cardMeta),
+          method: resolvedMethod,
           cardBrand: cardMeta.cardBrand,
           cardLast4: cardMeta.cardLast4,
           paymentPhase: 'phase1_manual',
-          receiptRef: qrReceiptRef?.trim() || `${defaultPrefix}-${booking.id}`,
+          receiptRef: safeRef,
           driverReceiptVerified: isDigitalOrCard ? Boolean(driverReceiptVerified || isCardMethod(finalPayment) || finalPayment === 'GCash') : true,
           status: isDigitalOrCard ? 'pending-verify' : 'reconciled',
           verifiedBy: isDigitalOrCard ? null : 'Meter settlement',
           time: new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),
         };
+        tx.integritySig = signTransactionIntegrity(tx);
         s.ledger.unshift(tx);
       }
 
@@ -1022,7 +1037,7 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
         paymentMethod: finalPayment,
       });
       pushNotification(s, 'success', `${booking.id} completed (₱${settled.finalFare} via ${finalPayment}).`, booking.organizationId, 'all', booking.passengerUserId);
-      return { booking, payment: tx };
+      return { booking: presentBookingForClient(booking), payment: tx };
     });
 
     if (result.error) return res.status(result.status).json({ error: result.error });

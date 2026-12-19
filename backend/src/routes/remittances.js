@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
+import { cleanText, findProhibitedPaymentSecrets } from '../services/paymentCrypto.js';
 import { pushAudit, pushNotification, readState, updateState } from '../services/store.js';
 
 const router = Router();
@@ -19,12 +20,14 @@ router.get('/', requireAuth, requirePermission('remittances.read.own'), async (r
 
 router.post('/', requireAuth, requirePermission('remittances.create.own'), async (req, res, next) => {
   try {
+    const prohibited = findProhibitedPaymentSecrets(req.body);
+    if (prohibited) return res.status(400).json({ error: prohibited });
     const { cashCollectedPhp, qrCollectedPhp = 0, remittedAmountPhp, referenceNo, notes = '' } = req.body || {};
     const remitted = Math.round(Number(remittedAmountPhp));
     const cash = Math.round(Number(cashCollectedPhp || 0));
     const qr = Math.round(Number(qrCollectedPhp || 0));
-    if (!Number.isFinite(remitted) || remitted <= 0) {
-      return res.status(400).json({ error: 'Remitted amount must be greater than ₱0.' });
+    if (!Number.isFinite(remitted) || remitted <= 0 || remitted > 500000 || cash < 0 || qr < 0) {
+      return res.status(400).json({ error: 'Remitted amount must be between ₱1 and ₱500,000.' });
     }
     const result = await updateState(s => {
       const driver = s.drivers.find(d => d.id === req.user.driverId);
@@ -39,8 +42,8 @@ router.post('/', requireAuth, requirePermission('remittances.create.own'), async
         cashCollectedPhp: cash,
         qrCollectedPhp: qr,
         remittedAmountPhp: remitted,
-        referenceNo: String(referenceNo || `COOP-${id}`).trim(),
-        notes: String(notes).trim(),
+        referenceNo: cleanText(referenceNo || `COOP-${id}`, 64) || `COOP-${id}`,
+        notes: cleanText(notes, 200),
         status: 'submitted',
         verifiedBy: null,
         createdAt: new Date().toISOString(),
@@ -67,6 +70,9 @@ router.post('/:id/verify', requireAuth, requirePermission('remittances.verify.ow
     const result = await updateState(s => {
       const rec = s.remittances.find(r => r.id === req.params.id && r.organizationId === req.user.organizationId);
       if (!rec) return { status: 404, error: 'Remittance record not found.' };
+      if (rec.status !== 'submitted') {
+        return { status: 409, error: `Remittance ${rec.id} has already been reviewed (${rec.status}).` };
+      }
       rec.status = status;
       rec.verifiedBy = req.user.fullName;
       pushAudit(s, req.user, `remittance.${status}`, 'remittance', rec.id, { driverName: rec.driverName, amount: rec.remittedAmountPhp });

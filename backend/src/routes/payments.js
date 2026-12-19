@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import { env } from '../config/env.js';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
+import { cleanText, findProhibitedPaymentSecrets, signTransactionIntegrity } from '../services/paymentCrypto.js';
 import { pushAudit, pushNotification, readState, updateState } from '../services/store.js';
 
 const router = Router();
@@ -27,18 +28,30 @@ router.get('/', requireAuth, requirePermission('payments.read.own'), async (req,
 // Authorized Refund Workflow (Finance Officer only)
 router.post('/:id/refund', requireAuth, requirePermission('payments.reconcile.own'), async (req, res, next) => {
   try {
+    const prohibited = findProhibitedPaymentSecrets(req.body);
+    if (prohibited) return res.status(400).json({ error: prohibited });
     const { amountPhp, reason } = req.body || {};
     const numAmount = Math.round(Number(amountPhp || 0));
-    if (!Number.isFinite(numAmount) || numAmount <= 0 || !reason?.trim()) {
-      return res.status(400).json({ error: 'Valid refund amount (> 0) and reason are required.' });
+    const safeReason = cleanText(reason, 180);
+    if (!Number.isFinite(numAmount) || numAmount <= 0 || numAmount > 50000 || !safeReason) {
+      return res.status(400).json({ error: 'Valid refund amount (₱1–₱50,000) and reason are required.' });
     }
     const result = await updateState(s => {
       const tx = s.ledger.find(item => item.id === req.params.id && item.organizationId === req.user.organizationId);
       if (!tx) return { status: 404, error: 'Payment entry not found.' };
-      if (numAmount > Number(tx.amount || 0)) {
-        return { status: 422, error: `Refund cannot exceed settled payment amount (₱${tx.amount}).` };
-      }
       if (!s.refunds) s.refunds = [];
+      const priorRefunded = s.refunds
+        .filter(r => r.paymentId === tx.id)
+        .reduce((sum, r) => sum + Number(r.amountPhp || 0), 0);
+      const remaining = Math.max(0, Number(tx.amount || 0) - priorRefunded);
+      if (numAmount > remaining) {
+        return {
+          status: 422,
+          error: priorRefunded > 0
+            ? `Cumulative refund exceeds payment. Remaining refundable balance on ${tx.id} is ₱${remaining}.`
+            : `Refund cannot exceed settled payment amount (₱${tx.amount}).`,
+        };
+      }
       const id = `RFD-${String(s.refunds.length + 1).padStart(3, '0')}-${Date.now().toString(36).slice(-3).toUpperCase()}`;
       const refund = {
         id,
@@ -47,7 +60,7 @@ router.post('/:id/refund', requireAuth, requirePermission('payments.reconcile.ow
         tripId: tx.trip,
         driverName: tx.driver,
         amountPhp: numAmount,
-        reason: reason.trim(),
+        reason: safeReason,
         refundedBy: req.user.fullName,
         createdAt: new Date().toISOString(),
       };
@@ -96,17 +109,24 @@ router.post('/charging-expenses', requireAuth, requirePermission('payments.recon
   }
 });
 
-// Phase I: Finance verifies actual merchant receipt before marking QR Ph reconciled
+// Phase I: Finance verifies actual merchant receipt before marking digital/card payment reconciled
 router.post('/:id/reconcile', requireAuth, requirePermission('payments.reconcile.own'), async (req, res, next) => {
   try {
+    const prohibited = findProhibitedPaymentSecrets(req.body);
+    if (prohibited) return res.status(400).json({ error: prohibited });
     const { receiptRef } = req.body || {};
+    const safeRef = cleanText(receiptRef || '', 64);
     const result = await updateState(s => {
       const tx = s.ledger.find(item => item.id === req.params.id && item.organizationId === req.user.organizationId);
       if (!tx) return { status: 404, error: 'Payment entry not found.' };
+      if (tx.status === 'reconciled') {
+        return { status: 409, error: `Transaction ${tx.id} is already verified and reconciled.` };
+      }
       tx.status = 'reconciled';
       if (tx.method.includes('QR Ph')) tx.method = 'QR Ph (verified)';
-      if (receiptRef?.trim()) tx.receiptRef = receiptRef.trim();
+      if (safeRef) tx.receiptRef = safeRef;
       tx.verifiedBy = req.user.fullName;
+      tx.integritySig = signTransactionIntegrity(tx);
       pushAudit(s, req.user, 'payment.reconcile', 'payment', tx.id, { trip: tx.trip, amount: tx.amount, receiptRef: tx.receiptRef });
       pushNotification(s, 'success', `Payment ${tx.id} (${tx.trip}) verified and reconciled by Finance.`);
       return { payment: tx };

@@ -822,4 +822,46 @@ test('Passenger Cash & Major Card Payments (Debit Card & Credit Card) Booking, S
   assert.equal(gcashBooking.status, 201);
   assert.equal(gcashBooking.data.booking.payment, 'GCash');
   assert.equal(gcashBooking.data.booking.gcashPhoneMasked, '0917 ••• 4567');
+
+  // Security checks: reject raw PAN/CVV/MPIN, reject expired card, prevent double-reconcile & cumulative over-refund
+  const rawPanRes = await api('/api/bookings', {
+    method: 'POST',
+    token: paxToken,
+    body: {
+      pickup: 'Valencia City Plaza',
+      dropoff: 'Aglayan',
+      payment: 'Credit Card',
+      cardNumber: '4242424242424242',
+      cvv: '123',
+    },
+  });
+  assert.equal(rawPanRes.status, 400);
+
+  const expiredCardRes = await api('/api/auth/saved-cards', {
+    method: 'POST',
+    token: paxToken,
+    body: { cardType: 'Debit Card', cardBrand: 'Visa', cardLast4: '4242', cardholderName: 'Alex Santos', cardExpiry: '01/20' },
+  });
+  assert.equal(expiredCardRes.status, 400);
+
+  const badGcashRes = await api('/api/auth/saved-cards', {
+    method: 'POST',
+    token: paxToken,
+    body: { cardType: 'GCash', gcashNumber: '08123', accountName: 'Alex' },
+  });
+  assert.equal(badGcashRes.status, 400);
+
+  // Double reconcile conflict check + cumulative refund guard on the completed card tx
+  const txId = completedCard.data.payment.id;
+  assert.equal(typeof completedCard.data.payment.integritySig, 'string');
+  const dupReconcile = await api(`/api/payments/${txId}/reconcile`, {
+    method: 'POST',
+    token: finToken,
+    body: { receiptRef: 'DUP-CHECK' },
+  });
+  assert.equal(dupReconcile.status, 409);
+
+  assert.equal((await api(`/api/payments/${txId}/refund`, { method: 'POST', token: finToken, body: { amountPhp: 100, reason: 'Partial fare adjustment' } })).status, 201);
+  const overRefund = await api(`/api/payments/${txId}/refund`, { method: 'POST', token: finToken, body: { amountPhp: 100, reason: 'Exceeds remaining 75' } });
+  assert.equal(overRefund.status, 422);
 });

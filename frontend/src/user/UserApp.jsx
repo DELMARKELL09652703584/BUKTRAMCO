@@ -439,6 +439,16 @@ export default function UserApp() {
 
   function handlePassengerLogout() {
     logoutPassenger();
+    setPayment('Cash');
+    setCardNumber('');
+    setCardholderName('');
+    setCardExpiry('');
+    setCardCvv('');
+    setGcashNumber('');
+    setGcashAccountName('');
+    setGcashEmail('');
+    setSelectedSavedCardId(null);
+    setPaymentErrors({});
     setEditNameOverride(null);
     setAuthError('');
     setAuthMode('login');
