@@ -56,14 +56,14 @@ export default function UpdateAppCard({ variant = 'card' }) {
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-xs shadow-xs">
-      <div className="min-w-0">
-        <div className="font-extrabold text-[#0b1f3a]">
+      <div className="min-w-0 flex-1">
+        <div className="font-bold text-[#0b1f3a]">
           {updateAvailable ? 'Update Ready to Install' : 'App Updates'}
         </div>
-        <div className="mt-0.5 truncate text-[10.5px] text-[#64748b]">
+        <div className="mt-0.5 truncate text-[11px] text-[#64748b]">
           {updateAvailable
-            ? 'New design & system update available'
-            : `Build ${appBuildId || 'latest'} · Synced with live server`}
+            ? 'New design & fixes ready'
+            : `v${appBuildId || 'latest'} · Up to date`}
         </div>
       </div>
       {updateAvailable ? (

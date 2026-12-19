@@ -83,7 +83,7 @@ export default function ChangePasswordCard() {
               value={currentPassword}
               onChange={e => setCurrentPassword(e.target.value)}
               placeholder="Enter current password"
-              className="mt-1 h-9 text-xs"
+              className="mt-1 h-9.5 rounded-lg border-slate-200 bg-slate-50/70 text-xs focus:bg-white"
               required
             />
           </div>
@@ -96,7 +96,7 @@ export default function ChangePasswordCard() {
               value={newPassword}
               onChange={e => setNewPassword(e.target.value)}
               placeholder="Enter new password"
-              className="mt-1 h-9 text-xs"
+              className="mt-1 h-9.5 rounded-lg border-slate-200 bg-slate-50/70 text-xs focus:bg-white"
               required
             />
           </div>
@@ -109,11 +109,11 @@ export default function ChangePasswordCard() {
               value={confirmPassword}
               onChange={e => setConfirmPassword(e.target.value)}
               placeholder="Repeat new password"
-              className="mt-1 h-9 text-xs"
+              className="mt-1 h-9.5 rounded-lg border-slate-200 bg-slate-50/70 text-xs focus:bg-white"
               required
             />
           </div>
-          <Button type="submit" size="sm" disabled={busy} className="h-9 w-full rounded-xl text-xs font-bold">
+          <Button type="submit" size="sm" disabled={busy} className="h-9.5 w-full rounded-lg bg-[#2563eb] text-xs font-bold text-white hover:bg-[#1d4ed8]">
             {busy ? 'Updating Password...' : 'Save New Password'}
           </Button>
         </form>
