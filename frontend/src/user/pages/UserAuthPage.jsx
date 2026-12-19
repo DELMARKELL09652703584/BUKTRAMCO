@@ -67,10 +67,10 @@ export default function UserAuthPage({
       <div className="space-y-5">
         {/* Clean Minimal Brand Hero */}
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0f523e] text-white shadow-md shadow-emerald-950/15">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2563eb] text-white shadow-md shadow-blue-600/20">
             <Navigation size={20} strokeWidth={2.2} />
           </div>
-          <h1 className="mt-3 text-xl font-bold tracking-tight text-slate-900">
+          <h1 className="mt-3 text-xl font-bold tracking-tight text-[#0b1f3a]">
             {mode === 'forgot' ? 'Reset password' : 'BUKTRAMCO EV Taxi'}
           </h1>
           <p className="mt-1 text-xs text-slate-500">
@@ -98,8 +98,8 @@ export default function UserAuthPage({
                   className={cn(
                     'rounded-xl py-2 text-xs font-semibold transition cursor-pointer',
                     active
-                      ? 'bg-[#0f523e] text-white shadow-xs'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+                      ? 'bg-[#2563eb] text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-[#0b1f3a]',
                   )}
                 >
                   {tab.label}
@@ -149,7 +149,7 @@ export default function UserAuthPage({
                   <button
                     type="button"
                     onClick={() => setAuthMode('forgot')}
-                    className="font-semibold text-[#0f523e] hover:underline cursor-pointer"
+                    className="font-semibold text-[#2563eb] hover:underline cursor-pointer"
                   >
                     Forgot password?
                   </button>
@@ -167,14 +167,14 @@ export default function UserAuthPage({
             <Button
               type="submit"
               disabled={submitting}
-              className="h-12 w-full gap-2 rounded-xl bg-[#0f523e] text-sm font-semibold text-white shadow-xs hover:bg-[#0b4030]"
+              className="h-12 w-full gap-2 rounded-xl bg-[#2563eb] text-sm font-semibold text-white shadow-xs hover:bg-[#1d4ed8]"
             >
               <span>{submitting ? 'Signing in...' : 'Sign in'}</span>
               <ArrowRight size={16} />
             </Button>
 
             <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 text-xs text-slate-600">
-              <Car size={15} className="shrink-0 text-[#0f523e]" />
+              <Car size={15} className="shrink-0 text-[#2563eb]" />
               <span>Drivers can sign in using credentials issued by Admin.</span>
             </div>
           </form>
@@ -241,7 +241,7 @@ export default function UserAuthPage({
                       type="button"
                       disabled={otpBusy}
                       onClick={handleSendOtp}
-                      className="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-[#0f523e] hover:bg-emerald-100 cursor-pointer"
+                      className="rounded-lg bg-[#eff6ff] px-2.5 py-1 text-xs font-semibold text-[#2563eb] hover:bg-blue-100 cursor-pointer"
                     >
                       {otpBusy ? 'Sending...' : 'Send Code'}
                     </button>
@@ -271,7 +271,7 @@ export default function UserAuthPage({
             <Button
               type="submit"
               disabled={submitting}
-              className="h-12 w-full gap-2 rounded-xl bg-[#0f523e] text-sm font-semibold text-white shadow-xs hover:bg-[#0b4030]"
+              className="h-12 w-full gap-2 rounded-xl bg-[#2563eb] text-sm font-semibold text-white shadow-xs hover:bg-[#1d4ed8]"
             >
               <span>{submitting ? 'Creating account...' : 'Create Account'}</span>
               <ArrowRight size={16} />

@@ -23,15 +23,15 @@ export default function MobileShell({
           {showHeader && (
             <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:pt-3">
               <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-[#0f523e] text-white shadow-xs">
+                <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-[#2563eb] text-white shadow-xs">
                   <Navigation size={15} strokeWidth={2.2} />
                 </div>
                 <div className="min-w-0 leading-tight">
-                  <div className="text-[13.5px] font-bold tracking-tight text-slate-900">
+                  <div className="text-[13.5px] font-bold tracking-tight text-[#0b1f3a]">
                     BUKTRAMCO
                   </div>
                   {brandSubtitle && (
-                    <div className="truncate text-[11px] font-medium text-slate-500">
+                    <div className="truncate text-[10.5px] font-medium text-slate-500">
                       {brandSubtitle}
                     </div>
                   )}
@@ -67,14 +67,14 @@ export default function MobileShell({
                       key={item.id}
                       onClick={() => onTabChange(item.id)}
                       className={cn(
-                        'relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f523e]/30',
-                        active ? 'text-[#0f523e]' : 'text-slate-500 hover:text-slate-800',
+                        'relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/30',
+                        active ? 'text-[#2563eb]' : 'text-slate-500 hover:text-[#0b1f3a]',
                       )}
                     >
                       <span
                         className={cn(
                           'relative flex h-7 w-12 items-center justify-center rounded-full transition-colors',
-                          active ? 'bg-emerald-50 text-[#0f523e]' : 'bg-transparent',
+                          active ? 'bg-[#eff6ff] text-[#2563eb]' : 'bg-transparent',
                         )}
                       >
                         <Icon size={18} strokeWidth={active ? 2.25 : 1.85} />

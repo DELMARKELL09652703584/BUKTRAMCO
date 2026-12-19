@@ -44,7 +44,7 @@ function Workspace() {
 
   return (
     <div className={cn(
-      'flex flex-col bg-[#f4f7f6]',
+      'flex flex-col bg-[#f4f7fc]',
       isMobileViewport ? 'h-dvh overflow-hidden sm:h-auto sm:min-h-dvh sm:overflow-visible' : 'min-h-dvh',
     )}>
       <TopBar />

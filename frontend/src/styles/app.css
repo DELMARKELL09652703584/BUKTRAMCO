@@ -59,18 +59,34 @@ button {
 }
 
 ::selection {
-  background: #c9e7d2;
-  color: #183b2d;
+  background: #dbeafe;
+  color: #0b1f3a;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #c7d9ce transparent;
+  scrollbar-color: #cbd5e1 transparent;
 }
 
 .mobile-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(24, 74, 58, 0.16) transparent;
+  scrollbar-color: rgba(15, 23, 42, 0.16) transparent;
+}
+
+@media print {
+  header,
+  aside,
+  nav,
+  button,
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  #root {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
 }
 
 .mobile-scroll::-webkit-scrollbar {

@@ -1,15 +1,19 @@
 import React from 'react';
-import { QrCode } from 'lucide-react';
+import { PhoneCall, QrCode, ShieldCheck } from 'lucide-react';
+import SosEmergencyButton from '@/components/mobile/SosEmergencyButton.jsx';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog.jsx';
 
 /**
- * Dialogs for Passenger QR Ph Payment Guide and real-time ride notifications.
+ * Dialogs for Passenger QR Ph Payment Guide, Ride Notifications, and Safety / SOS.
  */
 export default function UserModals({
   qrModalOpen,
   setQrModalOpen,
   notifOpen,
   setNotifOpen,
+  safetyModalOpen,
+  setSafetyModalOpen,
+  activeTrip,
   notifications,
 }) {
   return (
@@ -22,12 +26,12 @@ export default function UserModals({
               Scan the authorized BUKTRAMCO cooperative QR Ph standee inside the EV taxi and show the merchant receipt to the driver.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col items-center rounded-2xl border border-[#dfeae5] bg-[#f7fbf9] p-6 text-center">
-            <div className="flex h-36 w-36 items-center justify-center rounded-2xl border-2 border-dashed border-[#184a3a] bg-white text-[#184a3a] shadow-xs">
+          <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center">
+            <div className="flex h-36 w-36 items-center justify-center rounded-2xl border-2 border-dashed border-[#2563eb] bg-white text-[#2563eb] shadow-xs">
               <QrCode size={84} />
             </div>
-            <div className="mt-3 text-sm font-extrabold text-[#12332c]">BUKTRAMCO COOPERATIVE · QR PH</div>
-            <p className="mt-1 text-xs text-[#608077]">Final fare follows the authorized meter.</p>
+            <div className="mt-3 text-sm font-bold text-[#0b1f3a]">BUKTRAMCO COOPERATIVE · QR PH</div>
+            <p className="mt-1 text-xs text-slate-500">Final fare follows the authorized meter.</p>
           </div>
         </DialogContent>
       </Dialog>
@@ -35,16 +39,49 @@ export default function UserModals({
       <Dialog open={notifOpen} onOpenChange={setNotifOpen}>
         <DialogContent className="max-w-[390px]">
           <DialogHeader>
-            <DialogTitle className="text-lg">Ride & System Notifications</DialogTitle>
-            <DialogDescription>Real-time driver acceptance, decline, arrival, and payment alerts</DialogDescription>
+            <DialogTitle className="text-lg">Ride &amp; System Notifications</DialogTitle>
+            <DialogDescription>Real-time driver acceptance, arrival, and payment alerts</DialogDescription>
           </DialogHeader>
           <div className="mobile-scroll max-h-[340px] space-y-2 overflow-y-auto pr-1">
             {notifications.length ? notifications.map(n => (
-              <div key={n.id} className="rounded-xl border border-[#dfeae5] bg-[#f7fbf9] p-3 text-xs">
-                <div className="font-semibold text-[#12332c]">{n.text}</div>
-                <div className="mt-1 text-[10px] text-[#6d8c83]">{n.time || 'Recent'}</div>
+              <div key={n.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                <div className="font-semibold text-[#0b1f3a]">{n.text}</div>
+                <div className="mt-1 text-[10.5px] text-slate-500">{n.time || 'Recent'}</div>
               </div>
-            )) : <p className="text-xs text-muted-foreground">No notifications yet.</p>}
+            )) : <p className="text-xs text-slate-500">No notifications yet.</p>}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={safetyModalOpen} onOpenChange={setSafetyModalOpen}>
+        <DialogContent className="max-w-[390px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-lg">
+              <ShieldCheck size={18} className="text-[#2563eb]" />
+              Passenger Safety Center
+            </DialogTitle>
+            <DialogDescription>
+              Direct emergency escalation to BUKTRAMCO Dispatch, Operations Manager, and Support.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
+              <div className="font-semibold text-[#0b1f3a]">Verified Cooperative Fleet</div>
+              <p className="mt-1 leading-relaxed">
+                All BUKTRAMCO EV taxis display verified unit numbers, registered plates, and GPS tracking under RA 10173 privacy safeguards.
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5 rounded-xl border border-blue-100 bg-[#eff6ff] p-3 text-xs text-[#0b1f3a]">
+              <PhoneCall size={15} className="shrink-0 text-[#2563eb]" />
+              <div>
+                <div className="font-semibold">24/7 Dispatch Desk &amp; Roadside Help</div>
+                <div className="text-[11px] text-slate-600">Send an instant SOS ping with your GPS location below.</div>
+              </div>
+            </div>
+            <SosEmergencyButton
+              bookingId={activeTrip?.id || null}
+              locationLabel={activeTrip ? `${activeTrip.pickup} → ${activeTrip.dropoff}` : 'Valencia – Malaybalay Corridor'}
+            />
           </div>
         </DialogContent>
       </Dialog>

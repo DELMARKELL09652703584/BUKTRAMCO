@@ -44,7 +44,7 @@ export default function BookingQueuePanel({
               className={cn(
                 'rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer',
                 queueFilter === f.id
-                  ? 'bg-[#0f523e] text-white shadow-xs'
+                  ? 'bg-[#2563eb] text-white shadow-xs'
                   : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
               )}
             >
@@ -64,39 +64,39 @@ export default function BookingQueuePanel({
             className={cn(
               'dispatcher-queue-item w-full rounded-xl border p-4 text-left cursor-pointer',
               selectedBooking?.id === b.id
-                ? 'border-[#0f523e] bg-emerald-50/40 ring-1 ring-[#0f523e]'
+                ? 'border-[#2563eb] bg-[#eff6ff]/70 ring-1 ring-[#2563eb]'
                 : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60',
             )}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-bold text-slate-900">{b.id}</span>
+                  <span className="font-bold text-[#0b1f3a]">{b.id}</span>
                   <StatusBadge status={b.status} className="px-2 py-0.5 text-[11px]" />
                   <Badge variant="outline" className="text-[11px] font-medium capitalize">{b.channel}</Badge>
                   {b.offlineBuffered && <Badge variant="warning" className="text-[10px]">Offline synced</Badge>}
                 </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-800">
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm font-semibold text-[#0b1f3a]">
                   <span>{b.passenger}</span>
                   <span className="text-xs font-normal text-slate-400">· {b.requestedAt}</span>
                   {b.scheduledAtIso && (
-                    <Badge variant="secondary" className="gap-1 text-[10px] font-semibold text-indigo-700">
+                    <Badge variant="secondary" className="gap-1 text-[10px] font-semibold text-[#2563eb]">
                       <CalendarClock size={10} /> {new Date(b.scheduledAtIso).toLocaleDateString('en-PH')}
                     </Badge>
                   )}
                 </div>
                 <div className="mt-1 text-xs text-slate-600">
-                  <MapPinned size={13} className="mr-1 -mt-0.5 inline text-[#0f523e]" />
+                  <MapPinned size={13} className="mr-1 -mt-0.5 inline text-[#2563eb]" />
                   {b.pickup} <span className="text-slate-400">→</span> {b.dropoff}
                 </div>
                 {b.driver && (
-                  <div className="mt-1.5 text-xs font-semibold text-[#0f523e]">
+                  <div className="mt-1.5 text-xs font-semibold text-[#2563eb]">
                     Assigned: {b.driver} ({b.unit}) · {b.driverResponse || 'pending'}
                   </div>
                 )}
               </div>
               <div className="shrink-0 space-y-1.5 text-right">
-                <div className="text-base font-bold text-slate-900 tabular-nums">{peso(b.fare)}</div>
+                <div className="text-base font-bold text-[#0b1f3a] tabular-nums">{peso(b.fare)}</div>
                 <div className="text-[11px] font-medium text-slate-500 tabular-nums">{b.distanceKm} km · {b.payment}</div>
                 {b.status === 'pending' && (
                   <div className="flex justify-end gap-1 pt-0.5" onClick={e => e.stopPropagation()}>

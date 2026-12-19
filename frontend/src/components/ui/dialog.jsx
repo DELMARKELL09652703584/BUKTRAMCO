@@ -34,7 +34,7 @@ const DialogContent = React.forwardRef(({ className, children, ...props }, ref) 
       {children}
       <DialogPrimitive.Close
         aria-label="Close dialog"
-        className="absolute right-4 top-4 cursor-pointer rounded-lg p-1.5 text-[#6e8d84] transition-colors hover:bg-[#eef6f2] hover:text-[#184a3a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute right-4 top-4 cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#0b1f3a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <X className="h-4 w-4" />
       </DialogPrimitive.Close>
@@ -52,12 +52,12 @@ const DialogFooter = ({ className, ...props }) => (
 );
 
 const DialogTitle = React.forwardRef(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title ref={ref} className={cn('text-lg font-extrabold leading-snug tracking-tight text-[#0f2922]', className)} {...props} />
+  <DialogPrimitive.Title ref={ref} className={cn('text-lg font-bold leading-snug tracking-tight text-[#0b1f3a]', className)} {...props} />
 ));
 DialogTitle.displayName = DialogPrimitive.Title.displayName;
 
 const DialogDescription = React.forwardRef(({ className, ...props }, ref) => (
-  <DialogPrimitive.Description ref={ref} className={cn('text-xs leading-relaxed text-[#5d7d74]', className)} {...props} />
+  <DialogPrimitive.Description ref={ref} className={cn('text-xs leading-relaxed text-slate-500', className)} {...props} />
 ));
 DialogDescription.displayName = DialogPrimitive.Description.displayName;
 

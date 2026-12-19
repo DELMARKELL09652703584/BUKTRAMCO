@@ -121,15 +121,15 @@ export default function VehiclesPage() {
       </div>
 
       <Card className="admin-surface-card">
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#edf3f0] pb-4">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-slate-100 pb-4">
           <div>
-            <CardTitle>Vehicle &amp; Fleet Roster ({visibleFleet.length})</CardTitle>
+            <CardTitle className="text-[#0b1f3a]">Vehicle &amp; Fleet Roster ({visibleFleet.length})</CardTitle>
             <CardDescription>Assign cooperative drivers, track EV battery &amp; mileage, and update LTFRB/LTO compliance records.</CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <AdminSearchInput value={query} onChange={setQuery} placeholder="Search unit, plate, driver..." />
             {canAssignDriver && (
-              <Button size="sm" onClick={() => setAddOpen(true)} className="h-9.5 rounded-xl font-bold">
+              <Button size="sm" onClick={() => setAddOpen(true)} className="h-9.5 rounded-xl bg-[#2563eb] font-semibold hover:bg-[#1d4ed8]">
                 <Plus size={14} /> Add EV Unit
               </Button>
             )}
@@ -156,11 +156,11 @@ export default function VehiclesPage() {
                     <TableRow key={v.id}>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <span className="rounded-lg bg-[#e8f4ee] px-2 py-0.5 text-xs font-extrabold text-[#144736]">{v.id}</span>
-                          <span className="font-bold text-[#102924]">{v.model}</span>
+                          <span className="rounded-lg bg-[#eff6ff] px-2 py-0.5 text-xs font-bold text-[#2563eb]">{v.id}</span>
+                          <span className="font-semibold text-[#0b1f3a]">{v.model}</span>
                         </div>
-                        <div className="mt-1 text-[11.5px] font-medium text-[#5d7c73]">
-                          {v.plate} · {v.zone} · <span className="font-semibold text-amber-800">{v.ltfrbCaseNo}</span>
+                        <div className="mt-1 text-[11.5px] font-medium text-slate-500">
+                          {v.plate} · {v.zone} · <span className="font-semibold text-amber-700">{v.ltfrbCaseNo}</span>
                         </div>
                       </TableCell>
                       <TableCell>

@@ -48,7 +48,7 @@ export default function DispatcherLayout({
     <div className="mx-auto max-w-[1600px] space-y-5 px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/90 pb-4">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+          <h1 className="text-xl font-bold tracking-tight text-[#0b1f3a] sm:text-2xl">
             Dispatch Console
           </h1>
           <p className="mt-1 text-[13px] text-slate-500">
@@ -57,8 +57,8 @@ export default function DispatcherLayout({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-xs">
-            <Radio size={14} className={manualDispatchFallback ? 'text-amber-600' : 'text-emerald-600'} />
+          <div className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-[#0b1f3a] shadow-xs">
+            <Radio size={14} className={manualDispatchFallback ? 'text-amber-600' : 'text-[#2563eb]'} />
             <span>Manual Fallback</span>
             <Switch
               checked={Boolean(manualDispatchFallback)}
@@ -66,10 +66,10 @@ export default function DispatcherLayout({
               aria-label="Toggle manual dispatch fallback"
             />
           </div>
-          <Button variant="outline" size="sm" onClick={onOpenStreetHail} className="h-9 rounded-xl border-slate-200 bg-white font-semibold text-slate-700">
+          <Button variant="outline" size="sm" onClick={onOpenStreetHail} className="h-9 rounded-xl border-slate-200 bg-white font-semibold text-[#0b1f3a]">
             <PlusCircle size={14} /> Log Street Hail
           </Button>
-          <Button size="sm" onClick={onOpenHotline} className="h-9 rounded-xl bg-[#0f523e] font-semibold hover:bg-[#0b4030]">
+          <Button size="sm" onClick={onOpenHotline} className="h-9 rounded-xl bg-[#2563eb] font-semibold text-white hover:bg-[#1d4ed8]">
             <Phone size={14} /> Hotline Booking
           </Button>
         </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import {
   ADMIN_NAV_TEMPLATE,
   ADMIN_TAB_SUBTITLES,
@@ -67,9 +67,14 @@ export default function AdminLayout({
       pageTitle={activeTitle}
       pageSubtitle={activeSubtitle}
       headerRight={canExportReports ? (
-        <Button variant="outline" size="sm" onClick={onExportSummary} className="h-9.5 gap-1.5 rounded-xl border-[#cfe0d9] font-bold text-[#184a3a]">
-          <Download size={14} /> Export Operations CSV
-        </Button>
+        <>
+          <Button variant="outline" size="sm" onClick={onExportSummary} className="h-9 gap-1.5 rounded-xl border-slate-200 bg-white font-semibold text-[#0b1f3a]">
+            <Download size={14} /> Export CSV
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => window.print?.()} className="h-9 gap-1.5 rounded-xl border-slate-200 bg-white font-semibold text-[#0b1f3a]">
+            <Printer size={14} /> Export PDF
+          </Button>
+        </>
       ) : null}
     >
       {children}

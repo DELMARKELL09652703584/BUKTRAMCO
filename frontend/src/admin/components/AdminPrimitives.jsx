@@ -11,21 +11,21 @@ import { cn } from '@/lib/utils.js';
 export function AdminSearchInput({ value, onChange, placeholder = 'Search...', className, 'aria-label': ariaLabel }) {
   return (
     <div className={cn('relative w-full sm:w-64', className)}>
-      <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6e8f85]" />
+      <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
       <Input
         type="text"
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel || placeholder}
-        className="h-9.5 w-full rounded-xl border-[#d2e2db] bg-white pl-9 pr-8 text-[13px] font-medium text-[#12332c]"
+        className="h-9.5 w-full rounded-xl border-slate-200 bg-white pl-9 pr-8 text-[13px] font-medium text-[#0b1f3a]"
       />
       {value && (
         <button
           type="button"
           onClick={() => onChange('')}
           aria-label="Clear search"
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-[#6e8f85] transition hover:bg-[#e6f3ed] hover:text-[#184a3a] cursor-pointer"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-[#0b1f3a] cursor-pointer"
         >
           <X size={13} />
         </button>
@@ -55,14 +55,14 @@ export function AdminEmptyState({
   onAction,
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#d5e5de] bg-[#f9fcfb] px-4 py-10 text-center">
-      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#eaf5ef] text-[#184a3a]">
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-10 text-center">
+      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#eff6ff] text-[#2563eb]">
         <Icon size={20} />
       </div>
-      <div className="mt-3 text-sm font-bold text-[#112c26]">{title}</div>
-      <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#5f7e75]">{description}</p>
+      <div className="mt-3 text-sm font-bold text-[#0b1f3a]">{title}</div>
+      <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-500">{description}</p>
       {actionLabel && onAction && (
-        <Button type="button" size="sm" variant="outline" onClick={onAction} className="mt-4 rounded-xl font-bold">
+        <Button type="button" size="sm" variant="outline" onClick={onAction} className="mt-4 rounded-xl font-semibold">
           {actionLabel}
         </Button>
       )}

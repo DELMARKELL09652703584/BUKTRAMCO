@@ -48,12 +48,12 @@ export default function RangeGuardPanel({
       <Card className="portal-surface-card">
         <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 space-y-0 border-b border-slate-100 pb-4">
           <div>
-            <CardTitle>
-              Assign EV Unit {selectedBooking ? <span className="text-[#0f523e]">· {selectedBooking.id}</span> : ''}
+            <CardTitle className="text-[#0b1f3a]">
+              Assign EV Unit {selectedBooking ? <span className="text-[#2563eb]">· {selectedBooking.id}</span> : ''}
             </CardTitle>
             <CardDescription className="mt-1">
               {selectedBooking
-                ? <>Minimum range required for this trip: <strong className="text-slate-900">{requiredRangeKm} km</strong></>
+                ? <>Minimum range required for this trip: <strong className="text-[#0b1f3a]">{requiredRangeKm} km</strong></>
                 : 'Select a booking on the left to evaluate available EV units.'}
             </CardDescription>
           </div>
@@ -63,12 +63,12 @@ export default function RangeGuardPanel({
               size="sm"
               variant="outline"
               onClick={() => setShowSettings(v => !v)}
-              className="h-8.5 rounded-xl border-slate-200 text-xs font-semibold text-slate-700"
+              className="h-8.5 rounded-xl border-slate-200 text-xs font-semibold text-[#0b1f3a]"
             >
               <SlidersHorizontal size={13} /> Buffer Settings
             </Button>
             {selectedBooking?.status === 'pending' && (
-              <Button size="sm" onClick={() => onAutoMatch(selectedBooking.id)} className="h-8.5 rounded-xl bg-[#0f523e] text-xs font-semibold hover:bg-[#0b4030]">
+              <Button size="sm" onClick={() => onAutoMatch(selectedBooking.id)} className="h-8.5 rounded-xl bg-[#2563eb] text-xs font-semibold text-white hover:bg-[#1d4ed8]">
                 <Sparkles size={13} /> Auto-Match
               </Button>
             )}
@@ -89,21 +89,21 @@ export default function RangeGuardPanel({
               const canFallback = ['pending', 'declined'].includes(selectedBooking?.status) && !u.eligible && u.status === 'available' && manualDispatchFallback;
               return (
                 <div key={u.id} className={cn('flex items-center gap-3 rounded-xl border p-3 transition-colors', u.eligible ? 'border-slate-200 bg-white hover:bg-slate-50/70' : 'border-slate-100 bg-slate-50/70 opacity-80')}>
-                  <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', u.eligible ? 'bg-emerald-50 text-[#0f523e]' : 'bg-slate-200/70 text-slate-500')}>
+                  <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', u.eligible ? 'bg-[#eff6ff] text-[#2563eb]' : 'bg-slate-200/70 text-slate-500')}>
                     <CarFront size={18} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-slate-900">{u.id}</span>
+                      <span className="font-bold text-[#0b1f3a]">{u.id}</span>
                       <span className="text-xs font-medium text-slate-600">{u.model} · {u.driver}</span>
                       {u.eligible && (
-                        <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-[#0f523e]">
+                        <span className="rounded-md bg-[#eff6ff] px-1.5 py-0.5 text-[10px] font-semibold text-[#1d4ed8]">
                           +{u.rangeKm - requiredRangeKm} km buffer
                         </span>
                       )}
                     </div>
                     <div className="mt-1.5 flex items-center gap-2.5 text-xs text-slate-500">
-                      <span className="inline-flex items-center gap-1 font-semibold text-slate-800 tabular-nums">
+                      <span className="inline-flex items-center gap-1 font-semibold text-[#0b1f3a] tabular-nums">
                         <Battery size={12} /> {u.battery}% · {u.rangeKm} km
                       </span>
                       <Progress
@@ -116,7 +116,7 @@ export default function RangeGuardPanel({
                   </div>
                   <div className="shrink-0 text-right">
                     {u.eligible ? (
-                      <Button size="sm" disabled={!canAssign} onClick={() => onAssignUnit(u.id)} className="h-8.5 rounded-xl bg-[#0f523e] text-xs font-semibold hover:bg-[#0b4030]">
+                      <Button size="sm" disabled={!canAssign} onClick={() => onAssignUnit(u.id)} className="h-8.5 rounded-xl bg-[#2563eb] text-xs font-semibold text-white hover:bg-[#1d4ed8]">
                         {!['pending', 'declined'].includes(selectedBooking?.status) ? 'Confirmed' : 'Assign'}
                       </Button>
                     ) : canFallback ? (

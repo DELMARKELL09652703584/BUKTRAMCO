@@ -63,16 +63,16 @@ export default function WebPortalAuthPage({ surface = 'admin' }) {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-56px)] items-center justify-center bg-slate-50 px-4 py-8 sm:px-6">
-      <div className="grid w-full max-w-[940px] overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-[0_20px_50px_-15px_rgba(15,23,42,0.12)] lg:grid-cols-[1.05fr_0.95fr]">
-        {/* Left Brand Showcase */}
-        <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0b3326] via-[#0f4b39] to-[#0a2b21] p-10 text-white lg:flex">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-emerald-400/15 blur-3xl" />
-          <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-16 h-64 w-64 rounded-full bg-teal-300/10 blur-3xl" />
+    <div className="flex min-h-[calc(100dvh-56px)] items-center justify-center bg-[#f4f7fc] px-4 py-8 sm:px-6">
+      <div className="grid w-full max-w-[940px] overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-[0_20px_50px_-15px_rgba(11,31,58,0.14)] lg:grid-cols-[1.05fr_0.95fr]">
+        {/* Left Deep Navy Brand Showcase (Slide 5) */}
+        <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0b1f3a] via-[#102c52] to-[#08172d] p-10 text-white lg:flex">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-[#2563eb]/25 blur-3xl" />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-16 h-64 w-64 rounded-full bg-sky-400/10 blur-3xl" />
 
           <div className="relative space-y-5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-emerald-100 backdrop-blur-sm">
-              <Zap size={13} className="text-emerald-300" fill="currentColor" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-blue-100 backdrop-blur-sm">
+              <Zap size={13} className="text-[#60a5fa]" fill="currentColor" />
               <span>{meta.eyebrow}</span>
             </div>
 
@@ -80,7 +80,7 @@ export default function WebPortalAuthPage({ surface = 'admin' }) {
               <h1 className="text-3xl font-bold leading-tight tracking-tight text-white">
                 {meta.title}
               </h1>
-              <p className="text-sm leading-relaxed text-emerald-100/80">
+              <p className="text-sm leading-relaxed text-slate-300">
                 {meta.subtitle}
               </p>
             </div>
@@ -91,19 +91,19 @@ export default function WebPortalAuthPage({ surface = 'admin' }) {
               const Icon = item.icon;
               return (
                 <div key={item.title} className="flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/[0.06] p-3.5 backdrop-blur-xs">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-200">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2563eb]/25 text-[#93c5fd]">
                     <Icon size={17} />
                   </div>
                   <div>
                     <div className="text-[13px] font-semibold text-white">{item.title}</div>
-                    <div className="mt-0.5 text-xs text-emerald-100/75">{item.desc}</div>
+                    <div className="mt-0.5 text-xs text-slate-300">{item.desc}</div>
                   </div>
                 </div>
               );
             })}
           </div>
 
-          <div className="relative flex items-center justify-between border-t border-white/10 pt-4 text-xs text-emerald-200/70">
+          <div className="relative flex items-center justify-between border-t border-white/10 pt-4 text-xs text-slate-400">
             <span>BUKTRAMCO EV Taxi Platform</span>
             <span>Valencia · Malaybalay</span>
           </div>
@@ -120,10 +120,10 @@ export default function WebPortalAuthPage({ surface = 'admin' }) {
           ) : (
             <div className="mx-auto w-full max-w-[360px] space-y-6">
               <div className="space-y-2">
-                <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-[#0f523e] lg:hidden">
+                <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#eff6ff] text-[#2563eb] lg:hidden">
                   <PortalIcon size={20} />
                 </div>
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900">{meta.heading}</h2>
+                <h2 className="text-2xl font-bold tracking-tight text-[#0b1f3a]">{meta.heading}</h2>
                 <p className="text-xs leading-relaxed text-slate-500">{meta.hint}</p>
               </div>
 
@@ -135,7 +135,7 @@ export default function WebPortalAuthPage({ surface = 'admin' }) {
                 )}
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="portal-email" className="text-xs font-semibold text-slate-700">Work Email</Label>
+                  <Label htmlFor="portal-email" className="text-xs font-semibold text-[#0b1f3a]">Work Email</Label>
                   <div className="relative">
                     <Mail size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                     <Input
@@ -153,11 +153,11 @@ export default function WebPortalAuthPage({ surface = 'admin' }) {
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor="portal-password" className="text-xs font-semibold text-slate-700">Password</Label>
+                    <Label htmlFor="portal-password" className="text-xs font-semibold text-[#0b1f3a]">Password</Label>
                     <button
                       type="button"
                       onClick={() => setMode('forgot')}
-                      className="text-xs font-semibold text-[#0f523e] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#2563eb] hover:underline cursor-pointer"
                     >
                       Forgot password?
                     </button>
@@ -177,7 +177,7 @@ export default function WebPortalAuthPage({ surface = 'admin' }) {
                 <Button
                   type="submit"
                   disabled={busy}
-                  className="h-11 w-full gap-2 rounded-xl bg-[#0f523e] text-sm font-semibold text-white shadow-xs hover:bg-[#0b4030]"
+                  className="h-11 w-full gap-2 rounded-xl bg-[#2563eb] text-sm font-semibold text-white shadow-xs hover:bg-[#1d4ed8]"
                 >
                   <span>{busy ? 'Signing in...' : 'Sign in'}</span>
                   <ArrowRight size={15} />
@@ -185,7 +185,7 @@ export default function WebPortalAuthPage({ surface = 'admin' }) {
               </form>
 
               <div className="flex items-center justify-center gap-1.5 border-t border-slate-100 pt-4 text-xs text-slate-400">
-                <ShieldCheck size={13} className="text-[#0f523e]" />
+                <ShieldCheck size={13} className="text-[#2563eb]" />
                 <span>Authorized BUKTRAMCO staff portal</span>
               </div>
             </div>

@@ -116,24 +116,24 @@ export default function CorridorFleetMap({
 
   return (
     <Card className="admin-surface-card flex flex-col">
-      <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0 border-b border-[#edf3f0] pb-4">
+      <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0 border-b border-slate-100 pb-4">
         <div>
-          <CardTitle>{title}</CardTitle>
+          <CardTitle className="text-[#0b1f3a]">{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </div>
         {rightTag ? (
-          <span className="rounded-full bg-[#eef5f2] px-3 py-1 text-xs font-bold text-[#4e6e65]">
+          <span className="rounded-full bg-[#eff6ff] px-3 py-1 text-xs font-semibold text-[#2563eb]">
             {rightTag}
           </span>
         ) : (
-          <Badge variant="success" className="gap-1.5 font-bold">
+          <Badge variant="success" className="gap-1.5 font-semibold">
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-600" />
             {badgeText}
           </Badge>
         )}
       </CardHeader>
       <CardContent className="flex-1 pt-4">
-        <div className={cn('relative overflow-hidden rounded-xl border border-emerald-950/[0.08] bg-[#e6efe9]', tall ? 'h-[480px]' : 'h-[270px]')}>
+        <div className={cn('relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100', tall ? 'h-[480px]' : 'h-[270px]')}>
           <div ref={mapElRef} className="h-full w-full" />
 
           {/* Re-center Button */}
@@ -141,14 +141,14 @@ export default function CorridorFleetMap({
             type="button"
             onClick={handleRecenter}
             title="Fit Valencia ↔ Malaybalay fleet in view"
-            className="absolute right-3 top-3 z-[400] inline-flex items-center gap-1.5 rounded-lg border border-emerald-950/10 bg-white/95 px-2.5 py-1.5 text-[11px] font-bold text-[#144736] shadow-sm backdrop-blur-sm transition hover:bg-white cursor-pointer"
+            className="absolute right-3 top-3 z-[400] inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-[11px] font-semibold text-[#0b1f3a] shadow-sm backdrop-blur-sm transition hover:bg-white cursor-pointer"
           >
-            <LocateFixed size={13} className="text-emerald-600" />
+            <LocateFixed size={13} className="text-[#2563eb]" />
             Reset View
           </button>
 
           {/* Legend */}
-          <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3 rounded-xl border border-emerald-950/[0.08] bg-white/95 px-3 py-1.5 text-[10.5px] font-bold text-[#47685e] shadow-sm backdrop-blur-sm">
+          <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white/95 px-3 py-1.5 text-[10.5px] font-semibold text-slate-600 shadow-sm backdrop-blur-sm">
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-600" />Available</span>
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-sky-600" />On trip</span>
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-500" />Charging</span>

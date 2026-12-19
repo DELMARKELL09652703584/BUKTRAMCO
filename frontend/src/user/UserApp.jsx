@@ -51,6 +51,7 @@ export default function UserApp() {
   const [comment, setComment] = React.useState('');
   const [qrModalOpen, setQrModalOpen] = React.useState(false);
   const [notifOpen, setNotifOpen] = React.useState(false);
+  const [safetyModalOpen, setSafetyModalOpen] = React.useState(false);
   const [bookingDismissed, setBookingDismissed] = React.useState(false);
 
   const [authMode, setAuthMode] = React.useState(() => (passengerAuthenticated ? 'profile' : 'login'));
@@ -320,6 +321,7 @@ export default function UserApp() {
             passengerTripsCount={passengerTrips.length}
             passengerPaymentsCount={passengerPayments.length}
             onNavigateTab={setTab}
+            onOpenSafety={() => setSafetyModalOpen(true)}
             bookingProps={{
               pickup,
               setPickup,
@@ -441,6 +443,9 @@ export default function UserApp() {
         setQrModalOpen={setQrModalOpen}
         notifOpen={notifOpen}
         setNotifOpen={setNotifOpen}
+        safetyModalOpen={safetyModalOpen}
+        setSafetyModalOpen={setSafetyModalOpen}
+        activeTrip={activePassengerTrip}
         notifications={notifications}
       />
     </>

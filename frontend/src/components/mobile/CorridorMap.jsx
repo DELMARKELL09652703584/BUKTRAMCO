@@ -166,12 +166,12 @@ export default function CorridorMap({
     <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
       {!interactive && overlayBanner && (
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-white px-3 py-2">
-          <div className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-slate-800">
+          <div className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[#0b1f3a]">
             <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-emerald-500" />
             <span className="truncate">{overlayBanner}</span>
           </div>
           {distanceKm > 0 && (
-            <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0f523e] tabular-nums">
+            <span className="shrink-0 rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-[11px] font-semibold text-[#1d4ed8] tabular-nums">
               {distanceKm} km
             </span>
           )}
@@ -185,7 +185,7 @@ export default function CorridorMap({
           <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-[400] flex items-center justify-between gap-2">
             <div className="pointer-events-auto inline-flex items-center gap-0.5 rounded-full border border-slate-200/80 bg-white/95 p-0.5 shadow-sm backdrop-blur-sm">
               {[
-                { id: 'pickup', label: 'Pickup', dot: 'bg-emerald-600' },
+                { id: 'pickup', label: 'Pickup', dot: 'bg-[#2563eb]' },
                 { id: 'dropoff', label: 'Drop-off', dot: 'bg-amber-500' },
               ].map(mode => {
                 const active = pinTarget === mode.id;
@@ -196,7 +196,7 @@ export default function CorridorMap({
                     onClick={() => onPinTargetChange?.(mode.id)}
                     className={cn(
                       'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer',
-                      active ? 'bg-[#0f523e] text-white' : 'text-slate-600 hover:bg-slate-100',
+                      active ? 'bg-[#2563eb] text-white' : 'text-slate-600 hover:bg-slate-100',
                     )}
                   >
                     <span className={cn('h-1.5 w-1.5 rounded-full', active ? 'bg-white' : mode.dot)} />
@@ -207,7 +207,7 @@ export default function CorridorMap({
             </div>
 
             {distanceKm > 0 && (
-              <span className="rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-slate-800 shadow-sm backdrop-blur-sm tabular-nums">
+              <span className="rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#0b1f3a] shadow-sm backdrop-blur-sm tabular-nums">
                 {distanceKm} km
               </span>
             )}
@@ -219,9 +219,9 @@ export default function CorridorMap({
             type="button"
             onClick={onUseGps}
             title="Use current GPS for pickup"
-            className="absolute bottom-2.5 right-2.5 z-[400] inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-slate-800 shadow-md backdrop-blur-sm transition hover:bg-white active:scale-95 cursor-pointer"
+            className="absolute bottom-2.5 right-2.5 z-[400] inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#0b1f3a] shadow-md backdrop-blur-sm transition hover:bg-white active:scale-95 cursor-pointer"
           >
-            <LocateFixed size={13} className="text-[#0f523e]" />
+            <LocateFixed size={13} className="text-[#2563eb]" />
             <span>My GPS</span>
           </button>
         )}

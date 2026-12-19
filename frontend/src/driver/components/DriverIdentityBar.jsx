@@ -18,7 +18,7 @@ export default function DriverIdentityBar({
       <div className="flex min-w-0 flex-1 items-center gap-2.5">
         <InitialsAvatar
           name={activeDriver?.name || 'Driver'}
-          color={activeDriver?.avatarColor || '#0f523e'}
+          color={activeDriver?.avatarColor || '#0b1f3a'}
           size="sm"
           online={driverOnline}
         />
@@ -27,15 +27,15 @@ export default function DriverIdentityBar({
             {driverOnline ? 'On Duty' : 'Off Duty'}
           </div>
           {strictAuthMode ? (
-            <div className="truncate text-sm font-bold text-slate-900">
-              {activeDriver?.name} · <span className="font-semibold text-[#0f523e]">{activeDriver?.unit || 'Unassigned'}</span>
+            <div className="truncate text-sm font-bold text-[#0b1f3a]">
+              {activeDriver?.name} · <span className="font-semibold text-[#2563eb]">{activeDriver?.unit || 'Unassigned'}</span>
             </div>
           ) : (
             <select
               aria-label="Driver shift switcher"
               value={activeDriver?.id || 'DRV-01'}
               onChange={e => onSwitchDriver(e.target.value)}
-              className="w-full truncate bg-transparent text-sm font-bold text-slate-900 outline-none cursor-pointer"
+              className="w-full truncate bg-transparent text-sm font-bold text-[#0b1f3a] outline-none cursor-pointer"
             >
               {drivers.map(d => (
                 <option key={d.id} value={d.id}>

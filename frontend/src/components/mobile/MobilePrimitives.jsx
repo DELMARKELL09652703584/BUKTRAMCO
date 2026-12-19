@@ -8,17 +8,17 @@ import { cn } from '@/lib/utils.js';
  */
 export function RouteTimeline({ pickup, dropoff, compact = false, className }) {
   return (
-    <div className={cn('relative flex flex-col gap-2.5 rounded-xl bg-[#f5f8f7] p-3', compact && 'gap-2 p-2.5', className)}>
+    <div className={cn('relative flex flex-col gap-2.5 rounded-xl bg-slate-50 p-3', compact && 'gap-2 p-2.5', className)}>
       <div className="flex items-start gap-2.5">
         <div className="mt-1 flex flex-col items-center">
-          <span className="flex h-3 w-3 items-center justify-center rounded-full bg-emerald-600/20">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+          <span className="flex h-3 w-3 items-center justify-center rounded-full bg-blue-600/20">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#2563eb]" />
           </span>
-          <span className="my-1 h-4 w-[1.5px] border-l border-dashed border-[#aac7bc]" />
+          <span className="my-1 h-4 w-[1.5px] border-l border-dashed border-slate-300" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#6d8c83]">Pickup</div>
-          <div className={cn('truncate font-semibold text-[#16362f]', compact ? 'text-[11.5px]' : 'text-xs')}>
+          <div className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Pickup</div>
+          <div className={cn('truncate font-semibold text-[#0b1f3a]', compact ? 'text-[11.5px]' : 'text-xs')}>
             {pickup || 'Not specified'}
           </div>
         </div>
@@ -29,8 +29,8 @@ export function RouteTimeline({ pickup, dropoff, compact = false, className }) {
           <MapPin size={13} fill="currentColor" className="text-amber-500" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#6d8c83]">Destination</div>
-          <div className={cn('truncate font-semibold text-[#16362f]', compact ? 'text-[11.5px]' : 'text-xs')}>
+          <div className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Destination</div>
+          <div className={cn('truncate font-semibold text-[#0b1f3a]', compact ? 'text-[11.5px]' : 'text-xs')}>
             {dropoff || 'Not specified'}
           </div>
         </div>
@@ -105,10 +105,10 @@ export function TripStepper({ steps, currentKey }) {
                 className={cn(
                   'h-1.5 flex-1 rounded-full transition-all',
                   active
-                    ? 'bg-[#1f7a5c] ring-2 ring-[#1f7a5c]/20'
+                    ? 'bg-[#2563eb] ring-2 ring-[#2563eb]/20'
                     : passed
-                      ? 'bg-[#184a3a]'
-                      : 'bg-[#e1ebe7]',
+                      ? 'bg-[#0b1f3a]'
+                      : 'bg-slate-200',
                 )}
               />
             </div>
@@ -124,7 +124,7 @@ export function TripStepper({ steps, currentKey }) {
               key={step.key}
               className={cn(
                 'truncate',
-                active ? 'text-[#144736]' : passed ? 'text-[#4d7569]' : 'text-[#8ba69e]',
+                active ? 'text-[#2563eb]' : passed ? 'text-[#0b1f3a]' : 'text-slate-400',
               )}
             >
               {step.label}
@@ -147,7 +147,7 @@ export function SwapRouteButton({ onClick, disabled }) {
       disabled={disabled}
       title="Swap pickup and destination"
       aria-label="Swap pickup and destination"
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#d7e5df] bg-white text-[#184a3a] shadow-xs transition hover:bg-[#edf6f2] active:scale-95 disabled:opacity-40 cursor-pointer"
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-[#2563eb] shadow-xs transition hover:bg-[#eff6ff] active:scale-95 disabled:opacity-40 cursor-pointer"
     >
       <ArrowUpDown size={13} />
     </button>

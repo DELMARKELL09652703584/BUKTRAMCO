@@ -76,11 +76,11 @@ export default function AdminOverviewPage({
       {/* Compact Attention Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white px-4 py-3 shadow-xs">
         <div className="flex items-center gap-3">
-          <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#0f523e]">
+          <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#2563eb]">
             {reviewItems.length > 0 ? <AlertTriangle size={16} className="text-amber-600" /> : <CheckCircle2 size={16} className="text-emerald-600" />}
           </div>
           <div>
-            <div className="text-[13px] font-semibold text-slate-900">
+            <div className="text-[13px] font-semibold text-[#0b1f3a]">
               {reviewItems.length > 0 ? 'Items needing review today' : 'All queues clear'}
             </div>
             <div className="text-xs text-slate-500">
@@ -99,7 +99,7 @@ export default function AdminOverviewPage({
                 size="sm"
                 variant="outline"
                 onClick={() => onNavigate(item.id)}
-                className="h-8 gap-1.5 rounded-xl border-slate-200 bg-slate-50/70 px-3 text-xs font-semibold text-slate-800 hover:bg-emerald-50 hover:text-[#0f523e]"
+                className="h-8 gap-1.5 rounded-xl border-slate-200 bg-slate-50/70 px-3 text-xs font-semibold text-[#0b1f3a] hover:bg-[#eff6ff] hover:text-[#2563eb]"
               >
                 <span>{item.label}</span>
                 <ArrowRight size={12} />
@@ -196,9 +196,9 @@ export default function AdminOverviewPage({
         )}
       </div>
 
-      {/* Inline Quick Action Pills (no heavy extra card wrapper) */}
+      {/* Inline Quick Action Pills */}
       {quickActions.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="no-print flex flex-wrap items-center gap-2">
           <span className="mr-1 text-xs font-medium text-slate-500">Quick actions:</span>
           {quickActions.map(action => {
             const Icon = action.icon;
@@ -208,9 +208,9 @@ export default function AdminOverviewPage({
                 key={action.id}
                 onClick={() => onNavigate(action.id)}
                 title={action.desc}
-                className="group inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-[#0f523e]/40 hover:bg-emerald-50/40 hover:text-slate-900 cursor-pointer"
+                className="group inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#0b1f3a] shadow-xs transition hover:border-[#2563eb]/45 hover:bg-[#eff6ff]/60 hover:text-[#2563eb] cursor-pointer"
               >
-                <Icon size={14} className="text-[#0f523e]" />
+                <Icon size={14} className="text-[#2563eb]" />
                 <span>{action.label}</span>
                 {action.badge > 0 && (
                   <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">

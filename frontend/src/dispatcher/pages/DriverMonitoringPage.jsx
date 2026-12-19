@@ -20,10 +20,10 @@ export default function DriverMonitoringPage({ drivers = [] }) {
 
   return (
     <Card className="portal-surface-card">
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#edf3f0] pb-4">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-slate-100 pb-4">
         <div>
-          <CardTitle className="flex items-center gap-2">
-            <Users size={17} className="text-[#184a3a]" /> Driver Monitoring ({filtered.length})
+          <CardTitle className="flex items-center gap-2 text-[#0b1f3a]">
+            <Users size={17} className="text-[#2563eb]" /> Driver Monitoring ({filtered.length})
           </CardTitle>
           <CardDescription>Live shift availability, assigned EV unit, trips completed today, and battery status</CardDescription>
         </div>
@@ -48,22 +48,22 @@ export default function DriverMonitoringPage({ drivers = [] }) {
                 <TableRow key={d.id}>
                   <TableCell>
                     <div className="flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#eef7f3] text-[11px] font-extrabold text-[#184a3a]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[11px] font-bold text-[#2563eb]">
                         {d.name.split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || 'DR'}
                       </span>
                       <div>
-                        <div className="font-extrabold text-[#12332c]">{d.name}</div>
-                        <div className="text-[11px] font-medium text-[#607f76]">{d.licenseNo}</div>
+                        <div className="font-semibold text-[#0b1f3a]">{d.name}</div>
+                        <div className="text-[11px] font-medium text-slate-500">{d.licenseNo}</div>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell>
                     {d.unit ? (
-                      <span className="inline-flex rounded-lg bg-[#e6f4ed] px-2 py-0.5 text-xs font-extrabold text-[#144736]">
+                      <span className="inline-flex rounded-lg bg-[#eff6ff] px-2 py-0.5 text-xs font-bold text-[#2563eb]">
                         {d.unit}
                       </span>
                     ) : (
-                      <span className="text-xs font-semibold text-[#6f8e85]">Unassigned</span>
+                      <span className="text-xs font-medium text-slate-400">Unassigned</span>
                     )}
                   </TableCell>
                   <TableCell><Badge variant={d.online ? 'success' : 'outline'}>{d.online ? 'Online' : 'Offline'}</Badge></TableCell>

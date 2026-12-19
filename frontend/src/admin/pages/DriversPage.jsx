@@ -5,6 +5,7 @@ import { AdminEmptyState, AdminSearchInput, AdminSelect } from '@/admin/componen
 import { useApp } from '@/app/context.jsx';
 import { hasPermission } from '@/app/permissions.js';
 import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
+import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog.jsx';
@@ -121,15 +122,15 @@ export default function DriversPage() {
       </div>
 
       <Card className="admin-surface-card">
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#edf3f0] pb-4">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-slate-100 pb-4">
           <div>
-            <CardTitle>Driver Roster &amp; Shift Scheduling ({filteredDrivers.length})</CardTitle>
-            <CardDescription>Create driver profiles, manage logins, schedule shift hours, assign EVs, and monitor earnings.</CardDescription>
+            <CardTitle className="text-[#0b1f3a]">Driver Roster &amp; Shift Scheduling ({filteredDrivers.length})</CardTitle>
+            <CardDescription>Create driver profiles, manage logins, schedule shift hours, assign EVs, and verify accreditation.</CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <AdminSearchInput value={query} onChange={setQuery} placeholder="Search drivers, ID, or unit..." />
             {canManageDrivers && (
-              <Button size="sm" onClick={() => setAddOpen(true)} className="h-9.5 rounded-xl font-bold">
+              <Button size="sm" onClick={() => setAddOpen(true)} className="h-9.5 rounded-xl bg-[#2563eb] font-semibold hover:bg-[#1d4ed8]">
                 <UserPlus size={14} /> Add Driver &amp; Login
               </Button>
             )}
@@ -140,7 +141,7 @@ export default function DriversPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Driver</TableHead>
+                  <TableHead>Driver &amp; Accreditation</TableHead>
                   <TableHead>Driver App Login</TableHead>
                   <TableHead>Shift Schedule</TableHead>
                   <TableHead>Assigned EV</TableHead>
@@ -152,25 +153,31 @@ export default function DriversPage() {
               <TableBody>
                 {filteredDrivers.map(d => {
                   const linkedUser = driverAccountMap.get(d.id);
+                  const accountSuspended = linkedUser && linkedUser.isActive === false;
                   return (
                     <TableRow key={d.id}>
                       <TableCell>
                         <div className="flex items-center gap-2.5">
                           <span
-                            className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold text-white"
-                            style={{ backgroundColor: d.avatarColor || '#184a3a' }}
+                            className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white"
+                            style={{ backgroundColor: d.avatarColor || '#0b1f3a' }}
                           >
                             {d.name?.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
                           </span>
                           <div>
-                            <div className="font-bold text-[#102924]">{d.name}</div>
-                            <div className="text-[11px] font-medium text-[#607f76]">{d.id} · {d.licenseNo}</div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-bold text-[#0b1f3a]">{d.name}</span>
+                              <Badge variant={accountSuspended ? 'destructive' : 'secondary'} className="px-1.5 py-0 text-[10px]">
+                                {accountSuspended ? 'Suspended' : (d.badgeLabel || 'Accredited')}
+                              </Badge>
+                            </div>
+                            <div className="text-[11px] font-medium text-slate-500">{d.id} · {d.licenseNo}</div>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell className="text-xs">
                         {linkedUser ? (
-                          <div className="font-semibold text-[#144736]">{linkedUser.email}</div>
+                          <div className="font-semibold text-[#0b1f3a]">{linkedUser.email}</div>
                         ) : (
                           <div className="font-semibold text-amber-700">No login set yet</div>
                         )}
@@ -178,7 +185,7 @@ export default function DriversPage() {
                           <button
                             type="button"
                             onClick={() => openCredentialsModal(d, linkedUser)}
-                            className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-[#d0e2da] bg-[#f7fbf9] px-2.5 py-1 text-[11px] font-bold text-[#184a3a] transition hover:bg-[#e5f2ec] cursor-pointer"
+                            className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-[#2563eb] transition hover:bg-[#eff6ff] cursor-pointer"
                           >
                             <KeyRound size={11} />
                             <span>{linkedUser ? 'Reset login' : 'Create login'}</span>
@@ -186,15 +193,15 @@ export default function DriversPage() {
                         )}
                       </TableCell>
                       <TableCell className="text-xs">
-                        <div className="font-bold text-[#183b32] tabular-nums">
+                        <div className="font-semibold text-[#0b1f3a] tabular-nums">
                           {d.availableFrom || '05:00'} – {d.availableUntil || '22:00'}
                         </div>
-                        <div className="mt-0.5 text-[11px] text-[#607f76]">★ {Number(d.rating || 4.9).toFixed(2)}</div>
+                        <div className="mt-0.5 text-[11px] text-slate-500">★ {Number(d.rating || 4.9).toFixed(2)}</div>
                         {canManageDrivers && (
                           <button
                             type="button"
                             onClick={() => openShiftModal(d)}
-                            className="mt-1 inline-flex items-center gap-1 rounded-lg border border-[#d0e2da] bg-[#f7fbf9] px-2 py-0.5 text-[11px] font-bold text-[#184a3a] transition hover:bg-[#e5f2ec] cursor-pointer"
+                            className="mt-1 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-[#2563eb] transition hover:bg-[#eff6ff] cursor-pointer"
                           >
                             <Clock size={11} />
                             <span>Schedule</span>
@@ -207,20 +214,20 @@ export default function DriversPage() {
                           value={d.unit || ''}
                           disabled={!canManageDrivers}
                           onChange={e => updateDriver(d.id, { unit: e.target.value || null })}
-                          className="h-9 w-36 font-bold"
+                          className="h-9 w-36 font-semibold"
                         >
                           <option value="">Unassigned</option>
                           {fleet.map(v => <option key={v.id} value={v.id}>{v.id} ({v.model})</option>)}
                         </AdminSelect>
                       </TableCell>
                       <TableCell className="tabular-nums">
-                        <div className="font-extrabold text-[#144736]">{peso(d.earnings)}</div>
-                        <div className="text-[11px] font-medium text-[#5d7c73]">{d.tripsToday} trip{d.tripsToday === 1 ? '' : 's'} today</div>
+                        <div className="font-bold text-[#0b1f3a]">{peso(d.earnings)}</div>
+                        <div className="text-[11px] font-medium text-slate-500">{d.tripsToday} trip{d.tripsToday === 1 ? '' : 's'} today</div>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <Switch checked={Boolean(d.online)} disabled={!canManageDrivers} onCheckedChange={checked => updateDriverAvailability(d.id, checked)} />
-                          <span className="text-xs font-semibold text-[#47685e]">{d.online ? 'Online' : 'Offline'}</span>
+                          <span className="text-xs font-semibold text-slate-600">{d.online ? 'Online' : 'Offline'}</span>
                         </div>
                       </TableCell>
                       <TableCell><StatusBadge status={d.status} /></TableCell>

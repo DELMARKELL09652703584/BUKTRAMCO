@@ -22,17 +22,17 @@ export default function EvTelemetryCard({
     <div className="driver-telemetry-card rounded-2xl p-4 text-white shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-200">
-            <Zap size={13} className="text-emerald-300" />
+          <div className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-200">
+            <Zap size={13} className="text-[#60a5fa]" />
             <span>{vehicle?.id || 'EV Unit'} Battery</span>
           </div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-3xl font-bold tracking-tight tabular-nums">{currentBattery}%</span>
-            <span className="text-sm font-medium text-emerald-100/90 tabular-nums">
+            <span className="text-sm font-medium text-blue-100/85 tabular-nums">
               · {vehicle?.rangeKm ?? Math.round(currentBattery * 2.3)} km range
             </span>
           </div>
-          <div className="mt-0.5 text-xs text-emerald-100/75">
+          <div className="mt-0.5 text-xs text-slate-300">
             {vehicle?.location || 'Bukidnon Corridor'}
           </div>
         </div>
@@ -42,7 +42,7 @@ export default function EvTelemetryCard({
       <Progress
         value={currentBattery}
         className="mt-3 h-2 bg-white/15"
-        indicatorClassName={currentBattery <= 25 ? 'bg-rose-400' : currentBattery <= 45 ? 'bg-amber-400' : 'bg-emerald-300'}
+        indicatorClassName={currentBattery <= 25 ? 'bg-rose-400' : currentBattery <= 45 ? 'bg-amber-400' : 'bg-[#60a5fa]'}
       />
 
       {canUpdateVehicle && vehicle && (
@@ -59,7 +59,7 @@ export default function EvTelemetryCard({
               type="button"
               onClick={() => setShowSim(v => !v)}
               title="Simulate battery level"
-              className="inline-flex items-center gap-1 rounded-xl bg-white/10 px-2.5 py-1.5 text-xs font-medium text-emerald-100 transition hover:bg-white/20 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-xl bg-white/10 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/20 cursor-pointer"
             >
               <SlidersHorizontal size={12} /> Level
             </button>
@@ -67,7 +67,7 @@ export default function EvTelemetryCard({
               <button
                 type="button"
                 onClick={() => onStopCharging(activeCharging.id)}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-xs transition hover:bg-amber-300 cursor-pointer"
+                className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-bold text-[#0b1f3a] shadow-xs transition hover:bg-amber-300 cursor-pointer"
               >
                 <BatteryCharging size={13} /> Stop Charge
               </button>
@@ -76,7 +76,7 @@ export default function EvTelemetryCard({
                 type="button"
                 disabled={Boolean(vehicle.tripId)}
                 onClick={onOpenCharging}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-[#0f523e] transition hover:bg-emerald-50 disabled:opacity-40 cursor-pointer"
+                className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-[#2563eb] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1d4ed8] disabled:opacity-40 cursor-pointer"
               >
                 <BatteryCharging size={13} /> Log Charge
               </button>

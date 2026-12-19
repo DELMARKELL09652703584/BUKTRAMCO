@@ -26,7 +26,7 @@ const Select = React.forwardRef(({ className, wrapperClassName, children, ...pro
       <select
         ref={ref}
         className={cn(
-          'h-9.5 w-full appearance-none rounded-xl border border-[#d2e2db] bg-white pl-3 pr-8 text-[12.5px] font-semibold text-[#133b30] shadow-xs transition hover:border-[#b7d0c5] focus:border-[#184a3a] focus:outline-none focus:ring-2 focus:ring-[#184a3a]/15 disabled:cursor-not-allowed disabled:bg-[#f5f8f7] disabled:opacity-65 cursor-pointer',
+          'h-9.5 w-full appearance-none rounded-xl border border-slate-200 bg-white pl-3 pr-8 text-[12.5px] font-semibold text-[#0b1f3a] shadow-xs transition hover:border-slate-300 focus:border-[#2563eb] focus:outline-none focus:ring-2 focus:ring-[#2563eb]/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-65 cursor-pointer',
           selectCls,
         )}
         {...props}
@@ -36,7 +36,7 @@ const Select = React.forwardRef(({ className, wrapperClassName, children, ...pro
       <ChevronDown
         size={14}
         aria-hidden="true"
-        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#5b7a72]"
+        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"
       />
     </div>
   );

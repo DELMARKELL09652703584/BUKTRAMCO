@@ -57,11 +57,11 @@ export default function TopBar() {
         <header className="sticky top-0 z-40 h-14 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
           <div className="mx-auto flex h-full max-w-[1640px] items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-[#0f523e] text-white shadow-xs">
+              <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-[#2563eb] text-white shadow-xs">
                 <Zap size={16} fill="currentColor" />
               </div>
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="truncate text-sm font-bold tracking-tight text-slate-900 sm:text-[15px]">
+                <span className="truncate text-sm font-bold tracking-tight text-[#0b1f3a] sm:text-[15px]">
                   BUKTRAMCO
                 </span>
                 <span className="hidden h-4 w-px bg-slate-200 sm:inline-block" />
@@ -112,7 +112,7 @@ export default function TopBar() {
                         type="button"
                         className="inline-flex h-8.5 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2 pr-2.5 text-left transition hover:bg-slate-50 cursor-pointer"
                       >
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#0f523e] text-[10px] font-bold text-white">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#0b1f3a] text-[10px] font-bold text-white">
                           {getInitials(currentUser?.fullName)}
                       </span>
                       <span className="hidden min-w-0 sm:block">

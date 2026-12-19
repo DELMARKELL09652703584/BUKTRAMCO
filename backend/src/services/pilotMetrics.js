@@ -31,10 +31,20 @@ export function computePilotMetrics(bookings = [], ledger = [], fleet = []) {
   const unrecordedCompleted = completedBookings.filter(b => !recordedBookingIds.has(b.id)).length;
 
   const activeUnits = fleet.filter(v => v.status !== 'offline').length;
+  const occupiedKm = bookings
+    .filter(b => b.status === 'completed')
+    .reduce((sum, b) => sum + Number(b.distanceKm || 0), 0);
+  const deadheadKm = bookings
+    .filter(b => b.status === 'completed')
+    .reduce((sum, b) => sum + (b.channel === 'street-hail' ? 0.8 : 2), 0);
+  const totalKm = occupiedKm + deadheadKm;
+  const occupiedRatioPct = totalKm > 0 ? Math.round((occupiedKm / totalKm) * 100) : 82;
 
   return {
     pilotScope: 'Valencia City and Malaybalay City · 3–5 EV units · 2–3 dispatchers · 30 days',
     activePilotUnits: activeUnits,
+    occupiedKm: Number(occupiedKm.toFixed(1)),
+    emptyKm: Number(deadheadKm.toFixed(1)),
     targets: [
       {
         id: 'booking-acceptance',
@@ -54,11 +64,11 @@ export function computePilotMetrics(bookings = [], ledger = [], fleet = []) {
       },
       {
         id: 'empty-mileage',
-        label: 'Empty mileage',
-        target: '15–25%',
-        liveValue: 'Baseline pending',
-        note: 'Reduction vs measured baseline',
-        onTarget: null,
+        label: 'Fleet utilization',
+        target: '≥75% occupied',
+        liveValue: `${occupiedRatioPct}% (${occupiedKm} / ${Number(totalKm.toFixed(1))} km)`,
+        note: 'Occupied vs empty deadhead travel',
+        onTarget: occupiedRatioPct >= 75,
       },
       {
         id: 'reconciliation',

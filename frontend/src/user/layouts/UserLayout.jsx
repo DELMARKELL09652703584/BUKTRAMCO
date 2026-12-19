@@ -40,11 +40,11 @@ export default function UserLayout({
         type="button"
         aria-label="Passenger notifications"
         onClick={onOpenNotifications}
-        className="relative flex h-9 w-9 items-center justify-center rounded-full border border-emerald-950/10 bg-[#f5f8f7] text-[#184a3a] transition hover:bg-[#e6f3ec] cursor-pointer"
+        className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[#0b1f3a] transition hover:bg-[#eff6ff] hover:text-[#2563eb] cursor-pointer"
       >
         <Bell size={16} />
         {unreadNotifs > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-extrabold text-white ring-2 ring-white tabular-nums">
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white ring-2 ring-white tabular-nums">
             {unreadNotifs}
           </span>
         )}
@@ -57,7 +57,7 @@ export default function UserLayout({
       >
         <InitialsAvatar
           name={fullName || 'Alex Santos'}
-          color="#184a3a"
+          color="#2563eb"
           size="sm"
           online
         />
@@ -67,7 +67,7 @@ export default function UserLayout({
 
   return (
     <MobileShell
-      brandSubtitle="Valencia ↔ Malaybalay EV Taxi"
+      brandSubtitle="EV TAXI · MOBILITY OS"
       showHeader={isAuthenticated}
       headerRight={headerRight}
       tabs={navTabs}

@@ -1,7 +1,7 @@
 .dispatcher-command-header {
-  background: linear-gradient(135deg, #ffffff 0%, #f7fbf9 100%);
-  border: 1px solid rgba(20, 71, 54, 0.08);
-  box-shadow: 0 2px 12px -3px rgba(15, 42, 42, 0.05);
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 12px -3px rgba(11, 31, 58, 0.05);
 }
 
 .dispatcher-queue-item {
@@ -9,7 +9,7 @@
 }
 
 .dispatcher-queue-item--selected {
-  border-color: #184a3a;
-  background-color: #f2faf6;
-  box-shadow: 0 1px 6px -1px rgba(24, 74, 58, 0.14);
+  border-color: #2563eb;
+  background-color: #eff6ff;
+  box-shadow: 0 1px 6px -1px rgba(37, 99, 235, 0.14);
 }

@@ -33,9 +33,9 @@ export function AuthField({
           <span className="text-[11px] font-medium text-slate-500">{hint}</span>
         )}
       </div>
-      <div className="group flex h-11.5 items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 transition-all focus-within:border-[#0f523e] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0f523e]/15">
+      <div className="group flex h-11.5 items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 transition-all focus-within:border-[#2563eb] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2563eb]/15">
         {Icon && (
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition-colors group-focus-within:bg-emerald-50 group-focus-within:text-[#0f523e]">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition-colors group-focus-within:bg-[#eff6ff] group-focus-within:text-[#2563eb]">
             <Icon size={15} />
           </span>
         )}
@@ -48,14 +48,14 @@ export function AuthField({
           required={required}
           minLength={minLength}
           autoComplete={autoComplete}
-          className="h-full min-w-0 flex-1 bg-transparent px-1 text-[13.5px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
+          className="h-full min-w-0 flex-1 bg-transparent px-1 text-[13.5px] font-medium text-[#0b1f3a] placeholder:text-slate-400 focus:outline-none"
         />
         {isPassword && (
           <button
             type="button"
             aria-label={showPassword ? 'Hide password' : 'Show password'}
             onClick={() => setShowPassword(v => !v)}
-            className="mr-0.5 shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            className="mr-0.5 shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-[#0b1f3a] cursor-pointer"
           >
             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
@@ -66,7 +66,7 @@ export function AuthField({
 }
 
 /**
- * Branded emerald RA 10173 privacy consent checkbox replacing default browser styling.
+ * Branded navy/blue RA 10173 privacy consent checkbox replacing default browser styling.
  */
 export function PrivacyConsentCheck({ id, checked, onChange }) {
   return (
@@ -75,8 +75,8 @@ export function PrivacyConsentCheck({ id, checked, onChange }) {
       className={cn(
         'flex items-start gap-2.5 rounded-xl border p-3 text-[11px] leading-relaxed transition cursor-pointer',
         checked
-          ? 'border-[#b9dacb] bg-[#f1f9f5] text-[#224d41]'
-          : 'border-[#dfe9e4] bg-[#f8fbfa] text-[#527369]',
+          ? 'border-blue-200 bg-[#eff6ff] text-[#0b1f3a]'
+          : 'border-slate-200 bg-slate-50 text-slate-600',
       )}
     >
       <span className="relative mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center">
@@ -89,15 +89,15 @@ export function PrivacyConsentCheck({ id, checked, onChange }) {
           className="peer absolute inset-0 h-4.5 w-4.5 cursor-pointer opacity-0"
         />
         <span className={cn(
-          'flex h-4.5 w-4.5 items-center justify-center rounded-md border transition peer-focus-visible:ring-2 peer-focus-visible:ring-[#184a3a]/40',
-          checked ? 'border-[#184a3a] bg-[#184a3a]' : 'border-[#96beb0] bg-white',
+          'flex h-4.5 w-4.5 items-center justify-center rounded-md border transition peer-focus-visible:ring-2 peer-focus-visible:ring-[#2563eb]/40',
+          checked ? 'border-[#2563eb] bg-[#2563eb]' : 'border-slate-300 bg-white',
         )}>
           {checked && <Check size={11} strokeWidth={3} className="text-white" />}
         </span>
       </span>
       <span>
         I agree to limited trip and contact data processing under the{' '}
-        <strong className="font-bold text-[#144736]">RA 10173 Data Privacy Act</strong>.
+        <strong className="font-bold text-[#1d4ed8]">RA 10173 Data Privacy Act</strong>.
       </span>
     </label>
   );
