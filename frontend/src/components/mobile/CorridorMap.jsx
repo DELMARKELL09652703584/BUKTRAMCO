@@ -163,65 +163,66 @@ export default function CorridorMap({
   }, [pickupName, dropoffName, pickupPin, dropoffPin, interactive, landmarks, nearbyUnits, assignedUnit, showRoute]);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-emerald-950/[0.08] bg-white shadow-xs">
-      {interactive ? (
-        <div className="flex items-center justify-between gap-2 border-b border-emerald-950/[0.06] bg-white px-3 py-1.5">
-          <div className="inline-flex items-center gap-0.5 rounded-full bg-[#f1f6f4] p-0.5">
-            {[
-              { id: 'pickup', label: 'Pickup pin', dot: 'bg-emerald-600' },
-              { id: 'dropoff', label: 'Drop pin', dot: 'bg-amber-500' },
-            ].map(mode => {
-              const active = pinTarget === mode.id;
-              return (
-                <button
-                  type="button"
-                  key={mode.id}
-                  onClick={() => onPinTargetChange?.(mode.id)}
-                  className={cn(
-                    'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold transition-colors cursor-pointer',
-                    active ? 'bg-[#184a3a] text-white shadow-xs' : 'text-[#4c6f65] hover:bg-[#e5f1ec]',
-                  )}
-                >
-                  <span className={cn('h-1.5 w-1.5 rounded-full', active ? 'bg-white' : mode.dot)} />
-                  {mode.label}
-                </button>
-              );
-            })}
+    <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
+      {!interactive && overlayBanner && (
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-white px-3 py-2">
+          <div className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-slate-800">
+            <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-emerald-500" />
+            <span className="truncate">{overlayBanner}</span>
           </div>
           {distanceKm > 0 && (
-            <span className="rounded-full bg-[#e8f5ef] px-2.5 py-0.5 text-[10px] font-extrabold text-[#144736] tabular-nums">
-              {distanceKm} km route
+            <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0f523e] tabular-nums">
+              {distanceKm} km
             </span>
           )}
         </div>
-      ) : (
-        overlayBanner && (
-          <div className="flex items-center justify-between gap-2 border-b border-emerald-950/[0.06] bg-white px-3 py-1.5">
-            <div className="flex min-w-0 items-center gap-1.5 text-[10.5px] font-bold text-[#144736]">
-              <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-emerald-500" />
-              <span className="truncate">{overlayBanner}</span>
+      )}
+
+      <div className={cn('relative w-full select-none bg-slate-100', heightClass)}>
+        <div ref={mapElRef} className="h-full w-full" />
+
+        {interactive && (
+          <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-[400] flex items-center justify-between gap-2">
+            <div className="pointer-events-auto inline-flex items-center gap-0.5 rounded-full border border-slate-200/80 bg-white/95 p-0.5 shadow-sm backdrop-blur-sm">
+              {[
+                { id: 'pickup', label: 'Pickup', dot: 'bg-emerald-600' },
+                { id: 'dropoff', label: 'Drop-off', dot: 'bg-amber-500' },
+              ].map(mode => {
+                const active = pinTarget === mode.id;
+                return (
+                  <button
+                    type="button"
+                    key={mode.id}
+                    onClick={() => onPinTargetChange?.(mode.id)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer',
+                      active ? 'bg-[#0f523e] text-white' : 'text-slate-600 hover:bg-slate-100',
+                    )}
+                  >
+                    <span className={cn('h-1.5 w-1.5 rounded-full', active ? 'bg-white' : mode.dot)} />
+                    {mode.label}
+                  </button>
+                );
+              })}
             </div>
+
             {distanceKm > 0 && (
-              <span className="shrink-0 rounded-full bg-[#e8f5ef] px-2 py-0.5 text-[10px] font-extrabold text-[#144736] tabular-nums">
+              <span className="rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-slate-800 shadow-sm backdrop-blur-sm tabular-nums">
                 {distanceKm} km
               </span>
             )}
           </div>
-        )
-      )}
-
-      <div className={cn('relative w-full select-none bg-[#e6efe9]', heightClass)}>
-        <div ref={mapElRef} className="h-full w-full" />
+        )}
 
         {interactive && onUseGps && (
           <button
             type="button"
             onClick={onUseGps}
-            title="Use current browser GPS for pickup"
-            className="absolute bottom-2.5 right-2.5 z-[400] inline-flex items-center gap-1 rounded-full border border-emerald-950/10 bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#184a3a] shadow-md transition hover:bg-white active:scale-95 cursor-pointer"
+            title="Use current GPS for pickup"
+            className="absolute bottom-2.5 right-2.5 z-[400] inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-slate-800 shadow-md backdrop-blur-sm transition hover:bg-white active:scale-95 cursor-pointer"
           >
-            <LocateFixed size={12} className="text-emerald-600" />
-            <span>GPS</span>
+            <LocateFixed size={13} className="text-[#0f523e]" />
+            <span>My GPS</span>
           </button>
         )}
       </div>

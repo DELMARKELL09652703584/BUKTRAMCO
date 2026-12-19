@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, Battery, CarFront, Sparkles, X } from 'lucide-react';
+import { Battery, CarFront, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import CorridorFleetMap from '@/components/portal/CorridorFleetMap.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
@@ -9,7 +9,7 @@ import { batteryColor, cn } from '@/lib/utils.js';
 
 function RangeSetting({ label, value, onChange }) {
   return (
-    <label className="block text-[10.5px] font-bold text-[#527369]">
+    <label className="block text-xs font-medium text-slate-600">
       {label}
       <Input
         type="number"
@@ -18,7 +18,7 @@ function RangeSetting({ label, value, onChange }) {
         step="1"
         value={value}
         onChange={e => onChange(e.target.value)}
-        className="mt-1 h-9 text-sm font-extrabold text-[#144736] tabular-nums"
+        className="mt-1 h-9 bg-white text-sm font-bold text-slate-900 tabular-nums"
       />
     </label>
   );
@@ -41,57 +41,69 @@ export default function RangeGuardPanel({
   onAssignUnit,
   onRequestOverride,
 }) {
+  const [showSettings, setShowSettings] = React.useState(false);
+
   return (
     <div className="space-y-5">
       <Card className="portal-surface-card">
-        <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 space-y-0 border-b border-[#edf3f0] pb-4">
+        <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 space-y-0 border-b border-slate-100 pb-4">
           <div>
             <CardTitle>
-              Assign EV Unit {selectedBooking ? <span className="text-[#1f7a5c]">· {selectedBooking.id}</span> : ''}
+              Assign EV Unit {selectedBooking ? <span className="text-[#0f523e]">· {selectedBooking.id}</span> : ''}
             </CardTitle>
             <CardDescription className="mt-1">
-              {selectedBooking ? (
-                <>
-                  Range Guard: Pickup ({policyDraft.pickupEstimateKm} km) + Trip ({selectedBooking.distanceKm} km) + Hub ({policyDraft.chargingAccessKm} km) + Reserve ({policyDraft.reserveKm} km) ={' '}
-                  <strong className="text-[#144736]">{requiredRangeKm} km required</strong>
-                </>
-              ) : 'Select a booking to evaluate eligible EVs.'}
+              {selectedBooking
+                ? <>Minimum range required for this trip: <strong className="text-slate-900">{requiredRangeKm} km</strong></>
+                : 'Select a booking on the left to evaluate available EV units.'}
             </CardDescription>
           </div>
-          {selectedBooking?.status === 'pending' && (
-            <Button size="sm" variant="secondary" onClick={() => onAutoMatch(selectedBooking.id)} className="rounded-xl font-bold">
-              <Sparkles size={13} /> Auto-Match Best EV
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setShowSettings(v => !v)}
+              className="h-8.5 rounded-xl border-slate-200 text-xs font-semibold text-slate-700"
+            >
+              <SlidersHorizontal size={13} /> Buffer Settings
             </Button>
-          )}
-        </CardHeader>
-        <CardContent className="space-y-4 pt-4">
-          <div className="portal-toolbar-well grid gap-2.5 p-3 sm:grid-cols-3">
-            <RangeSetting label="Pickup Estimate (km)" value={policyDraft.pickupEstimateKm} onChange={v => onPolicyUpdate('pickupEstimateKm', v)} />
-            <RangeSetting label="Charging Access (km)" value={policyDraft.chargingAccessKm} onChange={v => onPolicyUpdate('chargingAccessKm', v)} />
-            <RangeSetting label="Safety Reserve (km)" value={policyDraft.reserveKm} onChange={v => onPolicyUpdate('reserveKm', v)} />
+            {selectedBooking?.status === 'pending' && (
+              <Button size="sm" onClick={() => onAutoMatch(selectedBooking.id)} className="h-8.5 rounded-xl bg-[#0f523e] text-xs font-semibold hover:bg-[#0b4030]">
+                <Sparkles size={13} /> Auto-Match
+              </Button>
+            )}
           </div>
+        </CardHeader>
+        <CardContent className="space-y-3.5 pt-4">
+          {showSettings && (
+            <div className="portal-toolbar-well grid gap-2.5 p-3 sm:grid-cols-3">
+              <RangeSetting label="Pickup Estimate (km)" value={policyDraft.pickupEstimateKm} onChange={v => onPolicyUpdate('pickupEstimateKm', v)} />
+              <RangeSetting label="Charging Access (km)" value={policyDraft.chargingAccessKm} onChange={v => onPolicyUpdate('chargingAccessKm', v)} />
+              <RangeSetting label="Safety Reserve (km)" value={policyDraft.reserveKm} onChange={v => onPolicyUpdate('reserveKm', v)} />
+            </div>
+          )}
 
           <div className="max-h-[340px] space-y-2 overflow-y-auto pr-1">
             {units.map(u => {
               const canAssign = ['pending', 'declined'].includes(selectedBooking?.status) && u.eligible;
               const canFallback = ['pending', 'declined'].includes(selectedBooking?.status) && !u.eligible && u.status === 'available' && manualDispatchFallback;
               return (
-                <div key={u.id} className={cn('flex items-center gap-3 rounded-xl border p-3 transition-colors', u.eligible ? 'border-[#d6e8e1] bg-white hover:bg-[#f9fcfb]' : 'border-[#eceeee] bg-[#fafafa] opacity-85')}>
-                  <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', u.eligible ? 'bg-[#e7f5ee] text-[#184a3a]' : 'bg-slate-100 text-slate-500')}>
+                <div key={u.id} className={cn('flex items-center gap-3 rounded-xl border p-3 transition-colors', u.eligible ? 'border-slate-200 bg-white hover:bg-slate-50/70' : 'border-slate-100 bg-slate-50/70 opacity-80')}>
+                  <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', u.eligible ? 'bg-emerald-50 text-[#0f523e]' : 'bg-slate-200/70 text-slate-500')}>
                     <CarFront size={18} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-extrabold text-[#12332c]">{u.id}</span>
-                      <span className="text-xs font-semibold text-[#607f76]">{u.model} · {u.driver}</span>
+                      <span className="font-bold text-slate-900">{u.id}</span>
+                      <span className="text-xs font-medium text-slate-600">{u.model} · {u.driver}</span>
                       {u.eligible && (
-                        <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-700">
-                          +{u.rangeKm - requiredRangeKm} km margin
+                        <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-[#0f523e]">
+                          +{u.rangeKm - requiredRangeKm} km buffer
                         </span>
                       )}
                     </div>
-                    <div className="mt-1.5 flex items-center gap-2.5 text-[11px] font-medium text-[#607f76]">
-                      <span className="inline-flex items-center gap-1 font-bold text-[#144736] tabular-nums">
+                    <div className="mt-1.5 flex items-center gap-2.5 text-xs text-slate-500">
+                      <span className="inline-flex items-center gap-1 font-semibold text-slate-800 tabular-nums">
                         <Battery size={12} /> {u.battery}% · {u.rangeKm} km
                       </span>
                       <Progress
@@ -104,16 +116,16 @@ export default function RangeGuardPanel({
                   </div>
                   <div className="shrink-0 text-right">
                     {u.eligible ? (
-                      <Button size="sm" disabled={!canAssign} onClick={() => onAssignUnit(u.id)} className="h-8.5 rounded-xl text-xs font-bold">
-                        {!['pending', 'declined'].includes(selectedBooking?.status) ? 'Confirmed' : 'Assign EV'}
+                      <Button size="sm" disabled={!canAssign} onClick={() => onAssignUnit(u.id)} className="h-8.5 rounded-xl bg-[#0f523e] text-xs font-semibold hover:bg-[#0b4030]">
+                        {!['pending', 'declined'].includes(selectedBooking?.status) ? 'Confirmed' : 'Assign'}
                       </Button>
                     ) : canFallback ? (
-                      <Button size="sm" variant="outline" onClick={() => onRequestOverride(u)} className="h-8.5 rounded-xl border-amber-300 text-xs font-bold text-amber-800 hover:bg-amber-50">
-                        Fallback Assign
+                      <Button size="sm" variant="outline" onClick={() => onRequestOverride(u)} className="h-8.5 rounded-xl border-amber-300 text-xs font-semibold text-amber-800 hover:bg-amber-50">
+                        Override
                       </Button>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200/70">
-                        <X size={12} /> {u.reason.includes('Range') ? 'Range blocked' : u.status}
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700">
+                        <X size={12} /> {u.reason.includes('Range') ? 'Low range' : u.status}
                       </span>
                     )}
                   </div>
@@ -121,20 +133,15 @@ export default function RangeGuardPanel({
               );
             })}
           </div>
-
-          <p className="text-[11px] font-medium text-[#6d8c83]">
-            <AlertTriangle size={12} className="mr-1 -mt-0.5 inline text-amber-600" />
-            Decision support only; it does not replace the vehicle&apos;s onboard battery management or safety systems.
-          </p>
         </CardContent>
       </Card>
 
       <CorridorFleetMap
         fleet={fleet}
         chargingStations={chargingStations}
-        title="Live fleet & charging hubs (Sayre Hwy corridor)"
-        description="Real-time EV units & charging stations"
-        rightTag="Valencia · Malaybalay · Maramag"
+        title="Live Fleet Map"
+        description="Real-time EV units & charging hubs across Valencia and Malaybalay"
+        rightTag="Sayre Hwy"
       />
     </div>
   );

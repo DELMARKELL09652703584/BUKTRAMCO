@@ -21,23 +21,16 @@ function getInitials(name = '') {
 
 export default function TopBar() {
   const {
-    appSurface, workspace, passengerAuthenticated, driverAuthenticated, webPortalAuthenticated,
-    soundAlertsEnabled, toggleSoundAlerts, currentUser, storageMode, wsConnected,
+    appSurface, workspace, webPortalAuthenticated,
+    soundAlertsEnabled, toggleSoundAlerts, currentUser, wsConnected,
     isOffline, offlineQueue, syncOfflineQueue, loginWithCredentials, logoutWebPortal, toasts,
   } = useApp();
 
   const isMobileSurface = appSurface === 'mobile';
-  const isMobileAuthed = passengerAuthenticated || driverAuthenticated;
   const isWebAuthed = !isMobileSurface && webPortalAuthenticated;
-  const portalLabel = isMobileSurface
-    ? (!isMobileAuthed
-      ? 'Mobile App'
-      : workspace === 'driver'
-        ? 'Driver App'
-        : 'Passenger App')
-    : (appSurface === 'dispatch' || workspace === 'dispatch')
-      ? 'Dispatch Operations Portal'
-      : 'Admin & Operations Portal';
+  const portalLabel = (appSurface === 'dispatch' || workspace === 'dispatch')
+    ? 'Dispatch Console'
+    : 'Operations & Admin';
 
   const [authOpen, setAuthOpen] = React.useState(false);
   const [email, setEmail] = React.useState('');
@@ -60,64 +53,67 @@ export default function TopBar() {
 
   return (
     <>
-      <header className={cn(
-        'sticky top-0 z-40 border-b border-emerald-950/[0.08] bg-white/95 shadow-[0_1px_10px_-3px_rgba(15,42,36,0.06)] backdrop-blur-md',
-        isMobileSurface && 'hidden sm:block',
-      )}>
-        <div className="mx-auto flex max-w-[1640px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#195340] to-[#0f3328] text-white shadow-sm shadow-emerald-950/20 sm:h-10 sm:w-10">
-              <Zap size={18} fill="currentColor" />
-            </div>
-            <div className="min-w-0 leading-tight">
-              <div className="flex items-center gap-2">
-                <span className="truncate text-sm font-extrabold tracking-[0.12em] text-[#0f2922] sm:text-[15px]">
+      {!isMobileSurface && (
+        <header className="sticky top-0 z-40 h-14 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+          <div className="mx-auto flex h-full max-w-[1640px] items-center justify-between gap-3 px-4 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-[#0f523e] text-white shadow-xs">
+                <Zap size={16} fill="currentColor" />
+              </div>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="truncate text-sm font-bold tracking-tight text-slate-900 sm:text-[15px]">
                   BUKTRAMCO
                 </span>
-                <span className="hidden rounded-full border border-[#d6e5df] bg-[#f4f9f6] px-2.5 py-0.5 text-[10.5px] font-bold text-[#2b574b] md:inline-flex items-center gap-1.5">
-                  <span className={cn('h-1.5 w-1.5 rounded-full', wsConnected ? 'animate-pulse bg-emerald-600' : 'bg-amber-500')} />
-                  {storageMode === 'supabase' ? 'Cloud DB' : 'Local DB'} · {wsConnected ? 'Live' : 'Syncing'}
+                <span className="hidden h-4 w-px bg-slate-200 sm:inline-block" />
+                <span className="hidden truncate text-xs font-medium text-slate-500 sm:inline">
+                  {portalLabel}
                 </span>
               </div>
-              <div className="truncate text-[11px] font-semibold text-[#5b7a72]">{portalLabel}</div>
+
+              {isOffline && (
+                <Badge variant="warning" className="gap-1 text-[11px]">
+                  <CloudOff size={11} /> <span className="hidden sm:inline">Offline</span> ({offlineQueue.length})
+                </Badge>
+              )}
+
+              {offlineQueue.length > 0 && !isOffline && (
+                <Button size="sm" variant="secondary" onClick={syncOfflineQueue} className="h-8 px-2.5 text-xs font-semibold">
+                  <RefreshCw size={12} /> Sync ({offlineQueue.length})
+                </Button>
+              )}
             </div>
 
-            {isOffline && (
-              <Badge variant="warning" className="gap-1 text-[10.5px]">
-                <CloudOff size={11} /> <span className="hidden sm:inline">Offline</span> ({offlineQueue.length})
-              </Badge>
-            )}
+            <div className="flex shrink-0 items-center justify-end gap-2">
+              {isWebAuthed && (
+                <>
+                  <div
+                    title={wsConnected ? 'Real-time updates active' : 'Reconnecting'}
+                    className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 md:inline-flex"
+                  >
+                    <span className={cn('h-1.5 w-1.5 rounded-full', wsConnected ? 'bg-emerald-500' : 'bg-amber-500')} />
+                    <span>{wsConnected ? 'Live' : 'Syncing'}</span>
+                  </div>
 
-            {offlineQueue.length > 0 && !isOffline && (
-              <Button size="sm" variant="secondary" onClick={syncOfflineQueue} className="h-8 px-2.5 text-[11px] font-bold">
-                <RefreshCw size={12} /> Sync ({offlineQueue.length})
-              </Button>
-            )}
-          </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => toggleSoundAlerts(!soundAlertsEnabled)}
+                    title={soundAlertsEnabled ? 'Sound alerts enabled' : 'Sound alerts muted'}
+                    className="h-8.5 gap-1.5 rounded-lg border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    {soundAlertsEnabled ? <Bell size={14} className="text-emerald-600" /> : <BellOff size={14} className="text-slate-400" />}
+                    <span className="hidden lg:inline">{soundAlertsEnabled ? 'Alerts' : 'Muted'}</span>
+                  </Button>
 
-          <div className="flex shrink-0 items-center justify-end gap-2">
-            {isWebAuthed && (
-              <>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => toggleSoundAlerts(!soundAlertsEnabled)}
-                  title={soundAlertsEnabled ? 'Sound alerts enabled' : 'Sound alerts muted'}
-                  className="h-9 gap-1.5 rounded-xl border-[#d5e5de] bg-white px-3 text-xs font-bold text-[#184a3a] hover:bg-[#f2f8f5]"
-                >
-                  {soundAlertsEnabled ? <Bell size={14} className="text-emerald-600" /> : <BellOff size={14} className="text-slate-400" />}
-                  <span className="hidden lg:inline">{soundAlertsEnabled ? 'Alerts On' : 'Muted'}</span>
-                </Button>
-
-                <Dialog open={authOpen} onOpenChange={setAuthOpen}>
-                  <DialogTrigger asChild>
-                    <button
-                      type="button"
-                      className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#cfe0d9] bg-[#f6faf8] px-2.5 pr-3 text-left transition hover:border-[#184a3a]/35 hover:bg-[#ecf5f1] cursor-pointer"
-                    >
-                      <span className="flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-lg bg-[#184a3a] text-[10.5px] font-extrabold text-white">
-                        {getInitials(currentUser?.fullName)}
+                  <Dialog open={authOpen} onOpenChange={setAuthOpen}>
+                    <DialogTrigger asChild>
+                      <button
+                        type="button"
+                        className="inline-flex h-8.5 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2 pr-2.5 text-left transition hover:bg-slate-50 cursor-pointer"
+                      >
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#0f523e] text-[10px] font-bold text-white">
+                          {getInitials(currentUser?.fullName)}
                       </span>
                       <span className="hidden min-w-0 sm:block">
                         <span className="block max-w-[130px] truncate text-xs font-bold leading-none text-[#102924]">
@@ -198,8 +194,8 @@ export default function TopBar() {
                   size="sm"
                   variant="outline"
                   onClick={logoutWebPortal}
-                  title="Sign out of Admin Portal"
-                  className="h-9 gap-1.5 rounded-xl border-rose-200 bg-white px-3 text-xs font-bold text-rose-700 hover:bg-rose-50"
+                  title="Sign out of Web Portal"
+                  className="h-8.5 gap-1.5 rounded-lg border-rose-200 bg-white px-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
                 >
                   <LogOut size={13} />
                   <span className="hidden md:inline">Sign Out</span>
@@ -209,13 +205,14 @@ export default function TopBar() {
           </div>
         </div>
       </header>
+      )}
 
       {/* Toasts */}
       <div
         aria-live="polite"
         className={cn(
           'pointer-events-none fixed left-4 right-4 z-50 ml-auto flex w-auto max-w-[360px] flex-col gap-2',
-          isMobileSurface ? 'top-16 sm:top-20' : 'top-20',
+          isMobileSurface ? 'top-4 sm:top-6' : 'top-16',
         )}
       >
         {toasts.map(t => (
@@ -223,7 +220,7 @@ export default function TopBar() {
             key={t.id}
             className={cn(
               'pointer-events-auto rounded-xl border px-4 py-3 text-sm font-medium text-white shadow-lg',
-              t.tone === 'error' ? 'border-rose-300 bg-rose-700' : 'border-[#cfe3da] bg-[#163a3a]',
+              t.tone === 'error' ? 'border-rose-300 bg-rose-700' : 'border-slate-700 bg-slate-900',
             )}
           >
             {t.text}

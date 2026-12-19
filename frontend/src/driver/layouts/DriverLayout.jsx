@@ -12,8 +12,6 @@ export default function DriverLayout({
   activeDriver,
   canUpdateAvailability,
   driverOnline,
-  currentBattery,
-  activeCharging,
   pendingCount,
   scheduledCount,
   activeTab,
@@ -55,12 +53,11 @@ export default function DriverLayout({
     <MobileShell
       brandSubtitle={
         isAuthenticated
-          ? `${vehicle?.id || 'EV'} · ${vehicle?.plate || 'TAXI'} · DRIVER`
-          : 'DRIVER PORTAL · ADMIN PROVISIONED'
+          ? `${vehicle?.id || 'EV Unit'} · ${vehicle?.plate || 'Taxi'}`
+          : 'Cooperative Driver Portal'
       }
+      showHeader={isAuthenticated}
       headerRight={headerRight}
-      batteryPct={currentBattery}
-      charging={Boolean(activeCharging)}
       tabs={isAuthenticated ? navTabs : []}
       activeTab={activeTab}
       onTabChange={onTabChange}

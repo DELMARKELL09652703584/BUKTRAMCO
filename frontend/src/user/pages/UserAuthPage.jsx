@@ -1,16 +1,17 @@
 import React from 'react';
 import {
-  ArrowRight, Car, KeyRound, Lock, Mail, Phone, ShieldCheck, User, Zap,
+  ArrowRight, Car, KeyRound, Lock, Mail, Navigation, Phone, User,
 } from 'lucide-react';
 import { useApp } from '@/app/context.jsx';
 import ForgotPasswordPanel from '@/components/mobile/ForgotPasswordPanel.jsx';
 import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { AuthField, PrivacyConsentCheck } from '@/user/components/AuthFields.jsx';
+import { cn } from '@/lib/utils.js';
 
 /**
- * Clean, balanced, responsive Sign In & Register screen for Riders
- * and Admin-provisioned Cooperative Drivers.
+ * Clean, uncluttered Mobile Sign In & Registration experience for Passengers
+ * and Admin-provisioned BUKTRAMCO Drivers.
  */
 export default function UserAuthPage({
   authMode,
@@ -45,7 +46,7 @@ export default function UserAuthPage({
 
   async function handleSendOtp() {
     if (!regEmail.trim()) {
-      setOtpNote('Enter your email address first before requesting OTP.');
+      setOtpNote('Enter your email address first.');
       return;
     }
     setOtpBusy(true);
@@ -53,7 +54,7 @@ export default function UserAuthPage({
     try {
       const res = await requestRegistrationOtp({ email: regEmail, phone: regPhone });
       setOtpRequested(Boolean(res?.otpRequired));
-      setOtpNote(res?.message || 'Verification status updated.');
+      setOtpNote(res?.message || 'Verification ready.');
     } catch (err) {
       setOtpNote(err.message);
     } finally {
@@ -62,35 +63,56 @@ export default function UserAuthPage({
   }
 
   return (
-    <div className="relative mx-auto flex min-h-full w-full max-w-[400px] flex-col justify-center py-2">
-      {/* Subtle atmospheric glow on light surface */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-2 h-36 w-64 -translate-x-1/2 rounded-full bg-emerald-200/35 blur-3xl"
-      />
-
-      <div className="relative space-y-4">
-        {/* Clean Light Brand Header (no heavy box banner) */}
+    <div className="mx-auto flex min-h-full w-full max-w-[390px] flex-col justify-center py-3">
+      <div className="space-y-5">
+        {/* Clean Minimal Brand Hero */}
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1b5a45] to-[#0f362a] text-white shadow-[0_10px_24px_-6px_rgba(24,74,58,0.45)] ring-4 ring-white">
-            <Zap size={21} fill="currentColor" className="text-emerald-200" />
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0f523e] text-white shadow-md shadow-emerald-950/15">
+            <Navigation size={20} strokeWidth={2.2} />
           </div>
-          <h1 className="mt-3 text-[20px] font-extrabold tracking-tight text-[#102924]">
-            {mode === 'login' ? 'Sign in to BUKTRAMCO' : mode === 'forgot' ? 'Reset Password' : 'Create Rider Account'}
+          <h1 className="mt-3 text-xl font-bold tracking-tight text-slate-900">
+            {mode === 'forgot' ? 'Reset password' : 'BUKTRAMCO EV Taxi'}
           </h1>
-          <p className="mt-0.5 text-[11.5px] font-medium text-[#5c7d73]">
+          <p className="mt-1 text-xs text-slate-500">
             {mode === 'login'
-              ? 'Rider & Driver Portal · Valencia & Malaybalay EV Taxi'
+              ? 'Book electric rides across Valencia & Malaybalay'
               : mode === 'forgot'
-                ? 'Verify your registered email with a 6-digit reset code'
-                : 'Book clean electric taxis and track verified receipts'}
+                ? 'Verify your registered email to reset access'
+                : 'Create your free passenger account in seconds'}
           </p>
         </div>
+
+        {/* Clean Top Sign In / Register Switcher */}
+        {mode !== 'forgot' && (
+          <div className="grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-xs">
+            {[
+              { id: 'login', label: 'Sign in' },
+              { id: 'register', label: 'Create account' },
+            ].map(tab => {
+              const active = mode === tab.id;
+              return (
+                <button
+                  type="button"
+                  key={tab.id}
+                  onClick={() => setAuthMode(tab.id)}
+                  className={cn(
+                    'rounded-xl py-2 text-xs font-semibold transition cursor-pointer',
+                    active
+                      ? 'bg-[#0f523e] text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {errorMessage && (
           <div
             role="alert"
-            className="rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 shadow-xs"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
           >
             {errorMessage}
           </div>
@@ -105,12 +127,12 @@ export default function UserAuthPage({
         ) : mode === 'login' ? (
           <form
             onSubmit={onLogin}
-            className="space-y-4 rounded-3xl border border-emerald-950/[0.07] bg-white p-5 shadow-[0_14px_34px_-12px_rgba(15,42,42,0.1)] sm:p-6"
+            className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs"
           >
             <div className="space-y-3.5">
               <AuthField
                 id="user-login-email"
-                label="Email Address"
+                label="Email"
                 icon={Mail}
                 type="email"
                 value={loginEmail}
@@ -127,7 +149,7 @@ export default function UserAuthPage({
                   <button
                     type="button"
                     onClick={() => setAuthMode('forgot')}
-                    className="font-bold text-[#184a3a] hover:underline cursor-pointer"
+                    className="font-semibold text-[#0f523e] hover:underline cursor-pointer"
                   >
                     Forgot password?
                   </button>
@@ -136,7 +158,7 @@ export default function UserAuthPage({
                 type="password"
                 value={loginPass}
                 onChange={e => setLoginPass(e.target.value)}
-                placeholder="Enter your password"
+                placeholder="Enter password"
                 autoComplete="current-password"
                 required
               />
@@ -145,37 +167,21 @@ export default function UserAuthPage({
             <Button
               type="submit"
               disabled={submitting}
-              className="user-cta-gradient h-12 w-full gap-2 rounded-2xl text-[13.5px] font-extrabold shadow-[0_10px_22px_-8px_rgba(24,74,58,0.45)] transition hover:brightness-105 active:scale-[0.99]"
+              className="h-12 w-full gap-2 rounded-xl bg-[#0f523e] text-sm font-semibold text-white shadow-xs hover:bg-[#0b4030]"
             >
-              <span>{submitting ? 'Signing in...' : 'Sign In'}</span>
+              <span>{submitting ? 'Signing in...' : 'Sign in'}</span>
               <ArrowRight size={16} />
             </Button>
 
-            <div className="flex items-center gap-2.5 rounded-2xl border border-[#dfece6] bg-[#f6faf8] p-3 text-[11px] leading-snug text-[#42665b]">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e4f2eb] text-[#184a3a]">
-                <Car size={15} />
-              </div>
-              <div>
-                <div className="font-extrabold text-[#144736]">Cooperative Drivers</div>
-                <div className="text-[10.5px] text-[#587c71]">Sign in directly with credentials issued by Admin.</div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-center gap-1 border-t border-emerald-950/[0.06] pt-3.5 text-xs font-medium text-[#5c7c73]">
-              <span>New passenger?</span>
-              <button
-                type="button"
-                onClick={() => setAuthMode('register')}
-                className="font-extrabold text-[#184a3a] underline-offset-4 hover:underline cursor-pointer"
-              >
-                Register free account
-              </button>
+            <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 text-xs text-slate-600">
+              <Car size={15} className="shrink-0 text-[#0f523e]" />
+              <span>Drivers can sign in using credentials issued by Admin.</span>
             </div>
           </form>
         ) : (
           <form
             onSubmit={onRegister}
-            className="space-y-3.5 rounded-3xl border border-emerald-950/[0.07] bg-white p-5 shadow-[0_14px_34px_-12px_rgba(15,42,42,0.1)] sm:p-6"
+            className="space-y-3.5 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs"
           >
             <div className="space-y-3">
               <AuthField
@@ -191,7 +197,7 @@ export default function UserAuthPage({
 
               <AuthField
                 id="user-reg-email"
-                label="Email Address"
+                label="Email"
                 icon={Mail}
                 type="email"
                 value={regEmail}
@@ -222,38 +228,38 @@ export default function UserAuthPage({
                 minLength={6}
                 value={regPass}
                 onChange={e => setRegPass(e.target.value)}
-                placeholder="Create a strong password"
+                placeholder="Create a password"
                 autoComplete="new-password"
                 required
               />
 
-              <div className="space-y-2 rounded-2xl border border-[#dfece6] bg-[#f7faf9] p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-[#1d4239]">
-                    Contact Verification {otpProviderConfigured ? '(OTP Required)' : '(Optional)'}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={otpBusy}
-                    onClick={handleSendOtp}
-                    className="rounded-lg bg-[#e4f2eb] px-3 py-1.5 text-[11px] font-bold text-[#184a3a] transition hover:bg-[#d5ece0] cursor-pointer"
-                  >
-                    {otpBusy ? 'Sending...' : 'Send OTP Code'}
-                  </button>
+              {otpProviderConfigured && (
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-700">Email / SMS Verification</span>
+                    <button
+                      type="button"
+                      disabled={otpBusy}
+                      onClick={handleSendOtp}
+                      className="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-[#0f523e] hover:bg-emerald-100 cursor-pointer"
+                    >
+                      {otpBusy ? 'Sending...' : 'Send Code'}
+                    </button>
+                  </div>
+                  {otpRequested && (
+                    <AuthField
+                      id="user-reg-otp"
+                      label="6-Digit Code"
+                      icon={KeyRound}
+                      value={regOtp}
+                      onChange={e => setRegOtp?.(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="Enter 6-digit OTP"
+                      required
+                    />
+                  )}
+                  {otpNote && <p className="text-[11px] text-slate-600">{otpNote}</p>}
                 </div>
-                {otpRequested && (
-                  <AuthField
-                    id="user-reg-otp"
-                    label="6-Digit OTP Code"
-                    icon={KeyRound}
-                    value={regOtp}
-                    onChange={e => setRegOtp?.(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="Enter 6-digit OTP"
-                    required
-                  />
-                )}
-                {otpNote && <p className="text-[10.5px] font-medium text-[#3b6659]">{otpNote}</p>}
-              </div>
+              )}
             </div>
 
             <PrivacyConsentCheck
@@ -265,27 +271,11 @@ export default function UserAuthPage({
             <Button
               type="submit"
               disabled={submitting}
-              className="user-cta-gradient h-12 w-full gap-2 rounded-2xl text-[13.5px] font-extrabold shadow-[0_10px_22px_-8px_rgba(24,74,58,0.45)] transition hover:brightness-105 active:scale-[0.99]"
+              className="h-12 w-full gap-2 rounded-xl bg-[#0f523e] text-sm font-semibold text-white shadow-xs hover:bg-[#0b4030]"
             >
-              <span>{submitting ? 'Creating Account...' : 'Create Passenger Account'}</span>
+              <span>{submitting ? 'Creating account...' : 'Create Account'}</span>
               <ArrowRight size={16} />
             </Button>
-
-            <div className="flex items-center justify-center gap-1.5 text-[10.5px] font-medium text-[#608077]">
-              <ShieldCheck size={12} className="text-[#184a3a]" />
-              <span>Driver accounts are provisioned by BUKTRAMCO Admin</span>
-            </div>
-
-            <div className="flex items-center justify-center gap-1 border-t border-emerald-950/[0.06] pt-3 text-xs font-medium text-[#5c7c73]">
-              <span>Already registered?</span>
-              <button
-                type="button"
-                onClick={() => setAuthMode('login')}
-                className="font-extrabold text-[#184a3a] underline-offset-4 hover:underline cursor-pointer"
-              >
-                Sign in instead
-              </button>
-            </div>
           </form>
         )}
 

@@ -26,16 +26,16 @@ export function AuthField({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <Label htmlFor={id} className="text-[11.5px] font-bold tracking-tight text-[#2e5248]">
+        <Label htmlFor={id} className="text-xs font-semibold text-slate-700">
           {label}
         </Label>
         {hint && (
-          <span className="text-[10.5px] font-semibold text-[#5a8578]">{hint}</span>
+          <span className="text-[11px] font-medium text-slate-500">{hint}</span>
         )}
       </div>
-      <div className="group flex h-12 items-center gap-2.5 rounded-2xl border border-[#d6e5de] bg-[#f7faf9] px-2.5 transition-all focus-within:border-[#184a3a] focus-within:bg-white focus-within:shadow-[0_4px_14px_-4px_rgba(24,74,58,0.16)] focus-within:ring-3 focus-within:ring-emerald-950/10">
+      <div className="group flex h-11.5 items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 transition-all focus-within:border-[#0f523e] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0f523e]/15">
         {Icon && (
-          <span className="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-xl bg-[#e9f2ee] text-[#3f6b5e] transition-colors group-focus-within:bg-[#184a3a] group-focus-within:text-white">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition-colors group-focus-within:bg-emerald-50 group-focus-within:text-[#0f523e]">
             <Icon size={15} />
           </span>
         )}
@@ -48,14 +48,14 @@ export function AuthField({
           required={required}
           minLength={minLength}
           autoComplete={autoComplete}
-          className="h-full min-w-0 flex-1 bg-transparent px-1 text-[13.5px] font-medium text-[#102924] placeholder:text-[#90aba2] focus:outline-none"
+          className="h-full min-w-0 flex-1 bg-transparent px-1 text-[13.5px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
         />
         {isPassword && (
           <button
             type="button"
             aria-label={showPassword ? 'Hide password' : 'Show password'}
             onClick={() => setShowPassword(v => !v)}
-            className="mr-0.5 shrink-0 rounded-lg p-1.5 text-[#6e8f85] transition hover:bg-[#e8f2ee] hover:text-[#184a3a] cursor-pointer"
+            className="mr-0.5 shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
           >
             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>

@@ -9,19 +9,19 @@ function QuickAction({ icon: Icon, label, sub, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="group flex flex-col items-center gap-1 rounded-2xl border border-emerald-950/[0.07] bg-white px-2 py-3 text-center shadow-xs transition hover:-translate-y-0.5 hover:border-[#b9d4c9] hover:bg-[#f8fcf9] cursor-pointer"
+      className="group flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200/90 bg-white px-2 py-3 text-center shadow-xs transition hover:border-[#0f523e]/35 hover:bg-slate-50/70 cursor-pointer"
     >
-      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ebf6f1] text-[#184a3a] transition group-hover:bg-[#184a3a] group-hover:text-white">
+      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-[#0f523e] transition group-hover:bg-[#0f523e] group-hover:text-white">
         <Icon size={17} />
       </div>
-      <span className="mt-0.5 text-[11px] font-extrabold text-[#163a35]">{label}</span>
-      {sub && <span className="text-[9.5px] font-medium text-[#6d8c83]">{sub}</span>}
+      <span className="text-xs font-semibold text-slate-900">{label}</span>
+      {sub && <span className="text-[11px] text-slate-500">{sub}</span>}
     </button>
   );
 }
 
 /**
- * Passenger Home Page displaying corridor greeting, ride booking form,
+ * Passenger Home Page displaying calm greeting, progressive ride booking flow,
  * active tracking card, or completed trip receipt.
  */
 export default function UserHomePage({
@@ -39,23 +39,18 @@ export default function UserHomePage({
   onNavigateTab,
 }) {
   return (
-    <div className="space-y-3.5">
-      <div className="flex items-start justify-between gap-2">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#e3f3ec] px-2.5 py-0.5 text-[9.5px] font-extrabold tracking-[0.12em] text-[#144736]">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-            VALENCIA ↔ MALAYBALAY
-          </div>
-          <h2 className="mt-1.5 text-[23px] font-extrabold leading-tight tracking-tight text-[#102924]">
-            Hello, <span className="text-[#1b6d50]">{firstName}</span>
+          <h2 className="text-[22px] font-bold leading-tight tracking-tight text-slate-900">
+            Hello, <span className="text-[#0f523e]">{firstName}</span>
           </h2>
+          <p className="mt-0.5 text-xs text-slate-500">Valencia ↔ Malaybalay corridor</p>
         </div>
-        <div className="mt-1 rounded-xl border border-emerald-950/[0.08] bg-white px-2.5 py-1.5 text-right shadow-xs">
-          <div className="text-[9px] font-bold uppercase tracking-wider text-[#6d8c83]">Nearby Fleet</div>
-          <div className="text-xs font-extrabold text-[#144736] tabular-nums">
-            {eligibleDriversCount} EVs ready
-          </div>
-        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-[#0f523e] tabular-nums">
+          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          {eligibleDriversCount} EVs ready
+        </span>
       </div>
 
       {!showTracking && !showReceipt && canCreateRide && (
@@ -71,7 +66,7 @@ export default function UserHomePage({
       )}
 
       {!showTracking && !showReceipt && (
-        <div className="grid grid-cols-3 gap-2.5 pt-0.5">
+        <div className="grid grid-cols-3 gap-2.5 pt-1">
           <QuickAction icon={Route} label="My Trips" sub={`${passengerTripsCount} total`} onClick={() => onNavigateTab('trips')} />
           <QuickAction icon={Wallet} label="Payments" sub={`${passengerPaymentsCount} receipts`} onClick={() => onNavigateTab('payments')} />
           <QuickAction icon={Shield} label="Account" sub="Profile & ID" onClick={() => onNavigateTab('account')} />

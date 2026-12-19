@@ -73,20 +73,20 @@ export default function AdminOverviewPage({
 
   return (
     <div className="space-y-5">
-      {/* First-Time Friendly Daily Summary & Actionable Queues Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d6e7df] bg-gradient-to-r from-[#f2faf6] via-white to-[#f7fbf9] px-5 py-3.5 shadow-xs">
+      {/* Compact Attention Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white px-4 py-3 shadow-xs">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e3f4ec] text-[#184a3a]">
-            {reviewItems.length > 0 ? <AlertTriangle size={17} className="text-amber-600" /> : <CheckCircle2 size={17} className="text-emerald-600" />}
+          <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#0f523e]">
+            {reviewItems.length > 0 ? <AlertTriangle size={16} className="text-amber-600" /> : <CheckCircle2 size={16} className="text-emerald-600" />}
           </div>
           <div>
-            <div className="text-[13px] font-bold text-[#102924]">
-              {reviewItems.length > 0 ? 'Items needing your attention today' : 'All queues clear — operations running smoothly'}
+            <div className="text-[13px] font-semibold text-slate-900">
+              {reviewItems.length > 0 ? 'Items needing review today' : 'All queues clear'}
             </div>
-            <div className="text-xs text-[#597970]">
+            <div className="text-xs text-slate-500">
               {reviewItems.length > 0
-                ? 'Click any item on the right to jump directly to the queue.'
-                : 'No pending remittances, urgent alerts, or stalled bookings at the moment.'}
+                ? 'Select a queue item on the right to jump straight in.'
+                : 'No pending remittances, urgent tickets, or stalled bookings.'}
             </div>
           </div>
         </div>
@@ -99,7 +99,7 @@ export default function AdminOverviewPage({
                 size="sm"
                 variant="outline"
                 onClick={() => onNavigate(item.id)}
-                className="h-8 gap-1.5 rounded-xl border-[#cde0d8] bg-white px-3 text-xs font-bold text-[#184a3a] hover:bg-[#e9f5ef]"
+                className="h-8 gap-1.5 rounded-xl border-slate-200 bg-slate-50/70 px-3 text-xs font-semibold text-slate-800 hover:bg-emerald-50 hover:text-[#0f523e]"
               >
                 <span>{item.label}</span>
                 <ArrowRight size={12} />
@@ -126,7 +126,7 @@ export default function AdminOverviewPage({
             icon={CarFront}
             label="Active EV Fleet"
             value={`${stats.activeFleet} / ${stats.totalFleet}`}
-            note={`${stats.available} ready in service corridor`}
+            note={`${stats.available} ready in corridor`}
             tone="emerald"
           />
         )}
@@ -165,8 +165,8 @@ export default function AdminOverviewPage({
           <PortalStatCard
             icon={ShieldCheck}
             label="User Accounts"
-            value="RBAC Active"
-            note="10-role cooperative security"
+            value="Active"
+            note="Role access configured"
             tone="emerald"
             onClick={() => onNavigate('users')}
             actionLabel="Accounts"
@@ -196,45 +196,30 @@ export default function AdminOverviewPage({
         )}
       </div>
 
-      {/* Quick Actions Strip */}
+      {/* Inline Quick Action Pills (no heavy extra card wrapper) */}
       {quickActions.length > 0 && (
-        <div className="rounded-2xl border border-emerald-950/[0.08] bg-white p-4 shadow-[0_1px_2px_rgba(15,42,36,0.04),0_8px_22px_-12px_rgba(15,42,36,0.08)] sm:p-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#53736a]">
-              Quick Shortcuts
-            </span>
-            <span className="text-xs font-medium text-[#6f8e85]">
-              Most frequent tasks for your role
-            </span>
-          </div>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(195px,1fr))]">
-            {quickActions.map(action => {
-              const Icon = action.icon;
-              return (
-                <button
-                  type="button"
-                  key={action.id}
-                  onClick={() => onNavigate(action.id)}
-                  className="group flex items-center gap-3 rounded-xl border border-[#dfe9e4] bg-[#f8fbfa] px-3.5 py-3 text-left transition hover:border-[#184a3a]/35 hover:bg-[#edf6f1] cursor-pointer"
-                >
-                  <div className="flex h-9.5 w-9.5 shrink-0 items-center justify-center rounded-xl bg-white text-[#184a3a] shadow-xs ring-1 ring-emerald-950/5 transition group-hover:bg-[#184a3a] group-hover:text-white">
-                    <Icon size={16} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate text-[13px] font-bold text-[#102924]">{action.label}</span>
-                      {action.badge > 0 && (
-                        <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
-                          {action.badge}
-                        </span>
-                      )}
-                    </div>
-                    <div className="truncate text-[11px] font-medium text-[#5e7e75]">{action.desc}</div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-xs font-medium text-slate-500">Quick actions:</span>
+          {quickActions.map(action => {
+            const Icon = action.icon;
+            return (
+              <button
+                type="button"
+                key={action.id}
+                onClick={() => onNavigate(action.id)}
+                title={action.desc}
+                className="group inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-[#0f523e]/40 hover:bg-emerald-50/40 hover:text-slate-900 cursor-pointer"
+              >
+                <Icon size={14} className="text-[#0f523e]" />
+                <span>{action.label}</span>
+                {action.badge > 0 && (
+                  <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                    {action.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
 

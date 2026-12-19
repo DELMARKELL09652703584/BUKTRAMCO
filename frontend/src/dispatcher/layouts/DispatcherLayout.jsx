@@ -2,14 +2,33 @@ import React from 'react';
 import {
   AlertTriangle, CarFront, Clock, FileBarChart2, LifeBuoy, Navigation, Phone, PlusCircle, Radio, Users,
 } from 'lucide-react';
-import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Switch } from '@/components/ui/switch.jsx';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs.jsx';
+import { cn } from '@/lib/utils.js';
+
+function MetricPill({ icon: Icon, label, value, tone = 'slate' }) {
+  const colors = {
+    amber: 'border-amber-200/80 bg-amber-50/70 text-amber-900',
+    sky: 'border-sky-200/80 bg-sky-50/70 text-sky-900',
+    emerald: 'border-emerald-200/80 bg-emerald-50/70 text-emerald-900',
+    rose: 'border-rose-200/80 bg-rose-50/70 text-rose-900',
+    slate: 'border-slate-200 bg-white text-slate-900',
+  };
+  return (
+    <div className={cn('flex items-center gap-2.5 rounded-xl border px-3.5 py-2 shadow-xs', colors[tone] || colors.slate)}>
+      <Icon size={15} className="shrink-0 opacity-80" />
+      <div className="flex items-baseline gap-2">
+        <span className="text-base font-bold tabular-nums">{value}</span>
+        <span className="text-xs font-medium opacity-75">{label}</span>
+      </div>
+    </div>
+  );
+}
 
 /**
- * Dispatcher workspace layout shell containing the command header, live dispatch KPIs,
- * and tab strip across queue/Range Guard, drivers, vehicles, and reports.
+ * Dispatcher workspace shell featuring a slim editorial command bar,
+ * compact inline metrics strip, and immediate tab views.
  */
 export default function DispatcherLayout({
   manualDispatchFallback,
@@ -27,22 +46,18 @@ export default function DispatcherLayout({
 }) {
   return (
     <div className="mx-auto max-w-[1600px] space-y-5 px-4 py-5 sm:px-6">
-      <div className="dispatcher-command-header flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/90 pb-4">
         <div className="min-w-0">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#e8f4ee] px-2.5 py-0.5 text-[10px] font-extrabold tracking-[0.14em] text-[#144736]">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-            BUKTRAMCO · DISPATCH OPERATIONS DESK
-          </div>
-          <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0f2922] sm:text-[26px]">
-            Dispatch Command Center
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            Dispatch Console
           </h1>
-          <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[#58786f]">
-            Manage live ride queues, automated EV Range Guard matching, driver &amp; fleet monitoring, hotline/street-hail entries, and operational SLA reports.
+          <p className="mt-1 text-[13px] text-slate-500">
+            Assign EV units, monitor live route coverage, and manage hotline or street-hail bookings.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex h-9.5 items-center gap-2 rounded-xl border border-[#dce8e3] bg-[#f7faf9] px-3 text-xs font-bold text-[#355a50]">
+          <div className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-xs">
             <Radio size={14} className={manualDispatchFallback ? 'text-amber-600' : 'text-emerald-600'} />
             <span>Manual Fallback</span>
             <Switch
@@ -51,29 +66,29 @@ export default function DispatcherLayout({
               aria-label="Toggle manual dispatch fallback"
             />
           </div>
-          <Button variant="outline" size="sm" onClick={onOpenStreetHail} className="h-9.5 rounded-xl font-bold">
+          <Button variant="outline" size="sm" onClick={onOpenStreetHail} className="h-9 rounded-xl border-slate-200 bg-white font-semibold text-slate-700">
             <PlusCircle size={14} /> Log Street Hail
           </Button>
-          <Button size="sm" onClick={onOpenHotline} className="h-9.5 rounded-xl font-bold">
-            <Phone size={14} /> New Hotline Booking
+          <Button size="sm" onClick={onOpenHotline} className="h-9 rounded-xl bg-[#0f523e] font-semibold hover:bg-[#0b4030]">
+            <Phone size={14} /> Hotline Booking
           </Button>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <PortalStatCard icon={Clock} label="Pending Queue" value={pendingCount} note="Awaiting response or dispatch" tone="amber" />
-        <PortalStatCard icon={Navigation} label="Active Rides" value={activeTripCount} note="Confirmed / en route / in progress" tone="sky" />
-        <PortalStatCard icon={CarFront} label="Available EVs" value={`${availableUnitsCount} / ${fleetCount}`} note="Ready for corridor assignment" tone="emerald" />
-        <PortalStatCard icon={AlertTriangle} label="Charging / Hold" value={attentionUnitsCount} note="Charging, low battery, or service" tone="rose" />
+      <div className="flex flex-wrap items-center gap-2.5">
+        <MetricPill icon={Clock} label="Pending" value={pendingCount} tone="amber" />
+        <MetricPill icon={Navigation} label="Active Rides" value={activeTripCount} tone="sky" />
+        <MetricPill icon={CarFront} label="Available EVs" value={`${availableUnitsCount} / ${fleetCount}`} tone="emerald" />
+        <MetricPill icon={AlertTriangle} label="Charging / Hold" value={attentionUnitsCount} tone="rose" />
       </div>
 
       <Tabs defaultValue="console" className="space-y-4">
         <TabsList className="flex-wrap">
-          <TabsTrigger value="console"><Radio size={14} /> Dispatch &amp; Range Guard</TabsTrigger>
-          <TabsTrigger value="drivers"><Users size={14} /> Driver Monitoring ({driversCount})</TabsTrigger>
-          <TabsTrigger value="vehicles"><CarFront size={14} /> Vehicle Monitoring ({fleetCount})</TabsTrigger>
+          <TabsTrigger value="console"><Radio size={14} /> Queue &amp; Assignment</TabsTrigger>
+          <TabsTrigger value="drivers"><Users size={14} /> Drivers ({driversCount})</TabsTrigger>
+          <TabsTrigger value="vehicles"><CarFront size={14} /> Vehicles ({fleetCount})</TabsTrigger>
           <TabsTrigger value="support"><LifeBuoy size={14} /> Support ({openSupportCount})</TabsTrigger>
-          <TabsTrigger value="reports"><FileBarChart2 size={14} /> Operational Reports</TabsTrigger>
+          <TabsTrigger value="reports"><FileBarChart2 size={14} /> Reports</TabsTrigger>
         </TabsList>
 
         {children}

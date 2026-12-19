@@ -67,7 +67,8 @@ export default function UserLayout({
 
   return (
     <MobileShell
-      brandSubtitle={isAuthenticated ? 'PASSENGER · EV TAXI' : 'MOBILE APP · SIGN IN / REGISTER'}
+      brandSubtitle="Valencia ↔ Malaybalay EV Taxi"
+      showHeader={isAuthenticated}
       headerRight={headerRight}
       tabs={navTabs}
       activeTab={activeTab}
