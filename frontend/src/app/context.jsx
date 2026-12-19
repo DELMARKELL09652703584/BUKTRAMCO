@@ -481,6 +481,10 @@ export function AppProvider({ children }) {
     };
   }, []);
 
+  const applyAppUpdate = useCallback(() => {
+    applyPwaUpdate().catch(() => window.location.reload());
+  }, []);
+
   const checkAppUpdate = useCallback(async () => {
     setCheckingUpdate(true);
     try {
@@ -489,7 +493,10 @@ export function AppProvider({ children }) {
         : { hasUpdate: false, latestBuildId: getAppBuildId() };
       if (result.hasUpdate) {
         setUpdateAvailable(true);
-        pushToast('New update available! Tap Update Now to load the latest design.');
+        pushToast('New update found! Loading latest version...');
+        window.setTimeout(() => {
+          applyPwaUpdate().catch(() => window.location.reload());
+        }, 350);
       } else {
         const buildTag = result.latestBuildId || getAppBuildId();
         pushToast(`App is up to date (Build ${buildTag}).`);
@@ -499,10 +506,6 @@ export function AppProvider({ children }) {
       setCheckingUpdate(false);
     }
   }, [pushToast]);
-
-  const applyAppUpdate = useCallback(() => {
-    applyPwaUpdate().catch(() => window.location.reload());
-  }, []);
 
   const syncOfflineQueue = useCallback(async (forceOnline = false) => {
     const queue = getOfflineQueue();

@@ -9,9 +9,9 @@ import { Label } from '@/components/ui/label.jsx';
  * Self-service Change Password card embedded inside Passenger Account
  * and Driver Profile screens.
  */
-export default function ChangePasswordCard() {
+export default function ChangePasswordCard({ defaultOpen = false }) {
   const { changePassword } = useApp();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');

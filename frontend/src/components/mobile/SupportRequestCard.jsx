@@ -12,9 +12,9 @@ import StatusBadge from '@/components/ui/StatusBadge.jsx';
  * Shared mobile Support & Help Desk card embedded in both Passenger Account
  * and Driver Profile tabs for submitting complaints, lost & found, and disputes.
  */
-export default function SupportRequestCard({ relatedBookings = [] }) {
+export default function SupportRequestCard({ relatedBookings = [], defaultOpen = false }) {
   const { supportTickets, createSupportTicket } = useApp();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [category, setCategory] = useState('Lost & Found');
   const [priority, setPriority] = useState('normal');
   const [bookingId, setBookingId] = useState('');
@@ -120,7 +120,7 @@ export default function SupportRequestCard({ relatedBookings = [] }) {
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
                 placeholder="Short summary of your request"
-                className="mt-1 h-9 text-xs"
+                className="mt-1 h-9.5 rounded-lg border-slate-200 bg-slate-50/70 text-xs focus:bg-white"
                 required
               />
             </div>
@@ -132,7 +132,7 @@ export default function SupportRequestCard({ relatedBookings = [] }) {
                 value={description}
                 onChange={e => setDescription(e.target.value)}
                 placeholder="Provide trip details or concern..."
-                className="mt-1 min-h-[76px] text-xs"
+                className="mt-1 min-h-[80px] rounded-lg border-slate-200 bg-slate-50/70 text-xs focus:bg-white"
                 required
               />
             </div>
