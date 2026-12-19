@@ -52,7 +52,7 @@ const DialogFooter = ({ className, ...props }) => (
 );
 
 const DialogTitle = React.forwardRef(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title ref={ref} className={cn('text-lg font-bold leading-snug tracking-tight text-[#0b1f3a]', className)} {...props} />
+  <DialogPrimitive.Title ref={ref} className={cn('font-sans text-lg font-bold leading-snug tracking-tight text-[#0b1f3a]', className)} {...props} />
 ));
 DialogTitle.displayName = DialogPrimitive.Title.displayName;
 

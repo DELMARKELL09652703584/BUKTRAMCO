@@ -180,7 +180,7 @@ export default function BookingForm({
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="text-[10.5px] font-semibold text-[#2563eb]">Step 1 of 2 · Route</div>
-              <h2 className="text-[15px] font-bold tracking-tight text-[#0b1f3a]">
+              <h2 className="font-sans text-[15px] font-bold tracking-tight text-[#0b1f3a]">
                 Where are you going?
               </h2>
             </div>

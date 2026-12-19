@@ -33,7 +33,7 @@ export function AuthField({
           <span className="text-[11px] font-medium text-slate-500">{hint}</span>
         )}
       </div>
-      <div className="group flex h-11.5 items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 transition-all focus-within:border-[#2563eb] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2563eb]/15">
+      <div className="group flex h-11.5 items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 transition-all focus-within:border-[#2563eb] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2563eb]/15">
         {Icon && (
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition-colors group-focus-within:bg-[#eff6ff] group-focus-within:text-[#2563eb]">
             <Icon size={15} />
@@ -73,7 +73,7 @@ export function PrivacyConsentCheck({ id, checked, onChange }) {
     <label
       htmlFor={id}
       className={cn(
-        'flex items-start gap-2.5 rounded-xl border p-3 text-[11px] leading-relaxed transition cursor-pointer',
+        'flex items-start gap-2.5 rounded-lg border p-3 text-[11px] leading-relaxed transition cursor-pointer',
         checked
           ? 'border-blue-200 bg-[#eff6ff] text-[#0b1f3a]'
           : 'border-slate-200 bg-slate-50 text-slate-600',

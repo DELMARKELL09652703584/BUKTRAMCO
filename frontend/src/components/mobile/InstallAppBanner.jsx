@@ -97,10 +97,12 @@ export default function InstallAppBanner({ appLabel = 'BUKTRAMCO App' }) {
 
   if (env.isIos) {
     return (
-      <div className="flex items-start gap-2.5 rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-3 text-[11px] text-[#475569]">
-        <Share size={15} className="mt-0.5 shrink-0 text-[#2563eb]" />
+      <div className="flex items-start gap-2.5 rounded-2xl border border-slate-200/80 bg-white p-3.5 text-[11px] text-slate-600 shadow-xs">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
+          <Share size={15} />
+        </div>
         <div>
-          <div className="font-extrabold text-[#0b1f3a]">Install {appLabel} on iPhone</div>
+          <div className="font-bold text-[#0b1f3a]">Install {appLabel} on iPhone</div>
           <div className="mt-0.5 leading-relaxed">
             In Safari, tap the <strong>Share</strong> icon then tap <strong>Add to Home Screen</strong>.
           </div>
@@ -111,10 +113,12 @@ export default function InstallAppBanner({ appLabel = 'BUKTRAMCO App' }) {
 
   if (env.isAndroid) {
     return (
-      <div className="flex items-start gap-2.5 rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-3 text-[11px] text-[#475569]">
-        <Smartphone size={15} className="mt-0.5 shrink-0 text-[#2563eb]" />
+      <div className="flex items-start gap-2.5 rounded-2xl border border-slate-200/80 bg-white p-3.5 text-[11px] text-slate-600 shadow-xs">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
+          <Smartphone size={15} />
+        </div>
         <div>
-          <div className="font-extrabold text-[#0b1f3a]">Install {appLabel} on Android</div>
+          <div className="font-bold text-[#0b1f3a]">Install {appLabel} on Android</div>
           <div className="mt-0.5 leading-relaxed">
             Open Chrome menu (<strong>⋮</strong>) and tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.
           </div>

@@ -64,7 +64,7 @@ export default function SosEmergencyButton({
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-[390px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-rose-700">
               <ShieldAlert size={18} />
