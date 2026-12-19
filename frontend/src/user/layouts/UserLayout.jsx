@@ -67,7 +67,7 @@ export default function UserLayout({
 
   return (
     <MobileShell
-      brandSubtitle="EV TAXI · MOBILITY OS"
+      brandSubtitle="Passenger EV Taxi · Bukidnon"
       showHeader={isAuthenticated}
       headerRight={headerRight}
       tabs={navTabs}

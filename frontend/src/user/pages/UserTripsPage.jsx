@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarClock, Route } from 'lucide-react';
+import { CalendarClock, Navigation, Route } from 'lucide-react';
 import { InitialsAvatar, RouteTimeline } from '@/components/mobile/MobilePrimitives.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
@@ -15,6 +15,7 @@ export default function UserTripsPage({
   setTripFilter,
   onTrackLive,
   onCancelBooking,
+  onBookRide,
 }) {
   const filteredTrips = passengerTrips.filter(item => {
     if (tripFilter === 'active') return ['pending', 'accepted', 'confirmed', 'declined', 'driver-en-route', 'arrived', 'in-progress'].includes(item.status);
@@ -26,7 +27,7 @@ export default function UserTripsPage({
     <section className="space-y-3.5">
       <div className="flex items-end justify-between gap-2">
         <div>
-          <div className="text-[11px] font-medium text-slate-500">Ride History</div>
+          <div className="text-[11px] font-medium text-slate-500">Ride History &amp; Schedules</div>
           <h2 className="text-xl font-bold tracking-tight text-[#0b1f3a]">My Trips</h2>
         </div>
         <span className="rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-[11px] font-bold text-[#2563eb] tabular-nums">
@@ -112,8 +113,18 @@ export default function UserTripsPage({
         )) : (
           <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-10 text-center">
             <Route size={24} className="mx-auto text-slate-400" />
-            <div className="mt-2 text-sm font-bold text-[#0b1f3a]">No rides found</div>
-            <p className="mt-0.5 text-xs text-slate-500">Book an EV taxi on the Home tab to get started.</p>
+            <div className="mt-2 text-sm font-bold text-[#0b1f3a]">No rides in this view</div>
+            <p className="mt-0.5 text-xs text-slate-500">Book an electric taxi on the Home tab to get started.</p>
+            {onBookRide && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={onBookRide}
+                className="mt-4 h-9 gap-1.5 rounded-xl bg-[#2563eb] px-4 text-xs font-bold text-white hover:bg-[#1d4ed8]"
+              >
+                <Navigation size={13} /> Book an EV Ride
+              </Button>
+            )}
           </div>
         )}
       </div>

@@ -7,6 +7,7 @@ import {
   Bookmark,
   Briefcase,
   CalendarClock,
+  Check,
   ChevronDown,
   ChevronUp,
   Clock,
@@ -56,9 +57,9 @@ const METHOD_ICONS = {
 };
 
 /**
- * Clean 2-step EV Ride Booking & Checkout flow:
- * Step 1: Connected Pickup -> Drop-off route card, Saved Places, schedule toggle & fare preview.
- * Step 2: Driver selection, Cash / Debit Card / Credit Card / GCash / QR Ph checkout with full input validation.
+ * Clean, modern 2-step EV Ride Booking & Checkout flow built for first-time clarity:
+ * - Step 1: Route input card, Saved & Popular stops, interactive map preview, accurate fare estimate.
+ * - Step 2: EV driver picker, payment selection (Cash, Debit/Credit Card, GCash, QR Ph), confirmation.
  */
 export default function BookingForm({
   pickup,
@@ -121,6 +122,7 @@ export default function BookingForm({
   const { savedPlaces, savePlace, deleteSavedPlace } = useApp();
   const [step, setStep] = React.useState(1);
   const [showMap, setShowMap] = React.useState(false);
+  const [showAllStops, setShowAllStops] = React.useState(false);
   const [saveOpen, setSaveOpen] = React.useState(false);
   const [placeLabel, setPlaceLabel] = React.useState('Home');
   const [placeAddress, setPlaceAddress] = React.useState('');
@@ -131,6 +133,11 @@ export default function BookingForm({
     && dropoff.trim()
     && pickup.trim().toLowerCase() !== dropoff.trim().toLowerCase(),
   );
+
+  // Supports both plain number (estimateDemoFare) and object shapes safely
+  const estimatedFareAmount = typeof fareEstimate === 'object' && fareEstimate !== null
+    ? Number(fareEstimate.estimate || 0)
+    : Number(fareEstimate || 0);
 
   const activeSaved = savedCards.find(c => c.id === selectedSavedCardId) || null;
   const typedLast4 = String(cardNumber || '').replace(/\D/g, '').length >= 4
@@ -145,6 +152,8 @@ export default function BookingForm({
     : isCardPaymentMethod(payment)
       ? formatPaymentDisplay(payment, cardBrand, typedLast4)
       : payment;
+
+  const visibleStops = showAllStops ? PILOT_LANDMARKS : PILOT_LANDMARKS.slice(0, 4);
 
   async function handleSavePlace(e) {
     e.preventDefault();
@@ -165,16 +174,19 @@ export default function BookingForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="space-y-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_4px_16px_-4px_rgba(11,31,58,0.06)]"
+      className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_4px_20px_-6px_rgba(11,31,58,0.08)]"
     >
       {step === 1 ? (
         <>
+          {/* Step 1 Header */}
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-[15px] font-bold tracking-tight text-[#0b1f3a]">Where to?</h2>
-              <p className="text-[11px] text-slate-500">Set pickup &amp; destination</p>
+            <div className="min-w-0">
+              <div className="text-[10.5px] font-semibold text-[#2563eb]">Step 1 of 2 · Route</div>
+              <h2 className="text-[15px] font-bold tracking-tight text-[#0b1f3a]">
+                Where are you going?
+              </h2>
             </div>
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+            <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-slate-50 p-0.5">
               {[
                 { id: 'now', label: 'Now', icon: Clock },
                 { id: 'scheduled', label: 'Schedule', icon: CalendarClock },
@@ -186,7 +198,7 @@ export default function BookingForm({
                     key={id}
                     onClick={() => setScheduleMode(id)}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-[10px] px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer',
+                      'inline-flex items-center gap-1 whitespace-nowrap rounded-[9px] px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer',
                       active
                         ? 'bg-[#2563eb] text-white shadow-xs'
                         : 'text-slate-600 hover:text-[#0b1f3a]',
@@ -200,7 +212,9 @@ export default function BookingForm({
             </div>
           </div>
 
-          <div className="relative rounded-2xl border border-slate-200 bg-slate-50/70 p-2.5">
+          {/* Connected Pickup & Drop-off Input Card */}
+          <div className="relative rounded-2xl border border-slate-200/90 bg-slate-50/75 p-3">
+            {/* Pickup Input */}
             <div className="flex items-center gap-2.5">
               <div className="flex w-5 shrink-0 flex-col items-center">
                 <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-blue-600/20">
@@ -208,13 +222,13 @@ export default function BookingForm({
                 </span>
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[10px] font-semibold text-slate-500">Pickup location</div>
+                <div className="text-[10px] font-semibold text-slate-500">Pickup</div>
                 <input
                   list="pilot-landmarks"
                   value={pickup}
                   onFocus={() => setPinTarget('pickup')}
                   onChange={e => setPickup(e.target.value)}
-                  placeholder="Enter pickup point"
+                  placeholder="Enter pickup location"
                   className="w-full bg-transparent py-0.5 text-[13px] font-semibold text-[#0b1f3a] placeholder:font-normal placeholder:text-slate-400 focus:outline-none"
                 />
               </div>
@@ -229,6 +243,7 @@ export default function BookingForm({
               </button>
             </div>
 
+            {/* Connector + Divider + Swap */}
             <div className="my-1.5 flex items-center gap-2.5">
               <div className="flex w-5 shrink-0 justify-center">
                 <span className="h-3.5 w-[1.5px] border-l border-dashed border-slate-300" />
@@ -237,21 +252,35 @@ export default function BookingForm({
               <SwapRouteButton onClick={onSwapRoute} />
             </div>
 
+            {/* Destination Input */}
             <div className="flex items-center gap-2.5">
               <div className="flex w-5 shrink-0 justify-center">
                 <MapPin size={15} className="text-amber-500" fill="currentColor" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[10px] font-semibold text-slate-500">Destination</div>
+                <div className="text-[10px] font-semibold text-slate-500">Drop-off</div>
                 <input
                   list="pilot-landmarks"
                   value={dropoff}
                   onFocus={() => setPinTarget('dropoff')}
                   onChange={e => setDropoff(e.target.value)}
-                  placeholder="Where are you going?"
+                  placeholder="Enter destination"
                   className="w-full bg-transparent py-0.5 text-[13px] font-semibold text-[#0b1f3a] placeholder:font-normal placeholder:text-slate-400 focus:outline-none"
                 />
               </div>
+              {dropoff && (
+                <button
+                  type="button"
+                  aria-label="Clear destination"
+                  onClick={() => {
+                    setDropoff('');
+                    setPinTarget('dropoff');
+                  }}
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-200/70 hover:text-[#0b1f3a] cursor-pointer"
+                >
+                  <X size={13} />
+                </button>
+              )}
             </div>
           </div>
 
@@ -265,62 +294,27 @@ export default function BookingForm({
             </p>
           )}
 
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-slate-600">Saved Places</span>
+          {/* Saved Places + Popular Corridor Stops (Clean wrapping grid, zero ugly scrollbar) */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-slate-600">
+                Quick Places <span className="font-normal text-slate-400">(sets {pinTarget === 'pickup' ? 'Pickup' : 'Drop-off'})</span>
+              </span>
               <button
                 type="button"
                 onClick={() => {
                   setPlaceAddress(dropoff || pickup);
                   setSaveOpen(v => !v);
                 }}
-                className="inline-flex items-center gap-1 rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#2563eb] transition hover:bg-blue-100 cursor-pointer"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#2563eb] transition hover:bg-blue-100 cursor-pointer"
               >
                 <Plus size={11} />
-                <span>Save place</span>
+                <span>Save Place</span>
               </button>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {(savedPlaces || []).map(place => {
-                const lower = String(place.label || '').toLowerCase();
-                const PlaceIcon = lower.includes('home') ? Home : lower.includes('work') ? Briefcase : Bookmark;
-                return (
-                  <div
-                    key={place.id}
-                    className="inline-flex items-center rounded-full border border-slate-200 bg-white text-[11px] font-medium text-[#0b1f3a] shadow-2xs"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDropoff(place.address);
-                        setPinTarget('dropoff');
-                      }}
-                      title={`Set destination to ${place.address}`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 hover:text-[#2563eb] cursor-pointer"
-                    >
-                      <PlaceIcon size={11} className="text-[#2563eb]" />
-                      <span>{place.label}</span>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${place.label}`}
-                      onClick={() => deleteSavedPlace(place.id)}
-                      className="pr-2 text-slate-400 hover:text-rose-600 cursor-pointer"
-                    >
-                      <X size={10} />
-                    </button>
-                  </div>
-                );
-              })}
-              {(!savedPlaces || savedPlaces.length === 0) && (
-                <span className="text-[11px] text-slate-400">
-                  Save Home or Work for 1-tap booking
-                </span>
-              )}
             </div>
 
             {saveOpen && (
-              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="space-y-2 rounded-xl border border-blue-200 bg-slate-50 p-3">
                 <div className="grid grid-cols-3 gap-2">
                   <Select
                     value={placeLabel}
@@ -344,30 +338,63 @@ export default function BookingForm({
                     Cancel
                   </Button>
                   <Button type="button" size="sm" disabled={savingPlace} onClick={handleSavePlace} className="h-7.5 rounded-lg text-[11px]">
-                    {savingPlace ? 'Saving...' : 'Save Place'}
+                    {savingPlace ? 'Saving...' : 'Save'}
                   </Button>
                 </div>
               </div>
             )}
-          </div>
 
-          <div className="space-y-1">
-            <span className="text-[11px] font-semibold text-slate-600">
-              Quick stops ({pinTarget === 'pickup' ? 'sets Pickup' : 'sets Destination'})
-            </span>
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
-              {PILOT_LANDMARKS.map(l => {
-                const isSelected = (pinTarget === 'pickup' ? pickup : dropoff) === l.name;
+            {/* Saved Places chips */}
+            {(savedPlaces || []).length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {savedPlaces.map(place => {
+                  const lower = String(place.label || '').toLowerCase();
+                  const PlaceIcon = lower.includes('home') ? Home : lower.includes('work') ? Briefcase : Bookmark;
+                  return (
+                    <div
+                      key={place.id}
+                      className="inline-flex items-center rounded-full border border-blue-200 bg-[#eff6ff]/70 text-[11px] font-semibold text-[#0b1f3a]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDropoff(place.address);
+                          setPinTarget('dropoff');
+                        }}
+                        title={`Set destination to ${place.address}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 hover:text-[#2563eb] cursor-pointer"
+                      >
+                        <PlaceIcon size={11} className="text-[#2563eb]" />
+                        <span>{place.label}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${place.label}`}
+                        onClick={() => deleteSavedPlace(place.id)}
+                        className="pr-2 text-slate-400 hover:text-rose-600 cursor-pointer"
+                      >
+                        <X size={10} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Clean 2-col stops grid (no horizontal clipping!) */}
+            <div className="grid grid-cols-2 gap-1.5">
+              {visibleStops.map(l => {
+                const activeStop = (pinTarget === 'pickup' ? pickup : dropoff) === l.name;
                 return (
                   <button
                     type="button"
                     key={l.name}
                     onClick={() => onLandmarkClick(l.name)}
                     className={cn(
-                      'shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition cursor-pointer',
-                      isSelected
+                      'truncate rounded-xl border px-2.5 py-1.5 text-left text-[11px] font-medium transition cursor-pointer',
+                      activeStop
                         ? 'border-[#2563eb] bg-[#eff6ff] font-semibold text-[#2563eb]'
-                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
+                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50',
                     )}
                   >
                     {l.name}
@@ -375,6 +402,17 @@ export default function BookingForm({
                 );
               })}
             </div>
+
+            {PILOT_LANDMARKS.length > 4 && (
+              <button
+                type="button"
+                onClick={() => setShowAllStops(v => !v)}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563eb] hover:underline cursor-pointer"
+              >
+                <span>{showAllStops ? 'Show fewer stops' : `View all ${PILOT_LANDMARKS.length} corridor stops`}</span>
+                {showAllStops ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+              </button>
+            )}
           </div>
 
           {scheduleMode === 'scheduled' && (
@@ -390,11 +428,12 @@ export default function BookingForm({
             </div>
           )}
 
+          {/* Optional Interactive Map */}
           <div className="space-y-2">
             <button
               type="button"
               onClick={() => setShowMap(v => !v)}
-              className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 cursor-pointer"
+              className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-[#0b1f3a] transition hover:bg-slate-100 cursor-pointer"
             >
               <span className="flex items-center gap-1.5">
                 <MapIcon size={13} className="text-[#2563eb]" />
@@ -433,19 +472,20 @@ export default function BookingForm({
             </Alert>
           )}
 
-          {fareEstimate && (
-            <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-[#f8fafc] px-3.5 py-2.5 text-xs">
+          {/* Accurate Fare Preview Strip */}
+          {estimatedFareAmount > 0 && (
+            <div className="flex items-center justify-between rounded-xl border border-blue-200/80 bg-[#eff6ff]/60 px-3.5 py-2.5 text-xs">
               <div>
-                <div className="text-[10.5px] font-medium text-slate-500">Estimated Meter Fare</div>
+                <div className="text-[10.5px] font-medium text-slate-600">Estimated Fare</div>
                 <div className="font-bold text-[#0b1f3a] tabular-nums">
                   {estDistanceKm} km · {activePaymentSummary}
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-base font-extrabold text-[#2563eb] tabular-nums">
-                  {peso(fareEstimate.estimate)}
+                <div className="text-lg font-extrabold text-[#2563eb] tabular-nums">
+                  {peso(estimatedFareAmount)}
                 </div>
-                <div className="text-[10px] text-slate-500">Cash, Cards, GCash &amp; QR</div>
+                <div className="text-[10px] text-slate-500">Metered estimate</div>
               </div>
             </div>
           )}
@@ -456,12 +496,13 @@ export default function BookingForm({
             onClick={() => setStep(2)}
             className="h-11.5 w-full gap-2 rounded-xl bg-[#2563eb] text-sm font-bold text-white shadow-sm hover:bg-[#1d4ed8]"
           >
-            <span>Choose EV Taxi &amp; Payment</span>
+            <span>Next: Driver &amp; Payment</span>
             <ArrowRight size={15} />
           </Button>
         </>
       ) : (
         <>
+          {/* Step 2 Header */}
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
@@ -472,7 +513,7 @@ export default function BookingForm({
               <span>Edit Route</span>
             </button>
             <div className="rounded-full bg-[#eff6ff] px-3 py-1 text-xs font-bold text-[#2563eb] tabular-nums">
-              {estDistanceKm} km · {fareEstimate ? peso(fareEstimate.estimate) : 'Metered'}
+              {estDistanceKm} km · {estimatedFareAmount > 0 ? peso(estimatedFareAmount) : 'Metered'}
             </div>
           </div>
 
@@ -483,9 +524,10 @@ export default function BookingForm({
             </span>
           </div>
 
+          {/* 1. Driver Selection */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#0b1f3a]">Select Your EV Driver</span>
+              <span className="text-xs font-bold text-[#0b1f3a]">1. Choose EV Driver</span>
               <span className="text-[11px] font-semibold text-[#2563eb]">
                 {eligibleDriversCount} ready
               </span>
@@ -536,8 +578,9 @@ export default function BookingForm({
                       <span className={cn('inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold tabular-nums', batteryTone)}>
                         {d.battery ?? 80}% · {d.rangeKm ?? 170} km
                       </span>
-                      <div className={cn('mt-1 text-[10.5px] font-semibold', d.eligible ? 'text-[#2563eb]' : 'text-slate-500')}>
-                        {d.eligible ? (selected ? 'Selected' : 'Tap to pick') : d.reason}
+                      <div className={cn('mt-1 flex items-center justify-end gap-1 text-[10.5px] font-semibold', d.eligible ? 'text-[#2563eb]' : 'text-slate-500')}>
+                        {selected && <Check size={11} />}
+                        <span>{d.eligible ? (selected ? 'Selected' : 'Tap to pick') : d.reason}</span>
                       </div>
                     </div>
                   </button>
@@ -552,12 +595,12 @@ export default function BookingForm({
             </div>
           </div>
 
-          {/* Payment Method Selection + Live Card / GCash Input Fields */}
+          {/* 2. Payment Method & Card / GCash Fields */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#0b1f3a]">Payment Method</span>
+              <span className="text-xs font-bold text-[#0b1f3a]">2. Payment Method</span>
               <span className="text-[10.5px] font-medium text-slate-500">
-                Cash, Cards &amp; GCash
+                Cash, Cards, GCash &amp; QR Ph
               </span>
             </div>
 
@@ -633,7 +676,7 @@ export default function BookingForm({
           </div>
 
           <div>
-            <Label className="text-[11px] font-semibold text-slate-600">Fare Discount Eligibility (Optional)</Label>
+            <Label className="text-[11px] font-semibold text-slate-600">Fare Discount (Optional)</Label>
             <Select
               value={discountNote}
               onChange={e => setDiscountNote(e.target.value)}
@@ -651,8 +694,8 @@ export default function BookingForm({
             className="h-11.5 w-full rounded-xl bg-[#2563eb] text-sm font-bold text-white shadow-sm hover:bg-[#1d4ed8]"
           >
             {scheduleMode === 'scheduled'
-              ? `Confirm Scheduled Ride · ${activePaymentSummary}`
-              : `Confirm Ride (${fareEstimate ? peso(fareEstimate.estimate) : 'Meter'}) · ${payment}`}
+              ? `Confirm Scheduled Ride (${estimatedFareAmount > 0 ? peso(estimatedFareAmount) : 'Meter'})`
+              : `Confirm Ride (${estimatedFareAmount > 0 ? peso(estimatedFareAmount) : 'Meter'}) · ${payment}`}
           </Button>
         </>
       )}

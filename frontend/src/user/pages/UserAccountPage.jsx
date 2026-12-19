@@ -142,10 +142,10 @@ export default function UserAccountPage({
                   <div>
                     <div className="font-bold text-[#0b1f3a]">{area.name}</div>
                     <div className="mt-0.5 text-[10.5px] text-slate-500">
-                      Base ₱{area.baseFlagdownPhp} + ₱{area.perKmPhp}/km
+                      Base ₱{area.baseFarePhp ?? area.baseFlagdownPhp ?? 45} + ₱{area.perKmPhp ?? 14}/km
                     </div>
                   </div>
-                  <StatusBadge status={area.status} className="px-2 py-0.5 text-[9.5px] font-semibold" />
+                  <StatusBadge status={area.authorityStatus || area.status || 'pilot_active'} className="px-2 py-0.5 text-[9.5px] font-semibold" />
                 </div>
               ))}
             </div>

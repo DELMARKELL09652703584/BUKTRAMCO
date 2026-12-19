@@ -618,6 +618,7 @@ export default function UserApp() {
               setTab('home');
             }}
             onCancelBooking={cancelBooking}
+            onBookRide={() => setTab('home')}
           />
         )}
 
