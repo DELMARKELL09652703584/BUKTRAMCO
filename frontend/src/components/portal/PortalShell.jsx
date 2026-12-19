@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, ChevronRight, Menu, Search, X, Zap } from 'lucide-react';
+import { ChevronDown, ChevronRight, Menu, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils.js';
 
 function NavFilterInput({ value, onChange, className }) {
@@ -82,19 +82,9 @@ export default function PortalShell({
       {/* Desktop Crisp White Sidebar */}
       <aside className="hidden w-[256px] shrink-0 lg:block">
         <div className="sticky top-[72px] flex max-h-[calc(100vh-92px)] flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-[#0b1f3a] shadow-[0_1px_2px_rgba(11,31,58,0.03)]">
-          {/* Brand Header & Filter */}
-          <div className="border-b border-slate-100 p-4">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563eb] text-white shadow-xs">
-                <Zap size={15} fill="currentColor" />
-              </div>
-              <div className="min-w-0 leading-tight">
-                <div className="text-xs font-bold tracking-[0.12em] text-[#0b1f3a]">BUKTRAMCO</div>
-                <div className="text-[10px] font-medium tracking-wider text-slate-500">EV TAXI · MOBILITY OS</div>
-              </div>
-            </div>
-
-            <NavFilterInput value={navQuery} onChange={setNavQuery} className="mt-3.5" />
+          {/* Menu Filter */}
+          <div className="border-b border-slate-100 p-3">
+            <NavFilterInput value={navQuery} onChange={setNavQuery} />
           </div>
 
           {/* Scrollable Navigation Groups */}
