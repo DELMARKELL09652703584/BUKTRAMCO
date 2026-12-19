@@ -16,6 +16,39 @@ const SURFACE_WORKSPACES = {
   mobile: ['user', 'driver'],
 };
 
+const PATH_ROLE_MAP = {
+  'super-admin': 'super_admin',
+  'cooperative-admin': 'cooperative_admin',
+  'executive-board': 'executive_management',
+  'operations-manager': 'operations_manager',
+  finance: 'finance',
+  dispatch: 'dispatch',
+  fleet: 'fleet_officer',
+  'fleet-management': 'fleet_officer',
+  support: 'customer_support',
+  'customer-support': 'customer_support',
+};
+
+const ROLE_PATH_MAP = {
+  super_admin: '/super-admin',
+  cooperative_admin: '/cooperative-admin',
+  executive_management: '/executive-board',
+  operations_manager: '/operations-manager',
+  finance: '/finance',
+  dispatch: '/dispatch',
+  fleet_officer: '/fleet-management',
+  customer_support: '/customer-support',
+};
+
+function requestedRoleFromLocation() {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const queryRole = params.get('role');
+  if (queryRole && ROLE_PATH_MAP[queryRole]) return queryRole;
+  const slug = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  return PATH_ROLE_MAP[slug] || null;
+}
+
 function initialWorkspaceForSurface(surface) {
   const path = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
   if (surface === 'mobile') {
@@ -23,6 +56,7 @@ function initialWorkspaceForSurface(surface) {
     return 'user';
   }
   if (surface === 'dispatch') return 'dispatch';
+  if (requestedRoleFromLocation() === 'dispatch') return 'dispatch';
   return 'admin-client';
 }
 
@@ -298,8 +332,15 @@ export function AppProvider({ children }) {
           applyBootstrap(data);
           if (data.user?.role) {
             const ws = workspaceForRole(data.user.role);
+            const urlRole = requestedRoleFromLocation();
             const isDispatchCapable = ['dispatch', 'operations_manager', 'management', 'cooperative_admin', 'super_admin'].includes(data.user.role);
-            const resolvedCandidate = appSurface === 'dispatch' && isDispatchCapable ? 'dispatch' : ws;
+            const isAdminPreviewable = ['cooperative_admin', 'super_admin'].includes(data.user.role);
+            let resolvedCandidate = ws;
+            if (appSurface === 'dispatch' && isDispatchCapable) {
+              resolvedCandidate = 'dispatch';
+            } else if (appSurface === 'admin' && isAdminPreviewable && urlRole === 'dispatch') {
+              resolvedCandidate = 'dispatch';
+            }
             let resolvedWs = startWs;
             if (appSurface === 'mobile') {
               if (allowedSpaces.includes(ws)) {
@@ -324,14 +365,19 @@ export function AppProvider({ children }) {
               await clearToLoginGate(webPortalKey);
               return;
             }
+            const effectiveProfile = (appSurface === 'admin' && isAdminPreviewable && urlRole)
+              ? urlRole
+              : data.user.role;
             if (appSurface !== 'mobile' && typeof window !== 'undefined') {
-              const targetPath = pathForWorkspace(resolvedWs);
+              const targetPath = (appSurface === 'admin' && isAdminPreviewable && ROLE_PATH_MAP[effectiveProfile])
+                ? ROLE_PATH_MAP[effectiveProfile]
+                : pathForWorkspace(resolvedWs);
               if (window.location.pathname !== targetPath) {
                 window.history.replaceState(null, '', targetPath);
               }
             }
-            if (['super_admin', 'cooperative_admin', 'executive_management', 'operations_manager', 'management', 'dispatch', 'finance', 'fleet_officer', 'customer_support'].includes(data.user.role)) {
-              setAdminProfileState(data.user.role);
+            if (ROLE_PATH_MAP[effectiveProfile] || effectiveProfile === 'management') {
+              setAdminProfileState(effectiveProfile);
             }
           }
         }
@@ -509,7 +555,10 @@ export function AppProvider({ children }) {
 
   const switchAdminProfile = useCallback(async (nextProfile) => {
     setAdminProfileState(nextProfile);
-  }, []);
+    if (appSurface === 'admin' && typeof window !== 'undefined' && ROLE_PATH_MAP[nextProfile]) {
+      window.history.replaceState(null, '', ROLE_PATH_MAP[nextProfile]);
+    }
+  }, [appSurface]);
 
   const switchDriverAccount = useCallback(async () => {
     pushToast('Sign out and sign in with the target driver credentials.', 'error');
@@ -518,8 +567,15 @@ export function AppProvider({ children }) {
   const loginWithCredentials = useCallback(async (email, password, lockStrict = true, expectedWorkspaces = null) => {
     const res = await apiRequest('/api/auth/login', { method: 'POST', body: { email, password }, token: '' });
     const targetWorkspace = workspaceForRole(res.user.role);
+    const urlRole = requestedRoleFromLocation();
     const isDispatchCapable = ['dispatch', 'operations_manager', 'management', 'cooperative_admin', 'super_admin'].includes(res.user.role);
-    const effectiveWorkspace = appSurface === 'dispatch' && isDispatchCapable ? 'dispatch' : targetWorkspace;
+    const isAdminPreviewable = ['cooperative_admin', 'super_admin'].includes(res.user.role);
+    let effectiveWorkspace = targetWorkspace;
+    if (appSurface === 'dispatch' && isDispatchCapable) {
+      effectiveWorkspace = 'dispatch';
+    } else if (appSurface === 'admin' && isAdminPreviewable && urlRole === 'dispatch') {
+      effectiveWorkspace = 'dispatch';
+    }
     const allowedTargets = Array.isArray(expectedWorkspaces)
       ? expectedWorkspaces
       : expectedWorkspaces
@@ -547,8 +603,12 @@ export function AppProvider({ children }) {
       setWebPortalAuthenticated(true);
     }
     setWorkspaceState(effectiveWorkspace);
-    if (['super_admin', 'cooperative_admin', 'executive_management', 'operations_manager', 'management', 'dispatch', 'finance', 'fleet_officer', 'customer_support'].includes(res.user.role)) {
-      setAdminProfileState(res.user.role);
+    const nextProfile = (appSurface === 'admin' && isAdminPreviewable && urlRole) ? urlRole : res.user.role;
+    if (ROLE_PATH_MAP[nextProfile] || nextProfile === 'management') {
+      setAdminProfileState(nextProfile);
+    }
+    if (appSurface === 'admin' && typeof window !== 'undefined' && ROLE_PATH_MAP[nextProfile]) {
+      window.history.replaceState(null, '', ROLE_PATH_MAP[nextProfile]);
     }
     await refreshBootstrap(res.token);
     pushToast(`Signed in as ${res.user.fullName} (${res.user.role}).`);
