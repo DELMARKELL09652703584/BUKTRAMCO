@@ -100,6 +100,15 @@ export async function removeUserRow(userId) {
   }
 }
 
+export async function clearSupabaseAuditLogs() {
+  const sb = getSupabaseAdmin();
+  if (!sb) return;
+  const { error } = await sb.from('audit_logs').delete().neq('id', '');
+  if (error) {
+    throw new Error(`Supabase audit log clear failed: ${error.message}`);
+  }
+}
+
 /**
  * Loads full state from Supabase when configured, or from local JSON store otherwise.
  */

@@ -4,7 +4,7 @@ import { isSupabaseConfigured } from '../config/supabase.js';
 import { hashPassword } from '../data/seedState.js';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
 import {
-  exportBackupSnapshot, pushAudit, pushNotification, readState, removeUserRow, resetLocalDemoState, restoreBackupSnapshot, updateState,
+  clearSupabaseAuditLogs, exportBackupSnapshot, pushAudit, pushNotification, readState, removeUserRow, resetLocalDemoState, restoreBackupSnapshot, updateState,
 } from '../services/store.js';
 import { broadcastEvent } from '../services/wsHub.js';
 
@@ -252,6 +252,18 @@ router.delete('/users/:id', requireAuth, async (req, res, next) => {
     if (result.error) return res.status(result.status).json({ error: result.error });
     await removeUserRow(result.deletedUserId);
     return res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/audit-logs', requireAuth, requirePermission('system.config.manage'), async (req, res, next) => {
+  try {
+    await updateState(s => {
+      s.auditLogs = [];
+    });
+    await clearSupabaseAuditLogs();
+    return res.json({ cleared: true });
   } catch (err) {
     next(err);
   }

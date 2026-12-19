@@ -1070,6 +1070,18 @@ export function AppProvider({ children }) {
     }
   }, [pushToast, refreshBootstrap]);
 
+  const clearAuditLogs = useCallback(async () => {
+    try {
+      await apiRequest('/api/admin/audit-logs', { method: 'DELETE' });
+      await refreshBootstrap();
+      pushToast('Audit trail logs cleared.');
+      return true;
+    } catch (err) {
+      pushToast(err.message, 'error');
+      return false;
+    }
+  }, [pushToast, refreshBootstrap]);
+
   const updateGovernance = useCallback(async (payload) => {
     try {
       await apiRequest('/api/admin/governance', { method: 'PATCH', body: payload });
@@ -1383,6 +1395,7 @@ export function AppProvider({ children }) {
     createUser,
     updateUser,
     deleteUser,
+    clearAuditLogs,
     updateGovernance,
     createOrganization,
     createSupportTicket,

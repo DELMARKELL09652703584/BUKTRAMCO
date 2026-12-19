@@ -701,4 +701,12 @@ test('Phase II readiness: health integrations, password reset flow, and signed P
   });
   assert.equal(delStaffRes.status, 200);
   assert.equal(delStaffRes.data.deletedUserId, tempStaffRes.data.user.id);
+
+  // Audit logs clear endpoint check
+  const clearAuditRes = await api('/api/admin/audit-logs', {
+    method: 'DELETE',
+    token: caToken,
+  });
+  assert.equal(clearAuditRes.status, 200);
+  assert.equal(clearAuditRes.data.cleared, true);
 });
