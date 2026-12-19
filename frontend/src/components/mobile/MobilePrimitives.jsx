@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpDown, MapPin } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, ChevronRight, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils.js';
 
 /**
@@ -151,5 +151,64 @@ export function SwapRouteButton({ onClick, disabled }) {
     >
       <ArrowUpDown size={13} />
     </button>
+  );
+}
+
+/**
+ * Shared settings hub menu item used across Passenger Account and Driver Profile.
+ */
+export function MobileMenuRow({
+  icon: Icon,
+  iconBg = 'bg-[#eff6ff] text-[#2563eb]',
+  title,
+  subtitle,
+  badge,
+  badgeTone = 'bg-slate-100 text-slate-600',
+  onClick,
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-slate-50/90 active:bg-slate-100/80 cursor-pointer"
+    >
+      <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', iconBg)}>
+        <Icon size={17} strokeWidth={2} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="text-[13px] font-bold text-[#0b1f3a]">{title}</div>
+        <div className="mt-0.5 truncate text-[11px] text-slate-500">{subtitle}</div>
+      </div>
+      {badge && (
+        <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold', badgeTone)}>
+          {badge}
+        </span>
+      )}
+      <ChevronRight size={16} className="shrink-0 text-slate-400" />
+    </button>
+  );
+}
+
+/**
+ * Shared drill-down back header for secondary mobile settings views.
+ */
+export function MobileSubHeader({ parentLabel, title, onBack }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <button
+        type="button"
+        onClick={onBack}
+        aria-label={`Back to ${parentLabel}`}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#0b1f3a] shadow-2xs transition hover:bg-slate-50 cursor-pointer"
+      >
+        <ArrowLeft size={16} />
+      </button>
+      <div className="min-w-0">
+        <div className="text-[11px] font-medium text-[#2563eb]">{parentLabel}</div>
+        <h2 className="truncate font-sans text-[18px] font-bold tracking-tight text-[#0b1f3a]">
+          {title}
+        </h2>
+      </div>
+    </div>
   );
 }

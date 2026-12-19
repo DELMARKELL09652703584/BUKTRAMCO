@@ -49,10 +49,10 @@ export default function DriverIdentityBar({
       <button
         type="button"
         onClick={onOpenLogin}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 cursor-pointer"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-[#eff6ff]/70 px-3 py-1.5 text-[11px] font-semibold text-[#2563eb] transition hover:bg-blue-100/70 cursor-pointer"
       >
         <UserCheck size={13} />
-        <span>Switch</span>
+        <span>{strictAuthMode ? 'Sign In' : 'Switch'}</span>
       </button>
     </div>
   );

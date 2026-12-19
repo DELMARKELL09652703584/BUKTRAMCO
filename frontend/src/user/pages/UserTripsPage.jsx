@@ -28,7 +28,7 @@ export default function UserTripsPage({
       <div className="flex items-end justify-between gap-2">
         <div>
           <div className="text-[11px] font-medium text-slate-500">Ride History &amp; Schedules</div>
-          <h2 className="text-xl font-bold tracking-tight text-[#0b1f3a]">My Trips</h2>
+          <h2 className="font-sans text-[19px] font-bold tracking-tight text-[#0b1f3a]">My Trips</h2>
         </div>
         <span className="rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-[11px] font-bold text-[#2563eb] tabular-nums">
           {passengerTrips.length} total

@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import {
-  ArrowLeft,
   Bell,
   CheckCircle2,
-  ChevronRight,
   KeyRound,
   LifeBuoy,
   LogOut,
@@ -16,7 +14,7 @@ import {
 import { useApp } from '@/app/context.jsx';
 import ChangePasswordCard from '@/components/mobile/ChangePasswordCard.jsx';
 import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
-import { InitialsAvatar } from '@/components/mobile/MobilePrimitives.jsx';
+import { InitialsAvatar, MobileMenuRow, MobileSubHeader } from '@/components/mobile/MobilePrimitives.jsx';
 import NotificationAlertsCard from '@/components/mobile/NotificationAlertsCard.jsx';
 import SupportRequestCard from '@/components/mobile/SupportRequestCard.jsx';
 import UpdateAppCard from '@/components/mobile/UpdateAppCard.jsx';
@@ -24,39 +22,6 @@ import { Button } from '@/components/ui/button.jsx';
 import { Input } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
-import { cn } from '@/lib/utils.js';
-
-function MenuRow({
-  icon: Icon,
-  iconBg = 'bg-[#eff6ff] text-[#2563eb]',
-  title,
-  subtitle,
-  badge,
-  badgeTone = 'bg-slate-100 text-slate-600',
-  onClick,
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-slate-50/90 active:bg-slate-100/80 cursor-pointer"
-    >
-      <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', iconBg)}>
-        <Icon size={17} strokeWidth={2} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="text-[13px] font-bold text-[#0b1f3a]">{title}</div>
-        <div className="mt-0.5 truncate text-[11px] text-slate-500">{subtitle}</div>
-      </div>
-      {badge && (
-        <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold', badgeTone)}>
-          {badge}
-        </span>
-      )}
-      <ChevronRight size={16} className="shrink-0 text-slate-400" />
-    </button>
-  );
-}
 
 /**
  * Modern Settings-Hub User Account screen designed for instant clarity:
@@ -108,32 +73,21 @@ export default function UserAccountPage({
 
   // Focused Sub-Screen Header
   if (view !== 'hub') {
-    const viewMeta = {
-      profile: { title: 'Personal Information', subtitle: 'Update your name & contact number' },
-      security: { title: 'Password & Security', subtitle: 'Manage your sign-in password' },
-      alerts: { title: 'Ride Alerts & Sounds', subtitle: 'Control sound chimes and push alerts' },
-      coverage: { title: 'Service Areas & Fares', subtitle: 'Active routes & metered fare guide' },
-      support: { title: 'Help Desk & 24/7 SOS', subtitle: 'Complaints, lost & found, emergency help' },
-    }[view] || { title: 'Account Settings', subtitle: '' };
+    const viewTitles = {
+      profile: 'Personal Information',
+      security: 'Password & Security',
+      alerts: 'Ride Alerts & Sounds',
+      coverage: 'Service Areas & Fares',
+      support: 'Help Desk & 24/7 SOS',
+    };
 
     return (
       <section className="space-y-3.5">
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setView('hub')}
-            aria-label="Back to Account"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#0b1f3a] shadow-2xs transition hover:bg-slate-50 cursor-pointer"
-          >
-            <ArrowLeft size={16} />
-          </button>
-          <div className="min-w-0">
-            <div className="text-[11px] font-medium text-[#2563eb]">Account</div>
-            <h2 className="truncate font-sans text-[18px] font-bold tracking-tight text-[#0b1f3a]">
-              {viewMeta.title}
-            </h2>
-          </div>
-        </div>
+        <MobileSubHeader
+          parentLabel="Account"
+          title={viewTitles[view] || 'Account Settings'}
+          onBack={() => setView('hub')}
+        />
 
         {view === 'profile' && (
           <form onSubmit={handleSubmitProfile} className="space-y-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 text-xs shadow-xs">
@@ -316,7 +270,7 @@ export default function UserAccountPage({
           Profile &amp; Security
         </div>
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white divide-y divide-slate-100 shadow-2xs">
-          <MenuRow
+          <MobileMenuRow
             icon={User}
             title="Personal Information"
             subtitle={hasPhone ? `${displayName} · ${phoneDisplay}` : `${displayName} · Add mobile number`}
@@ -324,7 +278,7 @@ export default function UserAccountPage({
             badgeTone={hasPhone ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}
             onClick={() => setView('profile')}
           />
-          <MenuRow
+          <MobileMenuRow
             icon={KeyRound}
             title="Password & Security"
             subtitle="Change your sign-in password anytime"
@@ -339,7 +293,7 @@ export default function UserAccountPage({
           Preferences &amp; Support
         </div>
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white divide-y divide-slate-100 shadow-2xs">
-          <MenuRow
+          <MobileMenuRow
             icon={Bell}
             title="Ride Alerts & Sounds"
             subtitle="Booking ringtones and phone notifications"
@@ -347,7 +301,7 @@ export default function UserAccountPage({
             badgeTone={soundAlertsEnabled ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}
             onClick={() => setView('alerts')}
           />
-          <MenuRow
+          <MobileMenuRow
             icon={MapPin}
             title="Service Areas & Fares"
             subtitle="Valencia City & Malaybalay · ₱45 base + ₱14/km"
@@ -355,7 +309,7 @@ export default function UserAccountPage({
             badgeTone="bg-[#eff6ff] text-[#2563eb]"
             onClick={() => setView('coverage')}
           />
-          <MenuRow
+          <MobileMenuRow
             icon={LifeBuoy}
             iconBg="bg-rose-50 text-rose-600"
             title="Help Desk & 24/7 SOS"

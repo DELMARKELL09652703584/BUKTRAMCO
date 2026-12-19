@@ -26,7 +26,7 @@ export default function UserHomePage({
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="text-[11px] font-medium text-slate-500">Valencia ↔ Malaybalay EV Taxi</div>
-          <h1 className="truncate text-[19px] font-bold tracking-tight text-[#0b1f3a]">
+          <h1 className="truncate font-sans text-[19px] font-bold tracking-tight text-[#0b1f3a]">
             Hi, {firstName}
           </h1>
         </div>

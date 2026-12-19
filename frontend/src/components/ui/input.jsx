@@ -6,7 +6,7 @@ const Input = React.forwardRef(({ className, type, ...props }, ref) => (
   <input
     type={type}
     className={cn(
-      'flex h-10 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-[#0b1f3a] shadow-xs transition placeholder:text-slate-400 hover:border-slate-300 focus-visible:border-[#2563eb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60',
+      'flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-[#0b1f3a] shadow-xs transition placeholder:text-slate-400 hover:border-slate-300 focus-visible:border-[#2563eb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60',
       className,
     )}
     ref={ref}
@@ -44,7 +44,7 @@ PasswordInput.displayName = 'PasswordInput';
 const Textarea = React.forwardRef(({ className, ...props }, ref) => (
   <textarea
     className={cn(
-      'flex min-h-[84px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm leading-relaxed text-[#0b1f3a] shadow-xs transition placeholder:text-slate-400 hover:border-slate-300 focus-visible:border-[#2563eb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60',
+      'flex min-h-[84px] w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm leading-relaxed text-[#0b1f3a] shadow-xs transition placeholder:text-slate-400 hover:border-slate-300 focus-visible:border-[#2563eb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60',
       className,
     )}
     ref={ref}

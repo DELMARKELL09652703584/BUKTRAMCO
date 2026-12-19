@@ -1,8 +1,8 @@
 /* Driver Mobile App scoped styles */
 .driver-telemetry-card {
-  background: linear-gradient(135deg, #0b1f3a 0%, #102b4f 58%, #08172e 100%);
+  background: linear-gradient(135deg, #0b1f3a 0%, #123261 55%, #1d4ed8 100%);
 }
 
 .driver-request-card {
-  box-shadow: 0 6px 20px -6px rgba(230, 162, 60, 0.28);
+  box-shadow: 0 6px 20px -6px rgba(37, 99, 235, 0.22);
 }

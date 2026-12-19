@@ -20,11 +20,17 @@ export default function DriverSchedulePage({
 }) {
   return (
     <div className="space-y-4">
-      <div>
-        <div className="text-[11px] font-medium text-slate-500">Confirmed Pickups</div>
-        <h2 className="text-xl font-bold tracking-tight text-[#0b1f3a]">Scheduled Rides</h2>
+      <div className="flex items-end justify-between gap-2">
+        <div>
+          <div className="text-[11px] font-medium text-slate-500">Confirmed Pickups</div>
+          <h2 className="font-sans text-[19px] font-bold tracking-tight text-[#0b1f3a]">Scheduled Rides</h2>
+        </div>
+        <span className="rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-[11px] font-bold text-[#2563eb] tabular-nums">
+          {scheduledUpcoming.length} upcoming
+        </span>
+      </div>
 
-        <div className="mt-2.5 space-y-2.5">
+      <div className="space-y-2.5">
           {scheduledUpcoming.length ? scheduledUpcoming.map(sch => (
             <div key={sch.id} className="space-y-2.5 rounded-2xl border border-blue-200/80 bg-white p-3.5 text-xs shadow-xs">
               <div className="flex items-center justify-between gap-2">
@@ -63,36 +69,39 @@ export default function DriverSchedulePage({
               <div className="mt-1.5 text-xs font-bold text-[#0b1f3a]">No upcoming scheduled rides</div>
             </div>
           )}
-        </div>
       </div>
 
       <div className="space-y-2.5">
         <div className="flex items-end justify-between gap-2">
           <div>
             <div className="text-[11px] font-medium text-slate-500">Past Records</div>
-            <h3 className="text-base font-bold text-[#0b1f3a]">Booking History ({driverTrips.length})</h3>
+            <h3 className="font-sans text-[15px] font-bold text-[#0b1f3a]">Booking History</h3>
           </div>
-          <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-0.5">
-            {[
-              { id: 'all', label: 'All' },
-              { id: 'completed', label: 'Done' },
-              { id: 'closed', label: 'Closed' },
-            ].map(f => (
-              <button
-                type="button"
-                key={f.id}
-                onClick={() => setHistoryFilter(f.id)}
-                className={cn(
-                  'rounded-lg px-2.5 py-1 text-[10.5px] font-semibold transition cursor-pointer',
-                  historyFilter === f.id
-                    ? 'bg-[#2563eb] text-white'
-                    : 'text-slate-600 hover:bg-slate-50',
-                )}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10.5px] font-semibold text-slate-600 tabular-nums">
+            {driverTrips.length} total
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-2xs">
+          {[
+            { id: 'all', label: 'All Rides' },
+            { id: 'completed', label: 'Completed' },
+            { id: 'closed', label: 'Closed' },
+          ].map(f => (
+            <button
+              type="button"
+              key={f.id}
+              onClick={() => setHistoryFilter(f.id)}
+              className={cn(
+                'rounded-xl py-1.5 text-[11px] font-semibold transition cursor-pointer',
+                historyFilter === f.id
+                  ? 'bg-[#2563eb] text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-[#0b1f3a]',
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
         </div>
 
         <div className="space-y-2">

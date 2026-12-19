@@ -83,7 +83,7 @@ export default function UserPaymentsPage({
     <section className="space-y-3.5">
       <div>
         <div className="text-[11px] font-medium text-slate-500">Fares, Cards, GCash &amp; Receipts</div>
-        <h2 className="text-xl font-bold tracking-tight text-[#0b1f3a]">Payments</h2>
+        <h2 className="font-sans text-[19px] font-bold tracking-tight text-[#0b1f3a]">Payments</h2>
       </div>
 
       {/* Navy Summary Card */}
@@ -347,6 +347,17 @@ export default function UserPaymentsPage({
             <CreditCard size={24} className="mx-auto text-slate-400" />
             <div className="mt-2 text-sm font-bold text-[#0b1f3a]">No receipts yet</div>
             <p className="mt-0.5 text-xs text-slate-500">Receipts appear here after your ride is completed.</p>
+            {onUseForBooking && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={onUseForBooking}
+                className="mt-4 h-9 gap-1.5 rounded-xl bg-[#2563eb] px-4 text-xs font-bold text-white hover:bg-[#1d4ed8]"
+              >
+                <span>Book an EV Ride</span>
+                <ArrowRight size={13} />
+              </Button>
+            )}
           </div>
         )}
       </div>

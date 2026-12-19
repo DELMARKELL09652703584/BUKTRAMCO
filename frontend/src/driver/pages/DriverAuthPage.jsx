@@ -3,6 +3,7 @@ import { ArrowRight, Car, Lock, Mail, Navigation } from 'lucide-react';
 import { useApp } from '@/app/context.jsx';
 import ForgotPasswordPanel from '@/components/mobile/ForgotPasswordPanel.jsx';
 import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
+import UpdateAppCard from '@/components/mobile/UpdateAppCard.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { AuthField } from '@/user/components/AuthFields.jsx';
 
@@ -130,6 +131,7 @@ export default function DriverAuthPage() {
         )}
 
         <InstallAppBanner appLabel="BUKTRAMCO Driver" />
+        <UpdateAppCard variant="card" />
       </div>
     </div>
   );

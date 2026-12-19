@@ -26,7 +26,7 @@ const Select = React.forwardRef(({ className, wrapperClassName, children, ...pro
       <select
         ref={ref}
         className={cn(
-          'h-9.5 w-full appearance-none rounded-xl border border-slate-200 bg-white pl-3 pr-8 text-[12.5px] font-semibold text-[#0b1f3a] shadow-xs transition hover:border-slate-300 focus:border-[#2563eb] focus:outline-none focus:ring-2 focus:ring-[#2563eb]/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-65 cursor-pointer',
+          'h-9.5 w-full appearance-none rounded-lg border border-slate-200 bg-white pl-3 pr-8 text-[12.5px] font-semibold text-[#0b1f3a] shadow-xs transition hover:border-slate-300 focus:border-[#2563eb] focus:outline-none focus:ring-2 focus:ring-[#2563eb]/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-65 cursor-pointer',
           selectCls,
         )}
         {...props}
