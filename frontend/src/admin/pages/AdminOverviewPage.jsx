@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   AlertTriangle, ArrowRight, CalendarClock, CarFront, CheckCircle2,
-  LifeBuoy, MapPinned, Megaphone, Receipt, ShieldCheck, UserPlus, Wallet,
+  LifeBuoy, ShieldCheck, Wallet,
 } from 'lucide-react';
 import AlertsAndLedgerCard from '@/admin/components/AlertsAndLedgerCard.jsx';
 import BookingActivityCard from '@/admin/components/BookingActivityCard.jsx';
@@ -28,7 +28,6 @@ export default function AdminOverviewPage({
   bookings,
   notifications,
   ledger,
-  pendingLedgerCount = 0,
   pendingRemittancesCount = 0,
   openSupportCount = 0,
   canViewPayments,
@@ -36,26 +35,6 @@ export default function AdminOverviewPage({
   onNavigate,
   onReconcile,
 }) {
-  const pendingCount = pendingLedgerCount + pendingRemittancesCount;
-
-  const candidateActions = [
-    { id: 'drivers', label: 'Add Driver & Login', desc: 'Issue Driver App credentials', icon: UserPlus, perm: 'drivers.manage.own' },
-    { id: 'vehicles', label: 'Manage EV Fleet', desc: 'Plates, permits & assignments', icon: CarFront, perm: 'fleet.read.own' },
-    { id: 'map', label: 'Live Fleet Map', desc: 'Track EV units & charging hubs', icon: MapPinned, perm: 'fleet.read.own' },
-    ...(canViewPayments ? [{
-      id: 'payments',
-      label: 'Verify Payments',
-      desc: pendingCount > 0 ? `${pendingCount} awaiting check` : 'All settlements clear',
-      icon: Receipt,
-      badge: pendingCount,
-      perm: 'payments.read.own',
-    }] : []),
-    { id: 'governance', label: 'Send Announcement', desc: 'Broadcast to drivers & riders', icon: Megaphone, perm: 'governance.manage.own' },
-    { id: 'users', label: 'Staff & Accounts', desc: 'Manage personnel logins', icon: ShieldCheck, perm: 'platform.users.manage' },
-  ];
-
-  const quickActions = candidateActions.filter(a => hasPermission(role, a.perm)).slice(0, 5);
-
   const reviewItems = [
     hasPermission(role, 'bookings.read.own') && stats.activeBookings > 0
       ? { id: 'bookings', label: `${stats.activeBookings} active booking${stats.activeBookings > 1 ? 's' : ''}` }
@@ -195,33 +174,6 @@ export default function AdminOverviewPage({
           />
         )}
       </div>
-
-      {/* Inline Quick Action Pills */}
-      {quickActions.length > 0 && (
-        <div className="no-print flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs font-medium text-slate-500">Quick actions:</span>
-          {quickActions.map(action => {
-            const Icon = action.icon;
-            return (
-              <button
-                type="button"
-                key={action.id}
-                onClick={() => onNavigate(action.id)}
-                title={action.desc}
-                className="group inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#0b1f3a] shadow-xs transition hover:border-[#2563eb]/45 hover:bg-[#eff6ff]/60 hover:text-[#2563eb] cursor-pointer"
-              >
-                <Icon size={14} className="text-[#2563eb]" />
-                <span>{action.label}</span>
-                {action.badge > 0 && (
-                  <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-                    {action.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
 
       {/* Charts & Map Split */}
       <div className="grid gap-5 xl:grid-cols-2">
