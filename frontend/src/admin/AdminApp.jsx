@@ -49,7 +49,7 @@ function defaultTabForRole(role, visibleIds) {
 export default function AdminApp({ initialTab = null }) {
   const {
     currentUser, strictAuthMode, adminProfile, stats, activity, fleet, drivers, bookings,
-    ledger, remittances, supportTickets, chargingStations, notifications, pilotMetrics, organizations, auditLogs,
+    ledger, remittances, supportTickets, chargingStations, pilotMetrics, organizations, auditLogs,
     reconcileTransaction, createOrganization, pushToast,
   } = useApp();
 
@@ -154,7 +154,6 @@ export default function AdminApp({ initialTab = null }) {
             fleet={fleet}
             chargingStations={chargingStations}
             bookings={bookings}
-            notifications={notifications}
             ledger={ledger}
             pendingLedgerCount={pendingLedgerCount}
             pendingRemittancesCount={pendingRemittancesCount}

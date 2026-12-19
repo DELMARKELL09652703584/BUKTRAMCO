@@ -26,7 +26,6 @@ export default function AdminOverviewPage({
   fleet,
   chargingStations,
   bookings,
-  notifications,
   ledger,
   pendingRemittancesCount = 0,
   openSupportCount = 0,
@@ -176,13 +175,12 @@ export default function AdminOverviewPage({
       </div>
 
       {/* Charts & Map Split */}
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className={(hasPermission(role, 'fleet.read.own') || canViewPayments) ? 'grid gap-5 xl:grid-cols-2' : 'grid gap-5'}>
         <BookingActivityCard activity={activity} />
         {hasPermission(role, 'fleet.read.own') ? (
           <CorridorFleetMap fleet={fleet} chargingStations={chargingStations} />
         ) : (
           <AlertsAndLedgerCard
-            notifications={notifications}
             canViewPayments={canViewPayments}
             canReconcilePayments={canReconcilePayments}
             ledger={ledger}
@@ -194,10 +192,9 @@ export default function AdminOverviewPage({
 
       {/* Bookings Queue & Financial Snapshot (when Fleet Map is shown) */}
       {hasPermission(role, 'fleet.read.own') && (
-        <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+        <div className={canViewPayments ? 'grid gap-5 xl:grid-cols-[1.15fr_0.85fr]' : 'grid gap-5'}>
           <RecentBookingsCard bookings={bookings} onViewAll={() => onNavigate('bookings')} />
           <AlertsAndLedgerCard
-            notifications={notifications}
             canViewPayments={canViewPayments}
             canReconcilePayments={canReconcilePayments}
             ledger={ledger}

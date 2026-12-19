@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Bell, BellOff, ChevronDown, CloudOff, KeyRound, LogOut, RefreshCw, User, Zap,
+  AlertTriangle, Bell, CheckCircle2, ChevronDown, CloudOff, Info, KeyRound, LogOut, RefreshCw, User, Volume2, VolumeX, Zap,
 } from 'lucide-react';
 import { useApp } from '@/app/context.jsx';
 import { formatRoleLabel } from '@/app/permissions.js';
@@ -23,6 +23,7 @@ export default function TopBar() {
   const {
     appSurface, workspace, webPortalAuthenticated,
     soundAlertsEnabled, toggleSoundAlerts, currentUser, wsConnected,
+    notifications = [], markAllNotificationsRead,
     isOffline, offlineQueue, syncOfflineQueue, loginWithCredentials, logoutWebPortal, toasts,
   } = useApp();
 
@@ -31,8 +32,10 @@ export default function TopBar() {
   const portalLabel = (appSurface === 'dispatch' || workspace === 'dispatch')
     ? 'Dispatch Console'
     : 'Operations & Admin';
+  const unreadNotifs = notifications.filter(n => !n.read).length;
 
   const [authOpen, setAuthOpen] = React.useState(false);
+  const [notifOpen, setNotifOpen] = React.useState(false);
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [authError, setAuthError] = React.useState('');
@@ -94,17 +97,84 @@ export default function TopBar() {
                     <span>{wsConnected ? 'Live' : 'Syncing'}</span>
                   </div>
 
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => toggleSoundAlerts(!soundAlertsEnabled)}
-                    title={soundAlertsEnabled ? 'Sound alerts enabled' : 'Sound alerts muted'}
-                    className="h-8.5 gap-1.5 rounded-lg border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  <Dialog
+                    open={notifOpen}
+                    onOpenChange={open => {
+                      setNotifOpen(open);
+                      if (open && unreadNotifs > 0) markAllNotificationsRead();
+                    }}
                   >
-                    {soundAlertsEnabled ? <Bell size={14} className="text-emerald-600" /> : <BellOff size={14} className="text-slate-400" />}
-                    <span className="hidden lg:inline">{soundAlertsEnabled ? 'Alerts' : 'Muted'}</span>
-                  </Button>
+                    <DialogTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label="Notifications and alerts"
+                        title="Notifications & Alerts"
+                        className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[#0b1f3a] transition hover:bg-[#eff6ff] hover:text-[#2563eb]"
+                      >
+                        <Bell size={16} />
+                        {unreadNotifs > 0 && (
+                          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white ring-2 ring-white tabular-nums">
+                            {unreadNotifs > 9 ? '9+' : unreadNotifs}
+                          </span>
+                        )}
+                      </button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-md">
+                      <DialogHeader>
+                        <div className="flex items-start justify-between gap-3 pr-6">
+                          <div>
+                            <DialogTitle className="flex items-center gap-2 text-[#0b1f3a]">
+                              <Bell size={16} className="text-[#2563eb]" />
+                              Notifications &amp; Alerts
+                            </DialogTitle>
+                            <DialogDescription className="mt-1">
+                              Live operational updates from fleet, dispatch, and SOS triggers.
+                            </DialogDescription>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => toggleSoundAlerts(!soundAlertsEnabled)}
+                            title={soundAlertsEnabled ? 'Sound alerts enabled' : 'Sound alerts muted'}
+                            className="h-8 shrink-0 gap-1.5 rounded-lg border-slate-200 text-xs font-medium text-slate-700"
+                          >
+                            {soundAlertsEnabled
+                              ? <Volume2 size={13} className="text-[#2563eb]" />
+                              : <VolumeX size={13} className="text-slate-400" />}
+                            <span>{soundAlertsEnabled ? 'Sound On' : 'Muted'}</span>
+                          </Button>
+                        </div>
+                      </DialogHeader>
+                      <div className="max-h-80 space-y-2.5 overflow-y-auto pr-1">
+                        {notifications.length ? notifications.slice(0, 15).map(n => (
+                          <div
+                            key={n.id}
+                            className={cn(
+                              'flex gap-3 rounded-xl border p-3',
+                              n.read ? 'border-slate-200 bg-slate-50/70' : 'border-blue-200 bg-[#eff6ff]/70',
+                            )}
+                          >
+                            <div className="mt-0.5 shrink-0">
+                              {n.type === 'alert' && <AlertTriangle size={15} className="text-amber-600" />}
+                              {n.type === 'info' && <Info size={15} className="text-[#2563eb]" />}
+                              {n.type === 'success' && <CheckCircle2 size={15} className="text-emerald-600" />}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[12.5px] font-semibold leading-snug text-[#0b1f3a]">{n.text}</p>
+                              <p className="mt-0.5 text-[11px] font-medium text-slate-500">{n.time}</p>
+                            </div>
+                          </div>
+                        )) : (
+                          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center">
+                            <Bell size={18} className="mx-auto mb-2 text-slate-400" />
+                            <p className="text-xs font-semibold text-[#0b1f3a]">No active alerts</p>
+                            <p className="mt-1 text-[11px] text-slate-500">System and dispatch notifications will appear here.</p>
+                          </div>
+                        )}
+                      </div>
+                    </DialogContent>
+                  </Dialog>
 
                   <Dialog open={authOpen} onOpenChange={setAuthOpen}>
                     <DialogTrigger asChild>
