@@ -63,7 +63,7 @@ export default function InstallAppBanner({ appLabel = 'BUKTRAMCO App' }) {
 
   if (deferredPrompt) {
     return (
-      <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-[#eff6ff] p-3 text-xs shadow-xs">
+      <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-blue-200 bg-[#eff6ff] p-3 text-xs shadow-xs">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2563eb] text-white">
             <Smartphone size={15} />

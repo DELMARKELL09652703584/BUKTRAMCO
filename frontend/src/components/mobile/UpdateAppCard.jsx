@@ -14,7 +14,7 @@ export default function UpdateAppCard({ variant = 'card' }) {
   if (variant === 'banner') {
     if (!updateAvailable) return null;
     return (
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-emerald-200 bg-[#eff6ff] px-4 py-2 text-xs">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-blue-200 bg-[#eff6ff] px-4 py-2 text-xs">
         <div className="flex min-w-0 items-center gap-2">
           <Sparkles size={14} className="shrink-0 text-[#2563eb]" />
           <div className="min-w-0">

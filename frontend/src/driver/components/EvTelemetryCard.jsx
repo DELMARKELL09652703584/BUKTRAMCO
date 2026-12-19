@@ -4,7 +4,7 @@ import { Progress } from '@/components/ui/progress.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
 
 /**
- * Clean Driver EV vehicle range, GPS share, and charging status card.
+ * Clean Driver EV vehicle range, GPS sync, and charging status card.
  */
 export default function EvTelemetryCard({
   vehicle,
@@ -22,21 +22,21 @@ export default function EvTelemetryCard({
     <div className="driver-telemetry-card rounded-2xl p-4 text-white shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-200">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-200">
             <Zap size={13} className="text-[#60a5fa]" />
-            <span>{vehicle?.id || 'EV Unit'} Battery</span>
+            <span>{vehicle?.id || 'EV Unit'} · {vehicle?.plate || 'Corridor EV'}</span>
           </div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-3xl font-bold tracking-tight tabular-nums">{currentBattery}%</span>
+            <span className="text-3xl font-extrabold tracking-tight tabular-nums">{currentBattery}%</span>
             <span className="text-sm font-medium text-blue-100/85 tabular-nums">
               · {vehicle?.rangeKm ?? Math.round(currentBattery * 2.3)} km range
             </span>
           </div>
           <div className="mt-0.5 text-xs text-slate-300">
-            {vehicle?.location || 'Bukidnon Corridor'}
+            {vehicle?.location || 'Valencia – Malaybalay Corridor'}
           </div>
         </div>
-        <StatusBadge status={vehicle?.status || 'available'} className="shrink-0 px-2.5 py-0.5 text-[11px] font-semibold" />
+        <StatusBadge status={vehicle?.status || 'available'} className="shrink-0 px-2.5 py-0.5 text-[10.5px] font-semibold" />
       </div>
 
       <Progress
@@ -84,8 +84,8 @@ export default function EvTelemetryCard({
           </div>
 
           {showSim && (
-            <div className="flex items-center justify-between gap-2 rounded-xl bg-black/20 px-3 py-1.5 text-xs">
-              <span className="text-emerald-100/80">Battery adjust:</span>
+            <div className="flex items-center justify-between gap-2 rounded-xl bg-black/25 px-3 py-1.5 text-xs">
+              <span className="text-blue-100/85">Battery adjust:</span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"

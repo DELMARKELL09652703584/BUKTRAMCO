@@ -35,19 +35,19 @@ export default function TripReceiptCard({
   onBookAnother,
 }) {
   return (
-    <div className="space-y-3.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_4px_16px_-4px_rgba(15,42,42,0.08)]">
+    <div className="space-y-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_4px_16px_-4px_rgba(11,31,58,0.06)]">
       <div className="flex flex-col items-center rounded-xl bg-gradient-to-b from-[#eff6ff] to-white py-4 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm shadow-emerald-900/20">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm shadow-emerald-900/15">
           <CheckCircle2 size={24} />
         </div>
-        <h3 className="mt-2.5 text-lg font-extrabold text-[#0b1f3a]">Trip Completed</h3>
-        <p className="text-[11px] text-[#64748b]">Thank you for riding zero-emission with BUKTRAMCO.</p>
+        <h3 className="mt-2.5 text-lg font-bold text-[#0b1f3a]">Trip Completed</h3>
+        <p className="text-[11.5px] text-slate-500">Thank you for riding zero-emission with BUKTRAMCO.</p>
         <div className="mt-2 text-2xl font-extrabold text-[#2563eb] tabular-nums">
           {peso(trip.fare)}
         </div>
       </div>
 
-      <div className="space-y-2 rounded-xl border border-dashed border-[#e2e8f0] bg-[#f8fafc] p-3.5 text-xs">
+      <div className="space-y-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-3.5 text-xs">
         <ReceiptRow label="Trip ID" value={trip.id} />
         <ReceiptRow label="Route" value={`${trip.pickup} → ${trip.dropoff}`} />
         <ReceiptRow label="Driver / EV" value={`${trip.driver || '-'} · ${trip.unit || '-'}`} />

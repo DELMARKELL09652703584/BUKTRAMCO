@@ -4,116 +4,135 @@ import { useApp } from '@/app/context.jsx';
 import CorridorMap from '@/components/mobile/CorridorMap.jsx';
 import { InitialsAvatar, RouteTimeline, TripStepper } from '@/components/mobile/MobilePrimitives.jsx';
 import SosEmergencyButton from '@/components/mobile/SosEmergencyButton.jsx';
-import { Alert, AlertDescription } from '@/components/ui/alert.jsx';
-import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
+import { Select } from '@/components/ui/select.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
 import { peso } from '@/lib/utils.js';
 
-const TRIP_STEPS = [
-  { key: 'pending', label: 'Pending' },
-  { key: 'confirmed', label: 'Confirmed' },
-  { key: 'driver-en-route', label: 'En Route' },
-  { key: 'arrived', label: 'Arrived' },
-  { key: 'in-progress', label: 'Trip' },
-  { key: 'completed', label: 'Done' },
+const USER_TRIP_STEPS = [
+  { key: 'pending', label: 'Requested' },
+  { key: 'accepted', label: 'Accepted' },
+  { key: 'driver-en-route', label: 'Arriving' },
+  { key: 'in-progress', label: 'On Trip' },
 ];
 
-const STATUS_HEADLINES = {
-  pending: 'Waiting for driver response...',
-  accepted: 'Driver accepted your request',
-  confirmed: 'Booking & schedule confirmed!',
-  declined: 'Driver declined request',
-  'driver-en-route': 'Driver is en route to pickup',
-  arrived: 'Driver has arrived at pickup',
-  'in-progress': 'Trip currently in progress',
-};
+function trackingHeadline(status) {
+  switch (status) {
+    case 'declined':
+      return 'Driver Unavailable — Choose Another';
+    case 'accepted':
+    case 'confirmed':
+      return 'Driver Confirmed Your Ride';
+    case 'driver-en-route':
+      return 'Driver Is On The Way';
+    case 'arrived':
+      return 'Your EV Taxi Has Arrived';
+    case 'in-progress':
+      return 'Heading to Destination';
+    default:
+      return 'Finding Nearest EV Driver...';
+  }
+}
 
 /**
- * Live passenger booking tracker displaying step progress, corridor map,
- * declined fallback driver selection, assigned cab card, and cancellation controls.
+ * Real-time Passenger Active Ride Tracker displaying stepper progression,
+ * live corridor map, driver card, trip sharing, and Emergency SOS.
  */
 export default function ActiveRideTracker({
   trip,
   pickupPin,
   dropoffPin,
   assignedUnit,
-  driverCards,
+  driverCards = [],
   onSelectDriver,
   onOpenQrModal,
   onCancelBooking,
 }) {
   const { pushToast } = useApp();
+  const [fallbackDriverId, setFallbackDriverId] = React.useState('');
   const currentStatus = trip.status;
-  const headline = STATUS_HEADLINES[currentStatus] || 'Booking update';
+  const stepKey = currentStatus === 'confirmed'
+    ? 'accepted'
+    : currentStatus === 'arrived'
+      ? 'driver-en-route'
+      : currentStatus;
+
+  const eligibleAlternatives = driverCards.filter(d => d.eligible && d.id !== trip.driverId);
 
   async function handleShareTrip() {
-    const text = [
-      `BUKTRAMCO EV Taxi Live Trip (${trip.id})`,
-      `Status: ${headline}`,
-      `Route: ${trip.pickup} -> ${trip.dropoff}`,
-      `Driver: ${trip.driver || 'Assigning'} · EV Unit: ${trip.unit || 'Pending'} ${trip.vehiclePlate ? `(${trip.vehiclePlate})` : ''}`,
-      `Estimated Fare: ₱${trip.fare} (${trip.payment})`,
-      typeof window !== 'undefined' ? window.location.origin : '',
-    ].filter(Boolean).join('\n');
-
-    if (typeof navigator !== 'undefined' && navigator.share) {
-      try {
-        await navigator.share({ title: `BUKTRAMCO Trip ${trip.id}`, text });
-        return;
-      } catch {
-        // Fallback to clipboard copy if user dismissed native share dialog
-      }
-    }
+    const shareUrl = `${window.location.origin}/?track=${trip.id}`;
+    const shareText = `BUKTRAMCO EV Taxi (${trip.id}): ${trip.pickup} -> ${trip.dropoff} · Driver: ${trip.driver || 'Assigning'} (${trip.unit || 'EV'})`;
     try {
-      await navigator.clipboard?.writeText(text);
-      pushToast('Live trip summary copied to clipboard for sharing.');
+      if (navigator.share) {
+        await navigator.share({ title: `Live EV Trip ${trip.id}`, text: shareText, url: shareUrl });
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(`${shareText} · Track: ${shareUrl}`);
+        pushToast('Live trip link copied for sharing.');
+        return;
+      }
     } catch {
-      pushToast(text);
+      // Fallback below
     }
+    pushToast(shareText);
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_4px_16px_-4px_rgba(15,42,42,0.08)]">
+    <div className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_4px_16px_-4px_rgba(11,31,58,0.06)]">
+      {/* Header */}
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-[0.14em] text-[#64748b]">
-            <span>BOOKING {trip.id}</span>
-            {trip.isScheduled && <span>· SCHEDULED</span>}
-          </div>
-          <h3 className="mt-0.5 text-[16px] font-extrabold text-[#0b1f3a]">{headline}</h3>
+        <div className="min-w-0">
+          <div className="text-[11px] font-semibold text-slate-500">Booking {trip.id}</div>
+          <h3 className="mt-0.5 text-[15px] font-bold text-[#0b1f3a]">
+            {trackingHeadline(currentStatus)}
+          </h3>
         </div>
-        <StatusBadge status={currentStatus} className="shrink-0 px-2.5 py-1 text-[10px] font-bold" />
+        <StatusBadge status={currentStatus} className="shrink-0 px-2.5 py-0.5 text-[10.5px] font-semibold" />
       </div>
 
       {trip.isScheduled && trip.scheduledAtIso && (
-        <div className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3 py-2 text-[11.5px] font-bold text-indigo-900">
+        <div className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3 py-2 text-xs font-semibold text-indigo-900">
           <CalendarClock size={14} className="shrink-0 text-indigo-600" />
           <span>Scheduled: {new Date(trip.scheduledAtIso).toLocaleString('en-PH')}</span>
         </div>
       )}
 
+      {/* Declined Alternate Driver Selector */}
       {currentStatus === 'declined' && (
-        <Alert variant="destructive" className="rounded-xl p-3">
-          <AlertDescription className="text-xs">
-            <strong>{trip.driver || 'Driver'}</strong> declined this request ({trip.note}). Choose another available EV driver below:
-            <div className="mt-2.5 space-y-1.5">
-              {driverCards.filter(d => d.eligible).slice(0, 3).map(alt => (
-                <Button
-                  key={alt.id}
-                  size="sm"
-                  variant="outline"
-                  onClick={() => onSelectDriver(trip.id, alt.id)}
-                  className="w-full justify-between rounded-xl bg-white text-xs text-[#0b1f3a]"
-                >
-                  <span className="truncate">{alt.name} · {alt.vehicleModel} ({alt.plate})</span>
-                  <span className="ml-2 shrink-0 font-extrabold text-emerald-700">Select</span>
-                </Button>
-              ))}
+        <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-xs text-rose-900">
+          <div className="font-bold">
+            Previous driver declined: {trip.declineReason || 'Unavailable'}
+          </div>
+          {eligibleAlternatives.length > 0 ? (
+            <div className="flex gap-2">
+              <Select
+                value={fallbackDriverId || eligibleAlternatives[0].id}
+                onChange={e => setFallbackDriverId(e.target.value)}
+                className="h-9 flex-1 bg-white text-xs font-semibold"
+              >
+                {eligibleAlternatives.map(d => (
+                  <option key={d.id} value={d.id}>{d.name} ({d.unit} · {d.battery}%)</option>
+                ))}
+              </Select>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => onSelectDriver(trip.id, fallbackDriverId || eligibleAlternatives[0].id)}
+                className="h-9 shrink-0 rounded-xl bg-[#2563eb] text-xs font-bold"
+              >
+                Re-assign
+              </Button>
             </div>
-          </AlertDescription>
-        </Alert>
+          ) : (
+            <p className="text-[11px] text-rose-700">
+              All drivers are currently busy. You can cancel or wait for Dispatch to match a unit.
+            </p>
+          )}
+        </div>
       )}
+
+      <TripStepper steps={USER_TRIP_STEPS} currentKey={stepKey} />
 
       <CorridorMap
         interactive={false}
@@ -121,51 +140,53 @@ export default function ActiveRideTracker({
         dropoffPin={dropoffPin}
         assignedUnit={assignedUnit}
         distanceKm={trip.distanceKm}
-        overlayBanner={assignedUnit ? `${assignedUnit.id} · ${assignedUnit.plate} live` : headline}
-        heightClass="h-[138px]"
+        overlayBanner={assignedUnit ? `${assignedUnit.id} Live GPS` : 'Assigned Route'}
+        heightClass="h-[144px]"
       />
 
-      <TripStepper
-        steps={TRIP_STEPS}
-        currentKey={currentStatus === 'accepted' ? 'confirmed' : currentStatus}
-      />
-
-      <RouteTimeline pickup={trip.pickup} dropoff={trip.dropoff} compact />
-
-      <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <InitialsAvatar
-            name={trip.driver || 'EV'}
-            color="#2563eb"
-            size="sm"
-            online={currentStatus !== 'declined'}
-          />
-          <div className="min-w-0">
-            <div className="truncate text-xs font-extrabold text-[#0b1f3a]">
-              {trip.driver || 'Unassigned'}
-            </div>
-            <div className="truncate text-[10.5px] text-[#64748b]">
-              {trip.unit || 'EV'} {trip.vehicleModel ? `· ${trip.vehicleModel}` : ''} {trip.vehiclePlate ? `· ${trip.vehiclePlate}` : ''}
+      {/* Combined Driver & Route Strip */}
+      <div className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3">
+        <div className="flex items-center justify-between gap-2.5 border-b border-slate-200/70 pb-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <InitialsAvatar name={trip.driver || 'EV'} color="#2563eb" size="sm" online={Boolean(assignedUnit)} />
+            <div className="min-w-0">
+              <div className="truncate text-xs font-bold text-[#0b1f3a]">
+                {trip.driver || 'Assigning Cooperative Driver'}
+              </div>
+              <div className="truncate text-[11px] text-slate-500">
+                {trip.unit || 'Pending EV'} · {assignedUnit?.plate || 'Metered Rate'}
+              </div>
             </div>
           </div>
+          <div className="shrink-0 text-right">
+            <div className="text-sm font-extrabold text-[#2563eb] tabular-nums">{peso(trip.fare)}</div>
+            <div className="text-[10px] font-semibold text-slate-500">{trip.payment}</div>
+          </div>
         </div>
-        <Badge variant="outline" className="shrink-0 text-[10px] font-bold">
-          {trip.driverResponse || 'pending'}
-        </Badge>
+
+        <RouteTimeline pickup={trip.pickup} dropoff={trip.dropoff} compact className="bg-transparent p-0" />
       </div>
 
-      <div className="flex items-center justify-between rounded-xl border border-[#e2e8f0] px-3.5 py-2.5 text-xs">
-        <span className="font-medium text-[#64748b]">Estimated fare ({trip.payment})</span>
-        <span className="text-base font-extrabold text-[#2563eb] tabular-nums">{peso(trip.fare)}</span>
-      </div>
-
+      {/* Actions */}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={handleShareTrip} className="h-9 flex-1 rounded-xl text-xs font-bold">
-          <Share2 size={14} /> Share Live Trip
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleShareTrip}
+          className="h-9 flex-1 rounded-xl border-slate-200 text-xs font-semibold text-[#0b1f3a]"
+        >
+          <Share2 size={13} /> Share Trip
         </Button>
         {trip.payment === 'QR Ph' && (
-          <Button type="button" variant="outline" size="sm" onClick={onOpenQrModal} className="h-9 flex-1 rounded-xl text-xs">
-            <QrCode size={14} /> QR Ph Guide
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onOpenQrModal}
+            className="h-9 flex-1 rounded-xl border-slate-200 text-xs font-semibold"
+          >
+            <QrCode size={13} /> QR Ph Guide
           </Button>
         )}
         {['pending', 'accepted', 'confirmed', 'declined', 'driver-en-route'].includes(currentStatus) && (
@@ -174,9 +195,9 @@ export default function ActiveRideTracker({
             variant="outline"
             size="sm"
             onClick={() => onCancelBooking(trip.id, 'Cancelled by passenger')}
-            className="h-9 flex-1 rounded-xl border-rose-200 text-xs text-rose-700 hover:bg-rose-50"
+            className="h-9 flex-1 rounded-xl border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50"
           >
-            <XCircle size={14} /> Cancel booking
+            <XCircle size={13} /> Cancel
           </Button>
         )}
       </div>

@@ -65,7 +65,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
   }
 
   return (
-    <div className="space-y-4 rounded-3xl border border-emerald-950/[0.07] bg-white p-5 shadow-[0_14px_34px_-12px_rgba(15,42,42,0.1)] sm:p-6">
+    <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_8px_24px_-8px_rgba(11,31,58,0.08)] sm:p-6">
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#2563eb]">
@@ -99,7 +99,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
       )}
 
       {infoMessage && (
-        <div className="rounded-xl border border-emerald-200 bg-[#eff6ff] px-3 py-2 text-xs font-semibold text-[#2563eb]">
+        <div className="rounded-xl border border-blue-200 bg-[#eff6ff] px-3 py-2 text-xs font-semibold text-[#2563eb]">
           {infoMessage}
         </div>
       )}
@@ -213,7 +213,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
         </div>
       )}
 
-      <div className="flex items-center justify-center gap-1.5 border-t border-emerald-950/[0.06] pt-2.5 text-[10.5px] text-[#64748b]">
+      <div className="flex items-center justify-center gap-1.5 border-t border-slate-100 pt-2.5 text-[10.5px] text-slate-500">
         <ShieldCheck size={12} className="text-[#2563eb]" />
         <span>Single-use encrypted reset token valid for 10 minutes</span>
       </div>

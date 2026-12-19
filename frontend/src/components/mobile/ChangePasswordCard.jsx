@@ -44,7 +44,7 @@ export default function ChangePasswordCard() {
   }
 
   return (
-    <div className="rounded-2xl border border-emerald-950/[0.07] bg-white p-4 text-xs shadow-xs">
+    <div className="rounded-2xl border border-slate-200/80 bg-white p-4 text-xs shadow-xs">
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
@@ -55,21 +55,21 @@ export default function ChangePasswordCard() {
             <KeyRound size={15} />
           </div>
           <div>
-            <div className="font-extrabold text-[#0b1f3a]">Change Account Password</div>
-            <div className="text-[10.5px] text-[#64748b]">Update your sign-in credentials anytime</div>
+            <div className="font-bold text-[#0b1f3a]">Change Account Password</div>
+            <div className="text-[11px] text-slate-500">Update your sign-in credentials anytime</div>
           </div>
         </div>
-        {open ? <ChevronUp size={16} className="text-[#64748b]" /> : <ChevronDown size={16} className="text-[#64748b]" />}
+        {open ? <ChevronUp size={16} className="text-slate-400" /> : <ChevronDown size={16} className="text-slate-400" />}
       </button>
 
       {open && (
-        <form onSubmit={handleSubmit} className="mt-3.5 space-y-2.5 border-t border-emerald-950/[0.06] pt-3.5">
+        <form onSubmit={handleSubmit} className="mt-3.5 space-y-2.5 border-t border-slate-100 pt-3.5">
           {status.text && (
             <div
               className={
                 status.type === 'error'
                   ? 'rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700'
-                  : 'rounded-xl border border-emerald-200 bg-[#eff6ff] px-3 py-2 text-[11px] font-semibold text-[#2563eb]'
+                  : 'rounded-xl border border-blue-200 bg-[#eff6ff] px-3 py-2 text-[11px] font-semibold text-[#2563eb]'
               }
             >
               {status.text}

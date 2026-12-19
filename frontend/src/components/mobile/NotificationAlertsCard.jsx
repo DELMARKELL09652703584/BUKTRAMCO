@@ -31,23 +31,23 @@ export default function NotificationAlertsCard() {
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-emerald-950/[0.07] bg-white p-4 text-xs shadow-xs">
+    <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 text-xs shadow-xs">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
             <Volume2 size={15} />
           </div>
           <div>
-            <div className="font-extrabold text-[#0b1f3a]">Booking Sound Chime Alerts</div>
-            <div className="text-[10.5px] text-[#64748b]">Play ringtone when new rides or updates arrive</div>
+            <div className="font-bold text-[#0b1f3a]">Booking Sound Chime Alerts</div>
+            <div className="text-[11px] text-slate-500">Play ringtone when new rides or updates arrive</div>
           </div>
         </div>
         <Switch checked={soundAlertsEnabled} onCheckedChange={toggleSoundAlerts} aria-label="Toggle booking sound alerts" />
       </div>
 
       {pushSupported && (
-        <div className="flex items-center justify-between gap-2 border-t border-emerald-950/[0.06] pt-2.5">
-          <div className="flex items-center gap-2 text-[11px] text-[#64748b]">
+        <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+          <div className="flex items-center gap-2 text-[11px] text-slate-500">
             <BellRing size={13} className={perm === 'granted' ? 'text-emerald-600' : 'text-amber-600'} />
             <span>
               Phone Pop-up Alerts:{' '}

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils.js';
 
 /**
  * Shared mobile shell layout for the Driver App with duty availability
- * header toggle, live EV battery status bar, and 4 bottom navigation tabs.
+ * header toggle, live EV badge, and 4 clean bottom navigation tabs.
  */
 export default function DriverLayout({
   vehicle,
@@ -21,7 +21,7 @@ export default function DriverLayout({
   children,
 }) {
   const navTabs = [
-    { id: 'home', icon: Navigation, label: 'Trips', badge: pendingCount },
+    { id: 'home', icon: Navigation, label: 'Drive', badge: pendingCount },
     { id: 'schedule', icon: CalendarClock, label: 'Schedule', badge: scheduledCount },
     { id: 'earnings', icon: Wallet, label: 'Earnings', badge: 0 },
     { id: 'profile', icon: UserCheck, label: 'Profile', badge: 0 },
@@ -32,10 +32,10 @@ export default function DriverLayout({
       type="button"
       onClick={() => onToggleAvailability(activeDriver.id, !driverOnline)}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-extrabold transition active:scale-95 cursor-pointer',
+        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition active:scale-95 cursor-pointer',
         driverOnline
-          ? 'border-emerald-200 bg-emerald-50 text-emerald-800 shadow-xs'
-          : 'border-slate-200 bg-slate-100 text-slate-600',
+          ? 'border-emerald-200 bg-emerald-50 text-emerald-700 shadow-2xs'
+          : 'border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200/70',
       )}
     >
       <span
@@ -45,7 +45,7 @@ export default function DriverLayout({
         )}
       />
       <Power size={11} />
-      <span>{driverOnline ? 'Online' : 'Offline'}</span>
+      <span>{driverOnline ? 'Online' : 'Go Online'}</span>
     </button>
   ) : null;
 
@@ -54,7 +54,7 @@ export default function DriverLayout({
       brandSubtitle={
         isAuthenticated
           ? `${vehicle?.id || 'EV Unit'} · ${vehicle?.plate || 'Taxi'}`
-          : 'Cooperative Driver Portal'
+          : 'Cooperative Driver App'
       }
       showHeader={isAuthenticated}
       headerRight={headerRight}

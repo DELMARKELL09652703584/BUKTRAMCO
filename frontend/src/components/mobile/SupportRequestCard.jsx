@@ -44,7 +44,7 @@ export default function SupportRequestCard({ relatedBookings = [] }) {
   }
 
   return (
-    <div className="rounded-2xl border border-emerald-950/[0.07] bg-white p-4 text-xs shadow-xs">
+    <div className="rounded-2xl border border-slate-200/80 bg-white p-4 text-xs shadow-xs">
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
@@ -55,17 +55,17 @@ export default function SupportRequestCard({ relatedBookings = [] }) {
             <LifeBuoy size={15} />
           </div>
           <div>
-            <div className="font-extrabold text-[#0b1f3a]">
+            <div className="font-bold text-[#0b1f3a]">
               Support &amp; Assistance ({(supportTickets || []).length})
             </div>
-            <div className="text-[10.5px] text-[#64748b]">Complaints, lost &amp; found, fare disputes &amp; help</div>
+            <div className="text-[11px] text-slate-500">Complaints, lost &amp; found, fare disputes &amp; help</div>
           </div>
         </div>
-        {open ? <ChevronUp size={16} className="text-[#64748b]" /> : <ChevronDown size={16} className="text-[#64748b]" />}
+        {open ? <ChevronUp size={16} className="text-slate-400" /> : <ChevronDown size={16} className="text-slate-400" />}
       </button>
 
       {open && (
-        <div className="mt-3.5 space-y-3.5 border-t border-emerald-950/[0.06] pt-3.5">
+        <div className="mt-3.5 space-y-3.5 border-t border-slate-100 pt-3.5">
           <SosEmergencyButton />
           <form onSubmit={handleSubmit} className="space-y-2.5">
             <div className="grid grid-cols-2 gap-2">
@@ -144,8 +144,8 @@ export default function SupportRequestCard({ relatedBookings = [] }) {
           </form>
 
           {(supportTickets || []).length > 0 && (
-            <div className="space-y-2 border-t border-emerald-950/[0.06] pt-3">
-              <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#64748b]">Your Recent Requests</div>
+            <div className="space-y-2 border-t border-slate-100 pt-3">
+              <div className="text-[11px] font-semibold text-slate-500">Your Recent Requests</div>
               {supportTickets.slice(0, 5).map(t => (
                 <div key={t.id} className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-2.5">
                   <div className="flex items-center justify-between gap-2">

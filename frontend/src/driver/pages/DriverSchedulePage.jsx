@@ -6,7 +6,7 @@ import StatusBadge from '@/components/ui/StatusBadge.jsx';
 import { cn, peso } from '@/lib/utils.js';
 
 /**
- * Driver Schedule & Trip History tab listing upcoming confirmed schedules
+ * Clean Driver Schedule & Trip History tab listing upcoming confirmed schedules
  * and filterable completed/closed bookings.
  */
 export default function DriverSchedulePage({
@@ -21,27 +21,28 @@ export default function DriverSchedulePage({
   return (
     <div className="space-y-4">
       <div>
-        <div className="text-[10px] font-extrabold tracking-[0.18em] text-[#64748b]">CONFIRMED SCHEDULES</div>
-        <h2 className="mt-0.5 text-xl font-extrabold text-[#0b1f3a]">Upcoming Scheduled Rides</h2>
+        <div className="text-[11px] font-medium text-slate-500">Confirmed Pickups</div>
+        <h2 className="text-xl font-bold tracking-tight text-[#0b1f3a]">Scheduled Rides</h2>
+
         <div className="mt-2.5 space-y-2.5">
           {scheduledUpcoming.length ? scheduledUpcoming.map(sch => (
-            <div key={sch.id} className="space-y-2.5 rounded-2xl border border-indigo-200/80 bg-white p-3.5 text-xs shadow-xs">
+            <div key={sch.id} className="space-y-2.5 rounded-2xl border border-blue-200/80 bg-white p-3.5 text-xs shadow-xs">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
                   <InitialsAvatar name={sch.passenger} color="#2563eb" size="sm" />
                   <div className="min-w-0">
-                    <div className="truncate font-extrabold text-[#0b1f3a]">{sch.passenger}</div>
-                    <div className="text-[10px] font-semibold text-[#64748b]">{sch.id} · {sch.payment}</div>
+                    <div className="truncate font-bold text-[#0b1f3a]">{sch.passenger}</div>
+                    <div className="text-[10.5px] text-slate-500">{sch.id} · {sch.payment}</div>
                   </div>
                 </div>
                 <div className="text-right">
                   <div className="text-sm font-extrabold text-[#2563eb] tabular-nums">{peso(sch.fare)}</div>
-                  <StatusBadge status={sch.status} className="mt-0.5 px-2 py-0 text-[8.5px]" />
+                  <StatusBadge status={sch.status} className="mt-0.5 px-2 py-0 text-[9px] font-semibold" />
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-1.5 text-[11px] font-bold text-indigo-900">
-                <CalendarClock size={13} className="shrink-0 text-indigo-600" />
+              <div className="flex items-center gap-1.5 rounded-xl bg-[#eff6ff] px-3 py-1.5 text-[11px] font-semibold text-[#1d4ed8]">
+                <CalendarClock size={13} className="shrink-0 text-[#2563eb]" />
                 <span>{new Date(sch.scheduledAtIso).toLocaleString('en-PH')}</span>
               </div>
 
@@ -51,15 +52,15 @@ export default function DriverSchedulePage({
                 size="sm"
                 disabled={Boolean(activeRide)}
                 onClick={() => onStartScheduled(sch.id)}
-                className="h-9 w-full rounded-xl text-xs font-extrabold"
+                className="h-9.5 w-full rounded-xl bg-[#2563eb] text-xs font-bold text-white hover:bg-[#1d4ed8]"
               >
                 {activeRide ? 'Finish active ride first' : 'Start En Route'}
               </Button>
             </div>
           )) : (
-            <div className="rounded-2xl border border-dashed border-[#e2e8f0] bg-white px-4 py-7 text-center">
-              <CalendarClock size={22} className="mx-auto text-[#94a3b8]" />
-              <div className="mt-1.5 text-xs font-bold text-[#475569]">No confirmed scheduled rides yet</div>
+            <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-7 text-center">
+              <CalendarClock size={22} className="mx-auto text-slate-400" />
+              <div className="mt-1.5 text-xs font-bold text-[#0b1f3a]">No upcoming scheduled rides</div>
             </div>
           )}
         </div>
@@ -68,10 +69,10 @@ export default function DriverSchedulePage({
       <div className="space-y-2.5">
         <div className="flex items-end justify-between gap-2">
           <div>
-            <div className="text-[10px] font-extrabold tracking-[0.18em] text-[#64748b]">ALL TRIPS</div>
-            <h3 className="mt-0.5 text-base font-extrabold text-[#0b1f3a]">Booking History ({driverTrips.length})</h3>
+            <div className="text-[11px] font-medium text-slate-500">Past Records</div>
+            <h3 className="text-base font-bold text-[#0b1f3a]">Booking History ({driverTrips.length})</h3>
           </div>
-          <div className="flex gap-1">
+          <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-0.5">
             {[
               { id: 'all', label: 'All' },
               { id: 'completed', label: 'Done' },
@@ -82,10 +83,10 @@ export default function DriverSchedulePage({
                 key={f.id}
                 onClick={() => setHistoryFilter(f.id)}
                 className={cn(
-                  'rounded-full px-2.5 py-0.5 text-[10px] font-bold transition cursor-pointer',
+                  'rounded-lg px-2.5 py-1 text-[10.5px] font-semibold transition cursor-pointer',
                   historyFilter === f.id
                     ? 'bg-[#2563eb] text-white'
-                    : 'border border-[#e2e8f0] bg-white text-[#64748b]',
+                    : 'text-slate-600 hover:bg-slate-50',
                 )}
               >
                 {f.label}
@@ -96,13 +97,13 @@ export default function DriverSchedulePage({
 
         <div className="space-y-2">
           {filteredHistory.length ? filteredHistory.map(t => (
-            <div key={t.id} className="space-y-2 rounded-2xl border border-emerald-950/[0.07] bg-white p-3.5 text-xs shadow-xs">
+            <div key={t.id} className="space-y-2 rounded-2xl border border-slate-200/80 bg-white p-3.5 text-xs shadow-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-extrabold text-[#0b1f3a]">{t.id} · {t.passenger}</span>
-                <StatusBadge status={t.status} className="px-2 py-0.5 text-[9px] font-bold" />
+                <span className="font-bold text-[#0b1f3a]">{t.id} · {t.passenger}</span>
+                <StatusBadge status={t.status} className="px-2 py-0.5 text-[9.5px] font-semibold" />
               </div>
               <RouteTimeline pickup={t.pickup} dropoff={t.dropoff} compact />
-              <div className="flex items-center justify-between border-t border-[#f1f5f9] pt-2 text-[10.5px] text-[#64748b]">
+              <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[10.5px] text-slate-500">
                 <span>{t.scheduledAtIso ? new Date(t.scheduledAtIso).toLocaleString('en-PH') : t.requestedAt}</span>
                 <strong className="text-xs font-extrabold text-[#2563eb] tabular-nums">
                   {peso(t.fare)} · {t.payment}
@@ -110,10 +111,10 @@ export default function DriverSchedulePage({
               </div>
             </div>
           )) : (
-            <div className="rounded-2xl border border-dashed border-[#e2e8f0] bg-white px-4 py-8 text-center">
-              <CalendarClock size={22} className="mx-auto text-[#94a3b8]" />
-              <div className="mt-1.5 text-xs font-bold text-[#475569]">No trips match this filter</div>
-              <p className="mt-0.5 text-[11px] text-[#64748b]">Switch filters above to view your completed and past bookings.</p>
+            <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center">
+              <CalendarClock size={22} className="mx-auto text-slate-400" />
+              <div className="mt-1.5 text-xs font-bold text-[#0b1f3a]">No trips match this filter</div>
+              <p className="mt-0.5 text-[11px] text-slate-500">Switch filters above to view your completed and past bookings.</p>
             </div>
           )}
         </div>

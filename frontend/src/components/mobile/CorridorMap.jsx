@@ -105,7 +105,7 @@ export default function CorridorMap({
         const shortName = escapeHtml(pin.name.split(' ')[0]);
 
         const html = isPickup || isDrop
-          ? `<div style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;border:2px solid #fff;padding:2px 8px;font-size:10px;font-weight:800;color:#fff;background:${isPickup ? '#147451' : '#f59e0b'};box-shadow:0 2px 7px rgba(0,0,0,0.28);white-space:nowrap;"><span style="width:5px;height:5px;border-radius:9999px;background:#fff;"></span>${shortName}</div>`
+          ? `<div style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;border:2px solid #fff;padding:2px 8px;font-size:10px;font-weight:800;color:#fff;background:${isPickup ? '#2563eb' : '#f59e0b'};box-shadow:0 2px 7px rgba(0,0,0,0.28);white-space:nowrap;"><span style="width:5px;height:5px;border-radius:9999px;background:#fff;"></span>${shortName}</div>`
           : `<div style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;border:1.5px solid #e2e8f0;padding:2px 6px;font-size:9px;font-weight:700;color:#334155;background:rgba(255,255,255,0.95);box-shadow:0 1px 4px rgba(0,0,0,0.16);white-space:nowrap;"><span style="width:5px;height:5px;border-radius:9999px;background:#2563eb;"></span>${shortName}</div>`;
 
         const marker = L.marker(coords, {
@@ -128,7 +128,7 @@ export default function CorridorMap({
         className: 'buktramco-pin',
         iconSize: [64, 22],
         iconAnchor: [32, 11],
-        html: '<div style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;border:2px solid #fff;background:#147451;padding:2px 8px;font-size:10px;font-weight:800;color:#fff;box-shadow:0 2px 7px rgba(0,0,0,0.28);">Pickup</div>',
+        html: '<div style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;border:2px solid #fff;background:#2563eb;padding:2px 8px;font-size:10px;font-weight:800;color:#fff;box-shadow:0 2px 7px rgba(0,0,0,0.28);">Pickup</div>',
       });
       const dropIcon = L.divIcon({
         className: 'buktramco-pin',

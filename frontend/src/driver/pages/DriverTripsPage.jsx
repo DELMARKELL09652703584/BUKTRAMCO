@@ -108,17 +108,17 @@ export default function DriverTripsPage({
       )}
 
       {!activeRide && pendingRequests.length === 0 && (
-        <div className="rounded-2xl border border-emerald-950/[0.07] bg-white p-5 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eff6ff] text-[#2563eb]">
-            <Navigation size={22} />
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 text-center shadow-xs">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[#eff6ff] text-[#2563eb]">
+            <Navigation size={20} />
           </div>
-          <div className="mt-2.5 text-sm font-extrabold text-[#0b1f3a]">
+          <div className="mt-2.5 text-sm font-bold text-[#0b1f3a]">
             {driverOnline ? 'Ready for Passenger Requests' : 'Shift Currently Offline'}
           </div>
-          <p className="mt-1 text-xs text-[#64748b]">
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">
             {driverOnline
               ? 'Your EV unit is visible to passengers booking on Valencia ↔ Malaybalay.'
-              : 'Toggle Online at the top right to start receiving passenger bookings.'}
+              : 'Tap Go Online at the top right to start receiving passenger bookings.'}
           </p>
         </div>
       )}
@@ -128,14 +128,14 @@ export default function DriverTripsPage({
           type="button"
           disabled={!driverOnline || vehicle?.status !== 'available'}
           onClick={onOpenStreetHail}
-          className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-xs transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+          className="flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-white p-3 text-left shadow-xs transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
         >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2563eb] text-white">
             <PlusCircle size={16} />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-extrabold text-[#0b1f3a]">Street Hail</div>
-            <div className="truncate text-[10px] text-[#64748b]">Log walk-in ride</div>
+            <div className="text-xs font-bold text-[#0b1f3a]">Street Hail</div>
+            <div className="truncate text-[10.5px] text-slate-500">Log walk-in ride</div>
           </div>
         </button>
 
@@ -143,14 +143,14 @@ export default function DriverTripsPage({
           type="button"
           disabled={Boolean(vehicle?.tripId)}
           onClick={onOpenDowntime}
-          className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-xs transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+          className="flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-white p-3 text-left shadow-xs transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f8fafc] text-[#2563eb]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#0b1f3a]">
             <Wrench size={16} />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-extrabold text-[#0b1f3a]">Downtime</div>
-            <div className="truncate text-[10px] text-[#64748b]">Log hold / check</div>
+            <div className="text-xs font-bold text-[#0b1f3a]">Downtime</div>
+            <div className="truncate text-[10.5px] text-slate-500">Log hold / check</div>
           </div>
         </button>
       </div>

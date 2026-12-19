@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp } from '@/app/context.jsx';
+import DriverAuthPage from '@/driver/pages/DriverAuthPage.jsx';
 import { hasPermission } from '@/app/permissions.js';
 import DriverModals from '@/driver/components/DriverModals.jsx';
 import DriverLayout from '@/driver/layouts/DriverLayout.jsx';
@@ -257,7 +258,13 @@ export default function DriverApp() {
 
   const netSettlementPhp = Math.max(0, (Number(fareInput) || 0) - (Number(discountInput) || 0));
 
-  if (!isSignedIn) return null;
+  if (!isSignedIn) {
+    return (
+      <DriverLayout isAuthenticated={false}>
+        <DriverAuthPage />
+      </DriverLayout>
+    );
+  }
 
   return (
     <>
