@@ -5,20 +5,8 @@ import {
   ADMIN_TAB_SUBTITLES,
   isAdminNavItemAllowed,
 } from '@/admin/adminNav.js';
-import { formatRoleLabel } from '@/app/permissions.js';
 import PortalShell from '@/components/portal/PortalShell.jsx';
 import { Button } from '@/components/ui/button.jsx';
-
-const ROLE_HINTS = {
-  super_admin: 'Technical infrastructure, tenants, gateways & licensing',
-  cooperative_admin: 'Full cooperative operations, staff accounts & oversight',
-  executive_management: 'Read-only board view across fleet, trips & finances',
-  operations_manager: 'Daily fleet dispatch, drivers, EVs & support',
-  finance: 'Cash & QR Ph ledger, driver remittances & refunds',
-  fleet_officer: 'EV units, charging hubs, odometer & repairs',
-  customer_support: 'Passenger & driver support tickets & inquiries',
-  dispatch: 'Live booking queue, matching & corridor monitoring',
-};
 
 /**
  * Unified BUKTRAMCO Web Admin Portal layout filtering sidebar groups dynamically
@@ -57,9 +45,6 @@ export default function AdminLayout({
 
   return (
     <PortalShell
-      portalEyebrow="SIGNED IN ROLE"
-      portalTitle={formatRoleLabel(role)}
-      portalHint={ROLE_HINTS[role] || 'Authorized cooperative portal'}
       groups={visibleGroups}
       activeId={activeTab}
       onSelect={onSelectTab}

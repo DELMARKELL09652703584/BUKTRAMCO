@@ -40,9 +40,6 @@ function NavFilterInput({ value, onChange, className }) {
  * - Clean editorial page header with action bar
  */
 export default function PortalShell({
-  portalEyebrow,
-  portalTitle,
-  portalHint,
   groups = [],
   activeId,
   onSelect,
@@ -85,7 +82,7 @@ export default function PortalShell({
       {/* Desktop Crisp White Sidebar */}
       <aside className="hidden w-[256px] shrink-0 lg:block">
         <div className="sticky top-[72px] flex max-h-[calc(100vh-92px)] flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-[#0b1f3a] shadow-[0_1px_2px_rgba(11,31,58,0.03)]">
-          {/* Brand + Active Role Card */}
+          {/* Brand Header & Filter */}
           <div className="border-b border-slate-100 p-4">
             <div className="flex items-center gap-2.5">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563eb] text-white shadow-xs">
@@ -97,19 +94,7 @@ export default function PortalShell({
               </div>
             </div>
 
-            <div className="mt-3.5 rounded-xl border border-slate-200/90 bg-slate-50/80 px-3 py-2.5">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#2563eb]">
-                {portalEyebrow}
-              </div>
-              <div className="mt-0.5 truncate text-sm font-bold text-[#0b1f3a]">
-                {portalTitle}
-              </div>
-              {portalHint && (
-                <div className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-500">{portalHint}</div>
-              )}
-            </div>
-
-            <NavFilterInput value={navQuery} onChange={setNavQuery} className="mt-3" />
+            <NavFilterInput value={navQuery} onChange={setNavQuery} className="mt-3.5" />
           </div>
 
           {/* Scrollable Navigation Groups */}
