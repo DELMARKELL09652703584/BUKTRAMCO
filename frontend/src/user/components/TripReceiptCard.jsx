@@ -15,8 +15,8 @@ const RATING_LABELS = {
 function ReceiptRow({ label, value }) {
   return (
     <div className="flex justify-between gap-4">
-      <span className="text-[#6d8c83]">{label}</span>
-      <span className="text-right font-semibold text-[#14352e]">{value}</span>
+      <span className="text-[#64748b]">{label}</span>
+      <span className="text-right font-semibold text-[#0b1f3a]">{value}</span>
     </div>
   );
 }
@@ -35,19 +35,19 @@ export default function TripReceiptCard({
   onBookAnother,
 }) {
   return (
-    <div className="space-y-3.5 rounded-2xl border border-emerald-950/[0.08] bg-white p-4 shadow-[0_4px_16px_-4px_rgba(15,42,42,0.08)]">
-      <div className="flex flex-col items-center rounded-xl bg-gradient-to-b from-[#eff8f4] to-white py-4 text-center">
+    <div className="space-y-3.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_4px_16px_-4px_rgba(15,42,42,0.08)]">
+      <div className="flex flex-col items-center rounded-xl bg-gradient-to-b from-[#eff6ff] to-white py-4 text-center">
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm shadow-emerald-900/20">
           <CheckCircle2 size={24} />
         </div>
-        <h3 className="mt-2.5 text-lg font-extrabold text-[#12332c]">Trip Completed</h3>
-        <p className="text-[11px] text-[#608077]">Thank you for riding zero-emission with BUKTRAMCO.</p>
-        <div className="mt-2 text-2xl font-extrabold text-[#144736] tabular-nums">
+        <h3 className="mt-2.5 text-lg font-extrabold text-[#0b1f3a]">Trip Completed</h3>
+        <p className="text-[11px] text-[#64748b]">Thank you for riding zero-emission with BUKTRAMCO.</p>
+        <div className="mt-2 text-2xl font-extrabold text-[#2563eb] tabular-nums">
           {peso(trip.fare)}
         </div>
       </div>
 
-      <div className="space-y-2 rounded-xl border border-dashed border-[#cfe0d9] bg-[#f8fbfa] p-3.5 text-xs">
+      <div className="space-y-2 rounded-xl border border-dashed border-[#e2e8f0] bg-[#f8fafc] p-3.5 text-xs">
         <ReceiptRow label="Trip ID" value={trip.id} />
         <ReceiptRow label="Route" value={`${trip.pickup} → ${trip.dropoff}`} />
         <ReceiptRow label="Driver / EV" value={`${trip.driver || '-'} · ${trip.unit || '-'}`} />
@@ -58,15 +58,15 @@ export default function TripReceiptCard({
             <ReceiptRow label={`Discount (${trip.discountReason || 'Authorized'})`} value={`−${peso(trip.discount)}`} />
           </>
         )}
-        <div className="user-receipt-divider flex justify-between pt-2 text-sm font-extrabold text-[#12332c]">
+        <div className="user-receipt-divider flex justify-between pt-2 text-sm font-extrabold text-[#0b1f3a]">
           <span>Total Paid</span>
           <span className="tabular-nums">{peso(trip.fare)}</span>
         </div>
       </div>
 
-      <div className="rounded-xl border border-[#e3ece8] p-3">
+      <div className="rounded-xl border border-[#e2e8f0] p-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-extrabold text-[#12332c]">Rate Your Ride</span>
+          <span className="text-xs font-extrabold text-[#0b1f3a]">Rate Your Ride</span>
           <span className="text-[10.5px] font-semibold text-amber-700">
             {RATING_LABELS[trip.feedback?.rating ?? rating] || 'Tap stars to rate'}
           </span>
@@ -85,7 +85,7 @@ export default function TripReceiptCard({
               <Star
                 size={22}
                 fill={(trip.feedback?.rating ?? rating) >= i ? 'currentColor' : 'none'}
-                className={(trip.feedback?.rating ?? rating) >= i ? '' : 'text-[#d3ddd7]'}
+                className={(trip.feedback?.rating ?? rating) >= i ? '' : 'text-[#e2e8f0]'}
               />
             </button>
           ))}

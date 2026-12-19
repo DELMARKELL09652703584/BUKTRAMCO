@@ -63,14 +63,14 @@ export default function InstallAppBanner({ appLabel = 'BUKTRAMCO App' }) {
 
   if (deferredPrompt) {
     return (
-      <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-[#eff8f4] p-3 text-xs shadow-xs">
+      <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-[#eff6ff] p-3 text-xs shadow-xs">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#184a3a] text-white">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2563eb] text-white">
             <Smartphone size={15} />
           </div>
           <div className="min-w-0">
-            <div className="truncate font-extrabold text-[#102924]">Install {appLabel}</div>
-            <div className="truncate text-[10.5px] text-[#4a6d63]">Add to Home Screen for full-screen use</div>
+            <div className="truncate font-extrabold text-[#0b1f3a]">Install {appLabel}</div>
+            <div className="truncate text-[10.5px] text-[#475569]">Add to Home Screen for full-screen use</div>
           </div>
         </div>
         <Button type="button" size="sm" onClick={handleInstallClick} className="h-8 shrink-0 gap-1 rounded-xl px-3 text-[11px] font-bold">
@@ -97,10 +97,10 @@ export default function InstallAppBanner({ appLabel = 'BUKTRAMCO App' }) {
 
   if (env.isIos) {
     return (
-      <div className="flex items-start gap-2.5 rounded-2xl border border-[#d6e5df] bg-[#f4f8f6] p-3 text-[11px] text-[#355c51]">
-        <Share size={15} className="mt-0.5 shrink-0 text-[#184a3a]" />
+      <div className="flex items-start gap-2.5 rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-3 text-[11px] text-[#475569]">
+        <Share size={15} className="mt-0.5 shrink-0 text-[#2563eb]" />
         <div>
-          <div className="font-extrabold text-[#12332c]">Install {appLabel} on iPhone</div>
+          <div className="font-extrabold text-[#0b1f3a]">Install {appLabel} on iPhone</div>
           <div className="mt-0.5 leading-relaxed">
             In Safari, tap the <strong>Share</strong> icon then tap <strong>Add to Home Screen</strong>.
           </div>
@@ -111,10 +111,10 @@ export default function InstallAppBanner({ appLabel = 'BUKTRAMCO App' }) {
 
   if (env.isAndroid) {
     return (
-      <div className="flex items-start gap-2.5 rounded-2xl border border-[#d6e5df] bg-[#f4f8f6] p-3 text-[11px] text-[#355c51]">
-        <Smartphone size={15} className="mt-0.5 shrink-0 text-[#184a3a]" />
+      <div className="flex items-start gap-2.5 rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-3 text-[11px] text-[#475569]">
+        <Smartphone size={15} className="mt-0.5 shrink-0 text-[#2563eb]" />
         <div>
-          <div className="font-extrabold text-[#12332c]">Install {appLabel} on Android</div>
+          <div className="font-extrabold text-[#0b1f3a]">Install {appLabel} on Android</div>
           <div className="mt-0.5 leading-relaxed">
             Open Chrome menu (<strong>⋮</strong>) and tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.
           </div>

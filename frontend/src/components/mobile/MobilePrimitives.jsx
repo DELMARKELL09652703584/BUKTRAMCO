@@ -44,7 +44,7 @@ export function RouteTimeline({ pickup, dropoff, compact = false, className }) {
  */
 export function InitialsAvatar({
   name = 'User',
-  color = '#184a3a',
+  color = '#2563eb',
   size = 'md',
   online,
   className,

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils.js';
 const Progress = React.forwardRef(({ className, indicatorClassName, value = 0, ...props }, ref) => (
   <ProgressPrimitive.Root
     ref={ref}
-    className={cn('relative h-2.5 w-full overflow-hidden rounded-full bg-[#e3ece8]', className)}
+    className={cn('relative h-2.5 w-full overflow-hidden rounded-full bg-slate-200/80', className)}
     {...props}
   >
     <ProgressPrimitive.Indicator

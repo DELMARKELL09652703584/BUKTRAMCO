@@ -51,15 +51,15 @@ export default function ChangePasswordCard() {
         className="flex w-full items-center justify-between gap-2 text-left cursor-pointer"
       >
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#ebf6f1] text-[#184a3a]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
             <KeyRound size={15} />
           </div>
           <div>
-            <div className="font-extrabold text-[#12332c]">Change Account Password</div>
-            <div className="text-[10.5px] text-[#6d8c83]">Update your sign-in credentials anytime</div>
+            <div className="font-extrabold text-[#0b1f3a]">Change Account Password</div>
+            <div className="text-[10.5px] text-[#64748b]">Update your sign-in credentials anytime</div>
           </div>
         </div>
-        {open ? <ChevronUp size={16} className="text-[#5d7e74]" /> : <ChevronDown size={16} className="text-[#5d7e74]" />}
+        {open ? <ChevronUp size={16} className="text-[#64748b]" /> : <ChevronDown size={16} className="text-[#64748b]" />}
       </button>
 
       {open && (
@@ -69,14 +69,14 @@ export default function ChangePasswordCard() {
               className={
                 status.type === 'error'
                   ? 'rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700'
-                  : 'rounded-xl border border-emerald-200 bg-[#effaf4] px-3 py-2 text-[11px] font-semibold text-[#144736]'
+                  : 'rounded-xl border border-emerald-200 bg-[#eff6ff] px-3 py-2 text-[11px] font-semibold text-[#2563eb]'
               }
             >
               {status.text}
             </div>
           )}
           <div>
-            <Label htmlFor="chg-cur-pass" className="text-[10.5px] font-bold text-[#527369]">Current Password</Label>
+            <Label htmlFor="chg-cur-pass" className="text-[10.5px] font-bold text-[#64748b]">Current Password</Label>
             <Input
               id="chg-cur-pass"
               type="password"
@@ -88,7 +88,7 @@ export default function ChangePasswordCard() {
             />
           </div>
           <div>
-            <Label htmlFor="chg-new-pass" className="text-[10.5px] font-bold text-[#527369]">New Password (min. 6 characters)</Label>
+            <Label htmlFor="chg-new-pass" className="text-[10.5px] font-bold text-[#64748b]">New Password (min. 6 characters)</Label>
             <Input
               id="chg-new-pass"
               type="password"
@@ -101,7 +101,7 @@ export default function ChangePasswordCard() {
             />
           </div>
           <div>
-            <Label htmlFor="chg-confirm-pass" className="text-[10.5px] font-bold text-[#527369]">Confirm New Password</Label>
+            <Label htmlFor="chg-confirm-pass" className="text-[10.5px] font-bold text-[#64748b]">Confirm New Password</Label>
             <Input
               id="chg-confirm-pass"
               type="password"

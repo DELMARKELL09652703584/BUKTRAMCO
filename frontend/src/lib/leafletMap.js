@@ -40,9 +40,9 @@ export function createCorridorLeafletMap(container, {
 
   if (showCorridorLine) {
     L.polyline(SAYRE_HIGHWAY_PATH, {
-      color: '#184a3a',
+      color: '#2563eb',
       weight: 3,
-      opacity: 0.28,
+      opacity: 0.36,
       dashArray: '6 6',
     }).addTo(map);
   }

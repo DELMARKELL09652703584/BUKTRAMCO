@@ -14,19 +14,19 @@ export default function UpdateAppCard({ variant = 'card' }) {
   if (variant === 'banner') {
     if (!updateAvailable) return null;
     return (
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-emerald-200 bg-[#e7f6ee] px-4 py-2 text-xs">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-emerald-200 bg-[#eff6ff] px-4 py-2 text-xs">
         <div className="flex min-w-0 items-center gap-2">
-          <Sparkles size={14} className="shrink-0 text-[#144736]" />
+          <Sparkles size={14} className="shrink-0 text-[#2563eb]" />
           <div className="min-w-0">
-            <div className="truncate font-extrabold text-[#102924]">New App Update Available</div>
-            <div className="truncate text-[10px] font-medium text-[#3b6659]">Tap Update to load latest design &amp; fixes</div>
+            <div className="truncate font-extrabold text-[#0b1f3a]">New App Update Available</div>
+            <div className="truncate text-[10px] font-medium text-[#475569]">Tap Update to load latest design &amp; fixes</div>
           </div>
         </div>
         <Button
           type="button"
           size="sm"
           onClick={applyAppUpdate}
-          className="h-7.5 shrink-0 gap-1 rounded-lg bg-[#184a3a] px-2.5 text-[11px] font-bold text-white hover:bg-[#12382c]"
+          className="h-7.5 shrink-0 gap-1 rounded-lg bg-[#2563eb] px-2.5 text-[11px] font-bold text-white hover:bg-[#0b1f3a]"
         >
           <RefreshCw size={11} />
           <span>Update Now</span>
@@ -36,12 +36,12 @@ export default function UpdateAppCard({ variant = 'card' }) {
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-950/[0.08] bg-white p-3.5 text-xs shadow-xs">
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-xs shadow-xs">
       <div className="min-w-0">
-        <div className="font-extrabold text-[#12332c]">
+        <div className="font-extrabold text-[#0b1f3a]">
           {updateAvailable ? 'Update Ready to Install' : 'App Updates'}
         </div>
-        <div className="mt-0.5 truncate text-[10.5px] text-[#6d8c83]">
+        <div className="mt-0.5 truncate text-[10.5px] text-[#64748b]">
           {updateAvailable
             ? 'New design & system update available'
             : `Build ${appBuildId || 'latest'} · Synced with live server`}
@@ -52,7 +52,7 @@ export default function UpdateAppCard({ variant = 'card' }) {
           type="button"
           size="sm"
           onClick={applyAppUpdate}
-          className="h-8.5 shrink-0 gap-1.5 rounded-xl bg-[#184a3a] px-3 text-[11px] font-bold text-white hover:bg-[#12382c]"
+          className="h-8.5 shrink-0 gap-1.5 rounded-xl bg-[#2563eb] px-3 text-[11px] font-bold text-white hover:bg-[#0b1f3a]"
         >
           <RefreshCw size={12} />
           <span>Update Now</span>
@@ -64,7 +64,7 @@ export default function UpdateAppCard({ variant = 'card' }) {
           variant="outline"
           disabled={checkingUpdate}
           onClick={checkAppUpdate}
-          className="h-8.5 shrink-0 gap-1.5 rounded-xl border-[#d4e4dd] bg-[#f7fbf9] px-3 text-[11px] font-bold text-[#144736] hover:bg-[#e8f4ee]"
+          className="h-8.5 shrink-0 gap-1.5 rounded-xl border-[#e2e8f0] bg-[#f8fafc] px-3 text-[11px] font-bold text-[#2563eb] hover:bg-[#eff6ff]"
         >
           <RefreshCw size={12} className={checkingUpdate ? 'animate-spin' : ''} />
           <span>{checkingUpdate ? 'Checking...' : 'Check Update'}</span>

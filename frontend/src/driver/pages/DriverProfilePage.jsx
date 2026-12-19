@@ -29,15 +29,15 @@ export default function DriverProfilePage({
   return (
     <div className="space-y-3.5">
       <div>
-        <div className="text-[10px] font-extrabold tracking-[0.18em] text-[#6b8b82]">DRIVER & EV UNIT</div>
-        <h2 className="mt-0.5 text-xl font-extrabold text-[#102924]">Profile & Charging Hubs</h2>
+        <div className="text-[10px] font-extrabold tracking-[0.18em] text-[#64748b]">DRIVER & EV UNIT</div>
+        <h2 className="mt-0.5 text-xl font-extrabold text-[#0b1f3a]">Profile & Charging Hubs</h2>
       </div>
 
-      <div className="space-y-3 rounded-2xl bg-gradient-to-br from-[#195340] to-[#103429] p-4 text-white shadow-md shadow-emerald-950/15">
+      <div className="space-y-3 rounded-2xl bg-gradient-to-br from-[#0b1f3a] to-[#102c52] p-4 text-white shadow-md shadow-slate-900/15">
         <div className="flex items-center gap-3.5">
           <InitialsAvatar
             name={activeDriver?.name || 'Marco Reyes'}
-            color="#257359"
+            color="#2563eb"
             size="lg"
             online={driverOnline}
           />
@@ -73,8 +73,8 @@ export default function DriverProfilePage({
 
       <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-950/[0.07] bg-white p-3.5 text-xs shadow-xs">
         <div>
-          <div className="font-extrabold text-[#12332c]">Automatic Live GPS Sharing</div>
-          <div className="text-[10.5px] text-[#6d8c83]">Auto-streams coordinates every ~8s while Online</div>
+          <div className="font-extrabold text-[#0b1f3a]">Automatic Live GPS Sharing</div>
+          <div className="text-[10.5px] text-[#64748b]">Auto-streams coordinates every ~8s while Online</div>
         </div>
         <Switch checked={gpsSharing} onCheckedChange={setGpsSharing} />
       </div>
@@ -86,13 +86,13 @@ export default function DriverProfilePage({
       <SupportRequestCard relatedBookings={driverTrips} />
 
       <div className="space-y-2.5 rounded-2xl border border-emerald-950/[0.07] bg-white p-4 text-xs shadow-xs">
-        <div className="text-xs font-extrabold text-[#12332c]">Charging Stations Directory</div>
+        <div className="text-xs font-extrabold text-[#0b1f3a]">Charging Stations Directory</div>
         {chargingStations.map(st => (
-          <div key={st.id} className="flex items-center justify-between gap-2 rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3">
+          <div key={st.id} className="flex items-center justify-between gap-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3">
             <div className="min-w-0">
-              <div className="truncate font-extrabold text-[#12332c]">{st.name}</div>
-              <div className="mt-0.5 text-[10.5px] text-[#608077]">
-                {st.chargerType} · {st.powerKw} kW · <strong className="text-[#144736]">{st.availableBays}/{st.totalBays} bays</strong>
+              <div className="truncate font-extrabold text-[#0b1f3a]">{st.name}</div>
+              <div className="mt-0.5 text-[10.5px] text-[#64748b]">
+                {st.chargerType} · {st.powerKw} kW · <strong className="text-[#2563eb]">{st.availableBays}/{st.totalBays} bays</strong>
               </div>
             </div>
             <StatusBadge status={st.status} className="shrink-0 px-2 py-0.5 text-[8.5px] font-bold" />

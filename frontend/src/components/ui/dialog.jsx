@@ -12,7 +12,7 @@ const DialogOverlay = React.forwardRef(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      'fixed inset-0 z-50 bg-[#102d23]/45 backdrop-blur-xs data-[state=open]:animate-in data-[state=closed]:animate-out',
+      'fixed inset-0 z-50 bg-[#0b1f3a]/45 backdrop-blur-xs data-[state=open]:animate-in data-[state=closed]:animate-out',
       className,
     )}
     {...props}

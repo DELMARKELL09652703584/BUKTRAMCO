@@ -74,14 +74,14 @@ export default function ActiveRideTracker({
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-emerald-950/[0.08] bg-white p-4 shadow-[0_4px_16px_-4px_rgba(15,42,42,0.08)]">
+    <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_4px_16px_-4px_rgba(15,42,42,0.08)]">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-[0.14em] text-[#6a8980]">
+          <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-[0.14em] text-[#64748b]">
             <span>BOOKING {trip.id}</span>
             {trip.isScheduled && <span>· SCHEDULED</span>}
           </div>
-          <h3 className="mt-0.5 text-[16px] font-extrabold text-[#12332c]">{headline}</h3>
+          <h3 className="mt-0.5 text-[16px] font-extrabold text-[#0b1f3a]">{headline}</h3>
         </div>
         <StatusBadge status={currentStatus} className="shrink-0 px-2.5 py-1 text-[10px] font-bold" />
       </div>
@@ -104,7 +104,7 @@ export default function ActiveRideTracker({
                   size="sm"
                   variant="outline"
                   onClick={() => onSelectDriver(trip.id, alt.id)}
-                  className="w-full justify-between rounded-xl bg-white text-xs text-[#183a35]"
+                  className="w-full justify-between rounded-xl bg-white text-xs text-[#0b1f3a]"
                 >
                   <span className="truncate">{alt.name} · {alt.vehicleModel} ({alt.plate})</span>
                   <span className="ml-2 shrink-0 font-extrabold text-emerald-700">Select</span>
@@ -132,19 +132,19 @@ export default function ActiveRideTracker({
 
       <RouteTimeline pickup={trip.pickup} dropoff={trip.dropoff} compact />
 
-      <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[#e3ece8] bg-[#f8fbfa] p-3">
+      <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <InitialsAvatar
             name={trip.driver || 'EV'}
-            color="#184a3a"
+            color="#2563eb"
             size="sm"
             online={currentStatus !== 'declined'}
           />
           <div className="min-w-0">
-            <div className="truncate text-xs font-extrabold text-[#12332c]">
+            <div className="truncate text-xs font-extrabold text-[#0b1f3a]">
               {trip.driver || 'Unassigned'}
             </div>
-            <div className="truncate text-[10.5px] text-[#608077]">
+            <div className="truncate text-[10.5px] text-[#64748b]">
               {trip.unit || 'EV'} {trip.vehicleModel ? `· ${trip.vehicleModel}` : ''} {trip.vehiclePlate ? `· ${trip.vehiclePlate}` : ''}
             </div>
           </div>
@@ -154,9 +154,9 @@ export default function ActiveRideTracker({
         </Badge>
       </div>
 
-      <div className="flex items-center justify-between rounded-xl border border-[#e3ece8] px-3.5 py-2.5 text-xs">
-        <span className="font-medium text-[#608077]">Estimated fare ({trip.payment})</span>
-        <span className="text-base font-extrabold text-[#144736] tabular-nums">{peso(trip.fare)}</span>
+      <div className="flex items-center justify-between rounded-xl border border-[#e2e8f0] px-3.5 py-2.5 text-xs">
+        <span className="font-medium text-[#64748b]">Estimated fare ({trip.payment})</span>
+        <span className="text-base font-extrabold text-[#2563eb] tabular-nums">{peso(trip.fare)}</span>
       </div>
 
       <div className="flex flex-wrap gap-2">

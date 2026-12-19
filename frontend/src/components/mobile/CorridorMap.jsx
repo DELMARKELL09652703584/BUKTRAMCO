@@ -76,7 +76,7 @@ export default function CorridorMap({
         opacity: 0.9,
       }).addTo(layerGroup);
       L.polyline([safePickup, safeDrop], {
-        color: '#184a3a',
+        color: '#2563eb',
         weight: 3.5,
         opacity: 0.95,
         dashArray: interactive ? '6 5' : undefined,
@@ -89,7 +89,7 @@ export default function CorridorMap({
         className: 'buktramco-pin',
         iconSize: [22, 22],
         iconAnchor: [11, 11],
-        html: `<div style="width:22px;height:22px;border-radius:9999px;background:#ffffff;border:1.5px solid #184a3a;box-shadow:0 2px 5px rgba(0,0,0,0.22);display:flex;align-items:center;justify-content:center;font-size:11px;">🚕</div>`,
+        html: `<div style="width:22px;height:22px;border-radius:9999px;background:#ffffff;border:1.5px solid #2563eb;box-shadow:0 2px 5px rgba(0,0,0,0.22);display:flex;align-items:center;justify-content:center;font-size:11px;">🚕</div>`,
       });
       L.marker(coords, { icon })
         .bindTooltip(`${unit.id} · ${unit.model || 'EV Taxi'}`)
@@ -106,7 +106,7 @@ export default function CorridorMap({
 
         const html = isPickup || isDrop
           ? `<div style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;border:2px solid #fff;padding:2px 8px;font-size:10px;font-weight:800;color:#fff;background:${isPickup ? '#147451' : '#f59e0b'};box-shadow:0 2px 7px rgba(0,0,0,0.28);white-space:nowrap;"><span style="width:5px;height:5px;border-radius:9999px;background:#fff;"></span>${shortName}</div>`
-          : `<div style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;border:1.5px solid #c3dad1;padding:2px 6px;font-size:9px;font-weight:700;color:#1d473d;background:rgba(255,255,255,0.95);box-shadow:0 1px 4px rgba(0,0,0,0.16);white-space:nowrap;"><span style="width:5px;height:5px;border-radius:9999px;background:#4b7c6d;"></span>${shortName}</div>`;
+          : `<div style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;border:1.5px solid #e2e8f0;padding:2px 6px;font-size:9px;font-weight:700;color:#334155;background:rgba(255,255,255,0.95);box-shadow:0 1px 4px rgba(0,0,0,0.16);white-space:nowrap;"><span style="width:5px;height:5px;border-radius:9999px;background:#2563eb;"></span>${shortName}</div>`;
 
         const marker = L.marker(coords, {
           icon: L.divIcon({

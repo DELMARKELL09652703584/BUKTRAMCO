@@ -19,24 +19,24 @@ export default function IncomingRequestCard({
       <div className="flex items-center justify-between gap-2">
         <div className="inline-flex items-center gap-1.5">
           <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />
-          <span className="text-xs font-extrabold tracking-tight text-[#12332c]">
+          <span className="text-xs font-extrabold tracking-tight text-[#0b1f3a]">
             New Ride Request · {request.id}
           </span>
         </div>
         <StatusBadge status="pending" className="px-2.5 py-0.5 text-[10px] font-bold" />
       </div>
 
-      <div className="flex items-center gap-3 rounded-xl bg-[#fafcfb] p-2.5">
-        <InitialsAvatar name={request.passenger} color="#184a3a" size="md" />
+      <div className="flex items-center gap-3 rounded-xl bg-[#f8fafc] p-2.5">
+        <InitialsAvatar name={request.passenger} color="#2563eb" size="md" />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-extrabold text-[#12332c]">{request.passenger}</div>
-          <div className="text-[11px] font-medium text-[#608077]">
+          <div className="truncate text-sm font-extrabold text-[#0b1f3a]">{request.passenger}</div>
+          <div className="text-[11px] font-medium text-[#64748b]">
             {request.isScheduled ? 'Scheduled booking request' : 'Immediate pickup request'}
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <div className="text-lg font-extrabold text-[#144736] tabular-nums">{peso(request.fare)}</div>
-          <div className="text-[10px] font-bold text-[#6d8c83] tabular-nums">
+          <div className="text-lg font-extrabold text-[#2563eb] tabular-nums">{peso(request.fare)}</div>
+          <div className="text-[10px] font-bold text-[#64748b] tabular-nums">
             {request.distanceKm} km · {request.payment}
           </div>
         </div>
@@ -61,7 +61,7 @@ export default function IncomingRequestCard({
         <Button
           onClick={() => onAccept(request.id)}
           disabled={!driverOnline}
-          className="h-10 rounded-xl bg-[#184a3a] text-xs font-extrabold hover:bg-[#133b2e]"
+          className="h-10 rounded-xl bg-[#2563eb] text-xs font-extrabold hover:bg-[#0b1f3a]"
         >
           <CheckCircle2 size={15} /> Accept
         </Button>

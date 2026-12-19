@@ -68,12 +68,12 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
     <div className="space-y-4 rounded-3xl border border-emerald-950/[0.07] bg-white p-5 shadow-[0_14px_34px_-12px_rgba(15,42,42,0.1)] sm:p-6">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#184a3a]">
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#2563eb]">
             <KeyRound size={13} />
             Account Recovery
           </div>
-          <h3 className="mt-1 text-base font-extrabold text-[#102924]">Reset Password</h3>
-          <p className="mt-0.5 text-[11.5px] text-[#5c7d73]">
+          <h3 className="mt-1 text-base font-extrabold text-[#0b1f3a]">Reset Password</h3>
+          <p className="mt-0.5 text-[11.5px] text-[#64748b]">
             {step === 'request' && 'Enter your registered BUKTRAMCO email to receive a 6-digit verification code.'}
             {step === 'assisted' && 'Recovery request logged. Contact your BUKTRAMCO System Admin to reset your password or enter a code if issued.'}
             {step === 'reset' && (deliveryMode === 'email'
@@ -85,7 +85,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
         <button
           type="button"
           onClick={onBackToLogin}
-          className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#dfeae5] bg-[#f8fbfa] px-2.5 py-1.5 text-[11px] font-bold text-[#184a3a] hover:bg-[#eaf4ef] cursor-pointer"
+          className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-2.5 py-1.5 text-[11px] font-bold text-[#2563eb] hover:bg-[#eff6ff] cursor-pointer"
         >
           <ArrowLeft size={12} />
           Back
@@ -99,7 +99,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
       )}
 
       {infoMessage && (
-        <div className="rounded-xl border border-emerald-200 bg-[#effaf4] px-3 py-2 text-xs font-semibold text-[#144736]">
+        <div className="rounded-xl border border-emerald-200 bg-[#eff6ff] px-3 py-2 text-xs font-semibold text-[#2563eb]">
           {infoMessage}
         </div>
       )}
@@ -108,7 +108,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
         <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           <div>
             <span className="font-bold">Verification Code:</span>{' '}
-            <code className="rounded bg-white px-1.5 py-0.5 font-extrabold tracking-widest text-[#12332c]">{pilotCode}</code>
+            <code className="rounded bg-white px-1.5 py-0.5 font-extrabold tracking-widest text-[#0b1f3a]">{pilotCode}</code>
           </div>
           <button
             type="button"
@@ -123,9 +123,9 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
       {step === 'request' && (
         <form onSubmit={handleRequestCode} className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="forgot-email" className="text-xs font-bold text-[#1d4239]">Registered Email</Label>
+            <Label htmlFor="forgot-email" className="text-xs font-bold text-[#334155]">Registered Email</Label>
             <div className="relative">
-              <Mail size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6b8b82]" />
+              <Mail size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#64748b]" />
               <Input
                 id="forgot-email"
                 type="email"
@@ -152,7 +152,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
             type="button"
             variant="outline"
             onClick={() => setStep('reset')}
-            className="h-10 w-full rounded-xl border-[#cfe0d9] text-xs font-bold text-[#184a3a]"
+            className="h-10 w-full rounded-xl border-[#e2e8f0] text-xs font-bold text-[#2563eb]"
           >
             I Already Have a 6-Digit Recovery Code
           </Button>
@@ -162,7 +162,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
       {step === 'reset' && (
         <form onSubmit={handleResetSubmit} className="space-y-3">
           <div className="space-y-1">
-            <Label htmlFor="reset-code" className="text-xs font-bold text-[#1d4239]">6-Digit Verification Code</Label>
+            <Label htmlFor="reset-code" className="text-xs font-bold text-[#334155]">6-Digit Verification Code</Label>
             <Input
               id="reset-code"
               inputMode="numeric"
@@ -175,7 +175,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="reset-new-pass" className="text-xs font-bold text-[#1d4239]">New Password (min. 6 chars)</Label>
+            <Label htmlFor="reset-new-pass" className="text-xs font-bold text-[#334155]">New Password (min. 6 chars)</Label>
             <PasswordInput
               id="reset-new-pass"
               minLength={6}
@@ -186,7 +186,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="reset-confirm-pass" className="text-xs font-bold text-[#1d4239]">Confirm New Password</Label>
+            <Label htmlFor="reset-confirm-pass" className="text-xs font-bold text-[#334155]">Confirm New Password</Label>
             <PasswordInput
               id="reset-confirm-pass"
               minLength={6}
@@ -213,8 +213,8 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
         </div>
       )}
 
-      <div className="flex items-center justify-center gap-1.5 border-t border-emerald-950/[0.06] pt-2.5 text-[10.5px] text-[#5e7e75]">
-        <ShieldCheck size={12} className="text-[#184a3a]" />
+      <div className="flex items-center justify-center gap-1.5 border-t border-emerald-950/[0.06] pt-2.5 text-[10.5px] text-[#64748b]">
+        <ShieldCheck size={12} className="text-[#2563eb]" />
         <span>Single-use encrypted reset token valid for 10 minutes</span>
       </div>
     </div>

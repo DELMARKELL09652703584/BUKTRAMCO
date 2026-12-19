@@ -51,17 +51,17 @@ export default function SupportRequestCard({ relatedBookings = [] }) {
         className="flex w-full items-center justify-between gap-2 text-left cursor-pointer"
       >
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#ebf6f1] text-[#184a3a]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
             <LifeBuoy size={15} />
           </div>
           <div>
-            <div className="font-extrabold text-[#12332c]">
+            <div className="font-extrabold text-[#0b1f3a]">
               Support &amp; Assistance ({(supportTickets || []).length})
             </div>
-            <div className="text-[10.5px] text-[#6d8c83]">Complaints, lost &amp; found, fare disputes &amp; help</div>
+            <div className="text-[10.5px] text-[#64748b]">Complaints, lost &amp; found, fare disputes &amp; help</div>
           </div>
         </div>
-        {open ? <ChevronUp size={16} className="text-[#5d7e74]" /> : <ChevronDown size={16} className="text-[#5d7e74]" />}
+        {open ? <ChevronUp size={16} className="text-[#64748b]" /> : <ChevronDown size={16} className="text-[#64748b]" />}
       </button>
 
       {open && (
@@ -70,7 +70,7 @@ export default function SupportRequestCard({ relatedBookings = [] }) {
           <form onSubmit={handleSubmit} className="space-y-2.5">
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <Label className="text-[10.5px] font-bold text-[#527369]">Topic</Label>
+                <Label className="text-[10.5px] font-bold text-[#64748b]">Topic</Label>
                 <Select
                   value={category}
                   onChange={e => setCategory(e.target.value)}
@@ -85,7 +85,7 @@ export default function SupportRequestCard({ relatedBookings = [] }) {
                 </Select>
               </div>
               <div>
-                <Label className="text-[10.5px] font-bold text-[#527369]">Urgency</Label>
+                <Label className="text-[10.5px] font-bold text-[#64748b]">Urgency</Label>
                 <Select
                   value={priority}
                   onChange={e => setPriority(e.target.value)}
@@ -100,7 +100,7 @@ export default function SupportRequestCard({ relatedBookings = [] }) {
 
             {relatedBookings.length > 0 && (
               <div>
-                <Label className="text-[10.5px] font-bold text-[#527369]">Trip Reference (optional)</Label>
+                <Label className="text-[10.5px] font-bold text-[#64748b]">Trip Reference (optional)</Label>
                 <Select
                   value={bookingId}
                   onChange={e => setBookingId(e.target.value)}
@@ -115,7 +115,7 @@ export default function SupportRequestCard({ relatedBookings = [] }) {
             )}
 
             <div>
-              <Label className="text-[10.5px] font-bold text-[#527369]">Subject</Label>
+              <Label className="text-[10.5px] font-bold text-[#64748b]">Subject</Label>
               <Input
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
@@ -126,7 +126,7 @@ export default function SupportRequestCard({ relatedBookings = [] }) {
             </div>
 
             <div>
-              <Label className="text-[10.5px] font-bold text-[#527369]">Details</Label>
+              <Label className="text-[10.5px] font-bold text-[#64748b]">Details</Label>
               <Textarea
                 rows={3}
                 value={description}
@@ -145,16 +145,16 @@ export default function SupportRequestCard({ relatedBookings = [] }) {
 
           {(supportTickets || []).length > 0 && (
             <div className="space-y-2 border-t border-emerald-950/[0.06] pt-3">
-              <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#527369]">Your Recent Requests</div>
+              <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#64748b]">Your Recent Requests</div>
               {supportTickets.slice(0, 5).map(t => (
-                <div key={t.id} className="rounded-xl border border-[#dfeae5] bg-[#f8fbfa] p-2.5">
+                <div key={t.id} className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[10.5px] font-extrabold text-[#12332c]">{t.id} · {t.category}</span>
+                    <span className="font-mono text-[10.5px] font-extrabold text-[#0b1f3a]">{t.id} · {t.category}</span>
                     <StatusBadge status={t.status} className="px-1.5 py-0 text-[9px]" />
                   </div>
-                  <div className="mt-1 font-bold text-[#14352d]">{t.subject}</div>
+                  <div className="mt-1 font-bold text-[#0b1f3a]">{t.subject}</div>
                   {t.resolutionNote && (
-                    <div className="mt-1 rounded-lg bg-white px-2 py-1 text-[10.5px] text-[#1d4c3e]">
+                    <div className="mt-1 rounded-lg bg-white px-2 py-1 text-[10.5px] text-[#2563eb]">
                       <strong>Support:</strong> {t.resolutionNote}
                     </div>
                   )}

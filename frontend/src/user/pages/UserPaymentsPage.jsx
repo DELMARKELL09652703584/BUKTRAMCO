@@ -15,11 +15,11 @@ export default function UserPaymentsPage({
   return (
     <section className="space-y-3">
       <div>
-        <div className="text-[10px] font-extrabold tracking-[0.18em] text-[#6b8b82]">FARES & SETTLEMENT</div>
-        <h2 className="mt-0.5 text-xl font-extrabold text-[#102924]">Payments & Receipts</h2>
+        <div className="text-[10px] font-extrabold tracking-[0.18em] text-[#64748b]">FARES & SETTLEMENT</div>
+        <h2 className="mt-0.5 text-xl font-extrabold text-[#0b1f3a]">Payments & Receipts</h2>
       </div>
 
-      <div className="rounded-2xl bg-gradient-to-br from-[#195340] via-[#154535] to-[#0f3328] p-4 text-white shadow-md shadow-emerald-950/15">
+      <div className="rounded-2xl bg-gradient-to-br from-[#0b1f3a] via-[#102c52] to-[#08172d] p-4 text-white shadow-md shadow-slate-900/15">
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200/85">Total Settled</div>
@@ -46,25 +46,25 @@ export default function UserPaymentsPage({
           return (
             <article key={item.id} className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-950/[0.07] bg-white p-3.5 shadow-[0_2px_10px_-3px_rgba(15,42,42,0.06)]">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eff8f4] text-[#184a3a]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
                   {isQr ? <QrCode size={18} /> : <Banknote size={18} />}
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate text-xs font-extrabold text-[#12332c]">{item.trip} · {item.method}</div>
-                  <div className="mt-0.5 text-[10.5px] text-[#6d8c83]">{item.id} · {item.time}</div>
+                  <div className="truncate text-xs font-extrabold text-[#0b1f3a]">{item.trip} · {item.method}</div>
+                  <div className="mt-0.5 text-[10.5px] text-[#64748b]">{item.id} · {item.time}</div>
                 </div>
               </div>
               <div className="shrink-0 text-right">
-                <div className="text-sm font-extrabold text-[#144736] tabular-nums">{peso(item.amount)}</div>
+                <div className="text-sm font-extrabold text-[#2563eb] tabular-nums">{peso(item.amount)}</div>
                 <StatusBadge status={item.status} className="mt-1 px-2 py-0 text-[8.5px] font-bold" />
               </div>
             </article>
           );
         }) : (
-          <div className="rounded-2xl border border-dashed border-[#d1e1da] bg-white px-4 py-10 text-center">
-            <CreditCard size={24} className="mx-auto text-[#8da8a0]" />
-            <div className="mt-2 text-sm font-bold text-[#244a42]">No payment receipts yet</div>
-            <p className="mt-0.5 text-xs text-[#708e85]">Receipts appear here after your trip is completed.</p>
+          <div className="rounded-2xl border border-dashed border-[#e2e8f0] bg-white px-4 py-10 text-center">
+            <CreditCard size={24} className="mx-auto text-[#94a3b8]" />
+            <div className="mt-2 text-sm font-bold text-[#475569]">No payment receipts yet</div>
+            <p className="mt-0.5 text-xs text-[#64748b]">Receipts appear here after your trip is completed.</p>
           </div>
         )}
       </div>
