@@ -160,7 +160,11 @@ function useCorridorMapInstance(mapElRef, {
     const fitKey = `${safePickup.join(',')}|${safeDrop.join(',')}|${interactive}|${fullScreen}`;
     if (fitKeyRef.current !== fitKey) {
       fitKeyRef.current = fitKey;
-      map.fitBounds(fitPoints, { padding: fullScreen ? [48, 48] : [26, 26], maxZoom: 14 });
+      map.fitBounds(fitPoints, {
+        paddingTopLeft: fullScreen ? [44, 56] : [28, 48],
+        paddingBottomRight: fullScreen ? [44, 56] : [28, 44],
+        maxZoom: 14,
+      });
     }
   }, [pickupName, dropoffName, pickupPin, dropoffPin, interactive, landmarks, nearbyUnits, assignedUnit, showRoute, fullScreen]);
 }
@@ -217,10 +221,10 @@ function FullScreenCorridorOverlay({
       {/* Top Floating Bar */}
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3.5 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] shadow-xs backdrop-blur-md">
         {interactive ? (
-          <div className="inline-flex items-center gap-0.5 rounded-full border border-slate-200 bg-slate-50 p-0.5">
+          <div className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-slate-200 bg-slate-50 p-0.5">
             {[
-              { id: 'pickup', label: 'Set Pickup', dot: 'bg-[#2563eb]' },
-              { id: 'dropoff', label: 'Set Drop-off', dot: 'bg-amber-500' },
+              { id: 'pickup', label: 'Pickup', dot: 'bg-[#2563eb]' },
+              { id: 'dropoff', label: 'Drop-off', dot: 'bg-amber-500' },
             ].map(mode => {
               const active = pinTarget === mode.id;
               return (
@@ -229,11 +233,11 @@ function FullScreenCorridorOverlay({
                   key={mode.id}
                   onClick={() => onPinTargetChange?.(mode.id)}
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer',
+                    'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer',
                     active ? 'bg-[#2563eb] text-white shadow-2xs' : 'text-slate-600 hover:bg-white',
                   )}
                 >
-                  <span className={cn('h-2 w-2 rounded-full', active ? 'bg-white' : mode.dot)} />
+                  <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', active ? 'bg-white' : mode.dot)} />
                   <span>{mode.label}</span>
                 </button>
               );
@@ -248,9 +252,9 @@ function FullScreenCorridorOverlay({
           </div>
         )}
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           {distanceKm > 0 && (
-            <span className="rounded-full bg-[#eff6ff] px-2.5 py-1 text-xs font-bold text-[#2563eb] tabular-nums">
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-[#eff6ff] px-2.5 py-1 text-xs font-bold text-[#2563eb] tabular-nums">
               {distanceKm} km
             </span>
           )}
@@ -258,7 +262,7 @@ function FullScreenCorridorOverlay({
             type="button"
             onClick={onClose}
             aria-label="Exit full screen map"
-            className="inline-flex h-8.5 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-xs font-bold text-[#0b1f3a] shadow-2xs transition hover:bg-slate-100 cursor-pointer"
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#0b1f3a] shadow-2xs transition hover:bg-slate-100 cursor-pointer"
           >
             <Minimize2 size={13} />
             <span className="hidden sm:inline">Exit</span>
@@ -385,8 +389,8 @@ export default function CorridorMap({
           <div ref={mapElRef} className="h-full w-full" />
 
           {interactive && (
-            <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-[400] flex items-center justify-between gap-1.5">
-              <div className="pointer-events-auto inline-flex items-center gap-0.5 rounded-full border border-slate-200/80 bg-white/95 p-0.5 shadow-sm backdrop-blur-sm">
+            <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-[400] flex items-center justify-between gap-2">
+              <div className="pointer-events-auto inline-flex shrink-0 items-center gap-0.5 rounded-full border border-slate-200/90 bg-white/95 p-0.5 shadow-sm backdrop-blur-sm">
                 {[
                   { id: 'pickup', label: 'Pickup', dot: 'bg-[#2563eb]' },
                   { id: 'dropoff', label: 'Drop-off', dot: 'bg-amber-500' },
@@ -398,35 +402,34 @@ export default function CorridorMap({
                       key={mode.id}
                       onClick={() => onPinTargetChange?.(mode.id)}
                       className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer',
+                        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer',
                         active ? 'bg-[#2563eb] text-white' : 'text-slate-600 hover:bg-slate-100',
                       )}
                     >
-                      <span className={cn('h-1.5 w-1.5 rounded-full', active ? 'bg-white' : mode.dot)} />
-                      {mode.label}
+                      <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', active ? 'bg-white' : mode.dot)} />
+                      <span>{mode.label}</span>
                     </button>
                   );
                 })}
               </div>
 
-              <div className="pointer-events-auto flex items-center gap-1.5">
-                {distanceKm > 0 && (
-                  <span className="rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#0b1f3a] shadow-sm backdrop-blur-sm tabular-nums">
-                    {distanceKm} km
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setFullScreen(true)}
-                  title="Expand map full screen"
-                  aria-label="Expand map full screen"
-                  className="inline-flex h-7 items-center gap-1 rounded-full border border-slate-200/90 bg-white/95 px-2.5 text-[11px] font-semibold text-[#0b1f3a] shadow-sm backdrop-blur-sm transition hover:bg-white active:scale-95 cursor-pointer"
-                >
-                  <Maximize2 size={11} className="text-[#2563eb]" />
-                  <span>Full</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setFullScreen(true)}
+                title="Expand map full screen"
+                aria-label="Expand map full screen"
+                className="pointer-events-auto inline-flex h-7.5 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-white/95 px-2.5 text-[11px] font-semibold text-[#0b1f3a] shadow-sm backdrop-blur-sm transition hover:bg-white active:scale-95 cursor-pointer"
+              >
+                <Maximize2 size={11} className="text-[#2563eb]" />
+                <span>Full screen</span>
+              </button>
             </div>
+          )}
+
+          {interactive && distanceKm > 0 && (
+            <span className="pointer-events-none absolute bottom-2.5 left-2.5 z-[400] whitespace-nowrap rounded-full border border-slate-200/90 bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0b1f3a] shadow-sm backdrop-blur-sm tabular-nums">
+              {distanceKm} km route
+            </span>
           )}
 
           {!interactive && !overlayBanner && (
@@ -435,7 +438,7 @@ export default function CorridorMap({
               onClick={() => setFullScreen(true)}
               title="Expand map full screen"
               aria-label="Expand map full screen"
-              className="absolute right-2.5 top-2.5 z-[400] inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#0b1f3a] shadow-md backdrop-blur-sm transition hover:bg-white active:scale-95 cursor-pointer"
+              className="absolute right-2.5 top-2.5 z-[400] inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#0b1f3a] shadow-md backdrop-blur-sm transition hover:bg-white active:scale-95 cursor-pointer"
             >
               <Maximize2 size={11} className="text-[#2563eb]" />
               <span>Full screen</span>
@@ -447,7 +450,7 @@ export default function CorridorMap({
               type="button"
               onClick={onUseGps}
               title="Use current GPS for pickup"
-              className="absolute bottom-2.5 right-2.5 z-[400] inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#0b1f3a] shadow-md backdrop-blur-sm transition hover:bg-white active:scale-95 cursor-pointer"
+              className="absolute bottom-2.5 right-2.5 z-[400] inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#0b1f3a] shadow-md backdrop-blur-sm transition hover:bg-white active:scale-95 cursor-pointer"
             >
               <LocateFixed size={13} className="text-[#2563eb]" />
               <span>My GPS</span>
