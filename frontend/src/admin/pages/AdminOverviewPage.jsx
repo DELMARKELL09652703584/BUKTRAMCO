@@ -3,10 +3,8 @@ import {
   AlertTriangle, ArrowRight, CalendarClock, CarFront, CheckCircle2,
   LifeBuoy, ShieldCheck, Wallet,
 } from 'lucide-react';
-import AlertsAndLedgerCard from '@/admin/components/AlertsAndLedgerCard.jsx';
 import BookingActivityCard from '@/admin/components/BookingActivityCard.jsx';
 import PilotScorecardCard from '@/admin/components/PilotScorecardCard.jsx';
-import RecentBookingsCard from '@/admin/components/RecentBookingsCard.jsx';
 import { hasPermission } from '@/app/permissions.js';
 import CorridorFleetMap from '@/components/portal/CorridorFleetMap.jsx';
 import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
@@ -14,9 +12,8 @@ import { Button } from '@/components/ui/button.jsx';
 import { peso } from '@/lib/utils.js';
 
 /**
- * Cooperative Operations Overview page presenting clickable KPIs, role-filtered
- * quick actions, attention checklist, live fleet map, 7-day volume chart,
- * recent bookings, payment alerts, and SLA targets.
+ * Cooperative Operations Overview page presenting clickable KPIs,
+ * attention checklist, live fleet map, 7-day volume chart, and SLA targets.
  */
 export default function AdminOverviewPage({
   role,
@@ -25,14 +22,10 @@ export default function AdminOverviewPage({
   activity,
   fleet,
   chargingStations,
-  bookings,
-  ledger,
   pendingRemittancesCount = 0,
   openSupportCount = 0,
   canViewPayments,
-  canReconcilePayments,
   onNavigate,
-  onReconcile,
 }) {
   const reviewItems = [
     hasPermission(role, 'bookings.read.own') && stats.activeBookings > 0
@@ -175,34 +168,12 @@ export default function AdminOverviewPage({
       </div>
 
       {/* Charts & Map Split */}
-      <div className={(hasPermission(role, 'fleet.read.own') || canViewPayments) ? 'grid gap-5 xl:grid-cols-2' : 'grid gap-5'}>
+      <div className={hasPermission(role, 'fleet.read.own') ? 'grid gap-5 xl:grid-cols-2' : 'grid gap-5'}>
         <BookingActivityCard activity={activity} />
-        {hasPermission(role, 'fleet.read.own') ? (
+        {hasPermission(role, 'fleet.read.own') && (
           <CorridorFleetMap fleet={fleet} chargingStations={chargingStations} />
-        ) : (
-          <AlertsAndLedgerCard
-            canViewPayments={canViewPayments}
-            canReconcilePayments={canReconcilePayments}
-            ledger={ledger}
-            onOpenFinance={() => onNavigate('payments')}
-            onReconcile={onReconcile}
-          />
         )}
       </div>
-
-      {/* Bookings Queue & Financial Snapshot (when Fleet Map is shown) */}
-      {hasPermission(role, 'fleet.read.own') && (
-        <div className={canViewPayments ? 'grid gap-5 xl:grid-cols-[1.15fr_0.85fr]' : 'grid gap-5'}>
-          <RecentBookingsCard bookings={bookings} onViewAll={() => onNavigate('bookings')} />
-          <AlertsAndLedgerCard
-            canViewPayments={canViewPayments}
-            canReconcilePayments={canReconcilePayments}
-            ledger={ledger}
-            onOpenFinance={() => onNavigate('payments')}
-            onReconcile={onReconcile}
-          />
-        </div>
-      )}
 
       <PilotScorecardCard pilotMetrics={pilotMetrics} />
     </div>

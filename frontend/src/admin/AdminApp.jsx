@@ -50,7 +50,7 @@ export default function AdminApp({ initialTab = null }) {
   const {
     currentUser, strictAuthMode, adminProfile, stats, activity, fleet, drivers, bookings,
     ledger, remittances, supportTickets, chargingStations, pilotMetrics, organizations, auditLogs,
-    reconcileTransaction, createOrganization, pushToast,
+    createOrganization, pushToast,
   } = useApp();
 
   const portalRole = strictAuthMode && currentUser?.role ? currentUser.role : (currentUser?.role || adminProfile || 'super_admin');
@@ -59,7 +59,6 @@ export default function AdminApp({ initialTab = null }) {
 
   const canViewPayments = hasPermission(role, 'payments.read.own');
   const canExportReports = hasPermission(role, 'reports.export.own');
-  const canReconcilePayments = hasPermission(role, 'payments.reconcile.own');
 
   const visibleTabIds = useMemo(
     () => getVisibleAdminTabIds(role, hasPermission, adminProfile),
@@ -74,10 +73,6 @@ export default function AdminApp({ initialTab = null }) {
   const [orgName, setOrgName] = useState('');
   const [orgRegion, setOrgRegion] = useState('');
 
-  const pendingLedgerCount = useMemo(
-    () => (ledger || []).filter(item => item.status === 'pending-verify').length,
-    [ledger],
-  );
   const pendingRemittancesCount = useMemo(
     () => (remittances || []).filter(r => r.status === 'submitted').length,
     [remittances],
@@ -153,15 +148,10 @@ export default function AdminApp({ initialTab = null }) {
             activity={activity}
             fleet={fleet}
             chargingStations={chargingStations}
-            bookings={bookings}
-            ledger={ledger}
-            pendingLedgerCount={pendingLedgerCount}
             pendingRemittancesCount={pendingRemittancesCount}
             openSupportCount={openSupportCount}
             canViewPayments={canViewPayments}
-            canReconcilePayments={canReconcilePayments}
             onNavigate={setTab}
-            onReconcile={reconcileTransaction}
           />
         )}
         {activeTab === 'map' && <CorridorFleetMap fleet={fleet} chargingStations={chargingStations} tall />}
