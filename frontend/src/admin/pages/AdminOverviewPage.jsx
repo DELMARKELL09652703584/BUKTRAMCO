@@ -7,7 +7,6 @@ import BookingActivityCard from '@/admin/components/BookingActivityCard.jsx';
 import DistributionPieCard from '@/admin/components/DistributionPieCard.jsx';
 import PilotScorecardCard from '@/admin/components/PilotScorecardCard.jsx';
 import { hasPermission } from '@/app/permissions.js';
-import CorridorFleetMap from '@/components/portal/CorridorFleetMap.jsx';
 import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { peso } from '@/lib/utils.js';
@@ -15,7 +14,7 @@ import { peso } from '@/lib/utils.js';
 /**
  * Cooperative Operations Overview page presenting clickable KPIs,
  * attention checklist, interactive gradient BarChart + Donut/PieChart,
- * live fleet map, and SLA targets.
+ * and SLA targets.
  */
 export default function AdminOverviewPage({
   role,
@@ -23,7 +22,6 @@ export default function AdminOverviewPage({
   pilotMetrics,
   activity,
   fleet,
-  chargingStations,
   bookings = [],
   ledger = [],
   pendingRemittancesCount = 0,
@@ -201,11 +199,6 @@ export default function AdminOverviewPage({
           canViewPayments={canViewPayments}
         />
       </div>
-
-      {/* Full-Width Live Corridor Fleet Map */}
-      {hasPermission(role, 'fleet.read.own') && (
-        <CorridorFleetMap fleet={fleet} chargingStations={chargingStations} />
-      )}
 
       <PilotScorecardCard pilotMetrics={pilotMetrics} />
     </div>

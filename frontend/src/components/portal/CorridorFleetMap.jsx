@@ -66,7 +66,7 @@ export default function CorridorFleetMap({
         iconAnchor: [14, 14],
         html: `<div style="width:28px;height:28px;border-radius:9px;background:#f59e0b;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.28);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:800;">⚡</div>`,
       });
-      const marker = L.marker(coords, { icon }).addTo(layerGroup);
+      const marker = L.marker(coords, { icon, zIndexOffset: 50 }).addTo(layerGroup);
       marker.bindTooltip(`${st.name} · ${st.availableBays}/${st.totalBays} bays`, { direction: 'top', offset: [0, -10] });
       marker.bindPopup(
         `<div style="font-family:sans-serif;font-size:12px;line-height:1.4"><strong>${escapeHtml(st.name)}</strong><br/>Bays Free: <b>${escapeHtml(st.availableBays)}/${escapeHtml(st.totalBays)}</b><br/>Rate: ₱${escapeHtml(st.pricePerKwh)}/kWh</div>`
@@ -84,10 +84,10 @@ export default function CorridorFleetMap({
       const icon = L.divIcon({
         className: 'buktramco-pin',
         iconSize: [44, 28],
-        iconAnchor: [22, 14],
+        iconAnchor: [22, 22],
         html: `<div style="position:relative;display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:9999px;background:${bg};border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.28);color:#fff;font-size:10px;font-weight:800;white-space:nowrap;">${ring}<span>${escapeHtml(v.id)}</span></div>`,
       });
-      const marker = L.marker(coords, { icon }).addTo(layerGroup);
+      const marker = L.marker(coords, { icon, zIndexOffset: 250 }).addTo(layerGroup);
       marker.bindTooltip(`${v.id} · ${v.battery}% · ${v.rangeKm} km · ${v.driver}`, { direction: 'top', offset: [0, -10] });
       marker.bindPopup(
         `<div style="font-family:sans-serif;font-size:12px;line-height:1.45"><strong>${escapeHtml(v.id)} (${escapeHtml(v.plateNo || 'EV')})</strong><br/>Driver: ${escapeHtml(v.driver || 'Unassigned')}<br/>Status: <b>${escapeHtml(v.status)}</b><br/>Battery: <b>${escapeHtml(v.battery)}%</b> (${escapeHtml(v.rangeKm)} km)<br/><span style="color:#64748b;font-size:10px">${coords[0].toFixed(4)}, ${coords[1].toFixed(4)}</span></div>`

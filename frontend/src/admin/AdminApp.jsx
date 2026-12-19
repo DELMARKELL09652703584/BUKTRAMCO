@@ -147,7 +147,6 @@ export default function AdminApp({ initialTab = null }) {
             pilotMetrics={pilotMetrics}
             activity={activity}
             fleet={fleet}
-            chargingStations={chargingStations}
             bookings={bookings}
             ledger={ledger}
             pendingRemittancesCount={pendingRemittancesCount}
