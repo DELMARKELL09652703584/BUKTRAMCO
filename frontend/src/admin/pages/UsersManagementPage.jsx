@@ -4,7 +4,7 @@ import { CreateUserModal } from '@/admin/components/AdminModals.jsx';
 import { AdminEmptyState, AdminSearchInput, AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
 import {
-  canCreateRole, formatRoleLabel, getCreatableRoles, ROLE_META,
+  canCreateRole, formatRoleLabel, getCreatableRoles, getEffectiveRole, ROLE_META,
 } from '@/app/permissions.js';
 import { Alert, AlertDescription } from '@/components/ui/alert.jsx';
 import { Badge } from '@/components/ui/badge.jsx';
@@ -21,8 +21,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
  * role filtering, password resets, and active account toggles.
  */
 export default function UsersManagementPage({ filterRole = null, title = 'Staff & User Accounts' }) {
-  const { currentUser, users, drivers, createUser, updateUser, deleteUser, pushToast } = useApp();
-  const actorRole = currentUser?.role || '';
+  const { currentUser, adminProfile, users, drivers, createUser, updateUser, deleteUser, pushToast } = useApp();
+  const actorRole = getEffectiveRole(currentUser, adminProfile);
   const creatableRoles = getCreatableRoles(actorRole);
   const canProvision = creatableRoles.length > 0 && (!filterRole || canCreateRole(actorRole, filterRole));
   const defaultNewRole = filterRole && canCreateRole(actorRole, filterRole)

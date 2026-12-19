@@ -2,7 +2,7 @@ import React from 'react';
 import { Banknote, BatteryCharging, CheckCircle2, CreditCard, Download, Receipt, RotateCcw, ShieldCheck, Users, Wallet } from 'lucide-react';
 import { AdminEmptyState, AdminSearchInput } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
-import { hasPermission } from '@/app/permissions.js';
+import { getEffectiveRole, hasPermission } from '@/app/permissions.js';
 import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
 import { Alert, AlertDescription } from '@/components/ui/alert.jsx';
 import { Badge } from '@/components/ui/badge.jsx';
@@ -26,7 +26,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
     reconcileTransaction, verifyRemittance, issueRefund, recordChargingExpense, pushToast,
   } = useApp();
 
-  const role = currentUser?.role || adminProfile || 'finance';
+  const role = getEffectiveRole(currentUser, adminProfile);
   const canReconcile = hasPermission(role, 'payments.reconcile.own');
   const canVerifyRemittance = hasPermission(role, 'remittances.verify.own');
   const canExport = hasPermission(role, 'reports.export.own');

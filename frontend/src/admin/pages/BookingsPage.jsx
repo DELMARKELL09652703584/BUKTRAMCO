@@ -3,7 +3,7 @@ import { CalendarClock, CheckCircle2, Clock, Sparkles, XCircle } from 'lucide-re
 import { BookingAuditModal } from '@/admin/components/AdminModals.jsx';
 import { AdminEmptyState, AdminSearchInput, AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
-import { hasPermission } from '@/app/permissions.js';
+import { getEffectiveRole, hasPermission } from '@/app/permissions.js';
 import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
@@ -16,8 +16,8 @@ import { peso } from '@/lib/utils.js';
  * unified search/filter bar, readable columns, and audit timeline inspection.
  */
 export default function BookingsPage() {
-  const { currentUser, bookings, bookingStatusHistory, bookingSchedules, autoMatchBooking, cancelBooking } = useApp();
-  const canDispatch = hasPermission(currentUser?.role, 'dispatch.manage.own');
+  const { currentUser, adminProfile, bookings, bookingStatusHistory, bookingSchedules, autoMatchBooking, cancelBooking } = useApp();
+  const canDispatch = hasPermission(getEffectiveRole(currentUser, adminProfile), 'dispatch.manage.own');
   const [channelFilter, setChannelFilter] = React.useState('all');
   const [statusFilter, setStatusFilter] = React.useState('all');
   const [query, setQuery] = React.useState('');

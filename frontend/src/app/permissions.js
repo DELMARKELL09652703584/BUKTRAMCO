@@ -46,3 +46,10 @@ export function hasPermission(roleOrPortal, permission) {
 export function formatRoleLabel(role) {
   return ROLE_META[role]?.label || String(role || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 }
+
+export function getEffectiveRole(currentUser, adminProfile) {
+  if (['cooperative_admin', 'super_admin'].includes(currentUser?.role) && adminProfile) {
+    return adminProfile;
+  }
+  return currentUser?.role || adminProfile || 'super_admin';
+}

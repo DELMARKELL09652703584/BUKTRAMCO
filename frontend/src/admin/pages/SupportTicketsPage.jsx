@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Clock, LifeBuoy, MessageSquarePlus, Star } from 'lucide-react';
 import { AdminEmptyState, AdminSearchInput, AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
-import { hasPermission } from '@/app/permissions.js';
+import { getEffectiveRole, hasPermission } from '@/app/permissions.js';
 import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
@@ -21,8 +21,8 @@ const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
  * Customer Support, Incident Tickets, and Passenger Feedback / Driver Rating Reviews console.
  */
 export default function SupportTicketsPage({ embedded = false }) {
-  const { currentUser, supportTickets, bookings, createSupportTicket, updateSupportTicket } = useApp();
-  const role = currentUser?.role || 'customer_support';
+  const { currentUser, adminProfile, supportTickets, bookings, createSupportTicket, updateSupportTicket } = useApp();
+  const role = getEffectiveRole(currentUser, adminProfile);
   const canManage = hasPermission(role, 'support.manage.own');
 
   const [activeTab, setActiveTab] = useState('tickets');

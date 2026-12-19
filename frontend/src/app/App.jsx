@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils.js';
 
 const portalRequirements = {
   'admin-client': 'platform.overview.read',
-  dispatch: 'dispatch.manage.own',
+  dispatch: ['dispatch.manage.own', 'dispatch.read.own'],
   user: 'rides.read.own',
   driver: 'trips.read.assigned',
 };
@@ -40,7 +40,11 @@ function Workspace() {
       : 'Admin Portal :5173';
 
   const roleOrPortal = strictAuthMode && currentUser?.role ? currentUser.role : workspace;
-  const permitted = Boolean(views[workspace]) && hasPermission(roleOrPortal, portalRequirements[workspace]);
+  const requiredPerm = portalRequirements[workspace];
+  const hasPortalAccess = Array.isArray(requiredPerm)
+    ? requiredPerm.some(p => hasPermission(roleOrPortal, p))
+    : hasPermission(roleOrPortal, requiredPerm);
+  const permitted = Boolean(views[workspace]) && hasPortalAccess;
 
   return (
     <div className={cn(

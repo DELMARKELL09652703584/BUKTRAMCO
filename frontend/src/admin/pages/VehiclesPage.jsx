@@ -3,7 +3,7 @@ import { AlertTriangle, BatteryCharging, CarFront, CheckCircle2, FileCheck2, Plu
 import { AddVehicleModal } from '@/admin/components/AdminModals.jsx';
 import { AdminEmptyState, AdminSearchInput, AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
-import { hasPermission } from '@/app/permissions.js';
+import { getEffectiveRole, hasPermission } from '@/app/permissions.js';
 import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
@@ -30,10 +30,11 @@ function getExpiryStatus(dateStr) {
  * driver assignment, battery & mileage tracking, compliance dates, and repair logging.
  */
 export default function VehiclesPage() {
-  const { currentUser, fleet, drivers, createVehicle, updateVehicle } = useApp();
-  const canManageVehicles = hasPermission(currentUser?.role, 'fleet.manage.own')
-    || hasPermission(currentUser?.role, 'ev.manage.own');
-  const canAssignDriver = hasPermission(currentUser?.role, 'fleet.manage.own');
+  const { currentUser, adminProfile, fleet, drivers, createVehicle, updateVehicle } = useApp();
+  const effectiveRole = getEffectiveRole(currentUser, adminProfile);
+  const canManageVehicles = hasPermission(effectiveRole, 'fleet.manage.own')
+    || hasPermission(effectiveRole, 'ev.manage.own');
+  const canAssignDriver = hasPermission(effectiveRole, 'fleet.manage.own');
 
   const [query, setQuery] = React.useState('');
   const [addOpen, setAddOpen] = React.useState(false);

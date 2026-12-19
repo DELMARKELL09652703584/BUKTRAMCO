@@ -2,7 +2,7 @@ import React from 'react';
 import { BatteryCharging, Wrench } from 'lucide-react';
 import { AdminEmptyState, AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
-import { hasPermission } from '@/app/permissions.js';
+import { getEffectiveRole, hasPermission } from '@/app/permissions.js';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
@@ -17,10 +17,11 @@ import StatusBadge from '@/components/ui/StatusBadge.jsx';
  */
 export default function EvChargingPage() {
   const {
-    currentUser, fleet, chargingStations, chargingSessions, downtimeRecords,
+    currentUser, adminProfile, fleet, chargingStations, chargingSessions, downtimeRecords,
     startChargingSession, completeChargingSession, logDowntime, resolveDowntime,
   } = useApp();
-  const canManageEv = hasPermission(currentUser?.role, 'ev.manage.own') || hasPermission(currentUser?.role, 'charging.manage.own');
+  const effectiveRole = getEffectiveRole(currentUser, adminProfile);
+  const canManageEv = hasPermission(effectiveRole, 'ev.manage.own') || hasPermission(effectiveRole, 'charging.manage.own');
   const eligibleVehicles = fleet.filter(v => !v.tripId && v.status !== 'charging');
   const [vehicleId, setVehicleId] = React.useState(eligibleVehicles[0]?.id || 'EV-02');
   const [stationId, setStationId] = React.useState(chargingStations[0]?.id || 'CHG-01');

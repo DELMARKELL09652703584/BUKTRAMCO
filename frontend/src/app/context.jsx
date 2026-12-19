@@ -298,6 +298,8 @@ export function AppProvider({ children }) {
           applyBootstrap(data);
           if (data.user?.role) {
             const ws = workspaceForRole(data.user.role);
+            const isDispatchCapable = ['dispatch', 'operations_manager', 'management', 'cooperative_admin', 'super_admin'].includes(data.user.role);
+            const resolvedCandidate = appSurface === 'dispatch' && isDispatchCapable ? 'dispatch' : ws;
             let resolvedWs = startWs;
             if (appSurface === 'mobile') {
               if (allowedSpaces.includes(ws)) {
@@ -313,10 +315,10 @@ export function AppProvider({ children }) {
                 await clearToLoginGate('user');
                 return;
               }
-            } else if (allowedSpaces.includes(ws)) {
-              resolvedWs = ws;
-              setWorkspaceState(ws);
-              persistPortalAuthFlag(ws, true);
+            } else if (allowedSpaces.includes(resolvedCandidate)) {
+              resolvedWs = resolvedCandidate;
+              setWorkspaceState(resolvedCandidate);
+              persistPortalAuthFlag(resolvedCandidate, true);
               setWebPortalAuthenticated(true);
             } else {
               await clearToLoginGate(webPortalKey);
@@ -516,12 +518,14 @@ export function AppProvider({ children }) {
   const loginWithCredentials = useCallback(async (email, password, lockStrict = true, expectedWorkspaces = null) => {
     const res = await apiRequest('/api/auth/login', { method: 'POST', body: { email, password }, token: '' });
     const targetWorkspace = workspaceForRole(res.user.role);
+    const isDispatchCapable = ['dispatch', 'operations_manager', 'management', 'cooperative_admin', 'super_admin'].includes(res.user.role);
+    const effectiveWorkspace = appSurface === 'dispatch' && isDispatchCapable ? 'dispatch' : targetWorkspace;
     const allowedTargets = Array.isArray(expectedWorkspaces)
       ? expectedWorkspaces
       : expectedWorkspaces
         ? [expectedWorkspaces]
         : null;
-    if (allowedTargets && !allowedTargets.includes(targetWorkspace)) {
+    if (allowedTargets && !allowedTargets.includes(effectiveWorkspace) && !allowedTargets.includes(targetWorkspace)) {
       throw new Error(`Account (${res.user.role.replace('_', ' ')}) should sign in on its dedicated web portal.`);
     }
     setStoredToken(res.token);
@@ -539,17 +543,17 @@ export function AppProvider({ children }) {
       setDriverAuthenticated(true);
       setPassengerAuthenticated(false);
     } else {
-      persistPortalAuthFlag(targetWorkspace, true);
+      persistPortalAuthFlag(effectiveWorkspace, true);
       setWebPortalAuthenticated(true);
     }
-    setWorkspaceState(targetWorkspace);
-    if (['management', 'dispatch', 'finance'].includes(res.user.role)) {
+    setWorkspaceState(effectiveWorkspace);
+    if (['super_admin', 'cooperative_admin', 'executive_management', 'operations_manager', 'management', 'dispatch', 'finance', 'fleet_officer', 'customer_support'].includes(res.user.role)) {
       setAdminProfileState(res.user.role);
     }
     await refreshBootstrap(res.token);
     pushToast(`Signed in as ${res.user.fullName} (${res.user.role}).`);
     return res.user;
-  }, [pushToast, refreshBootstrap]);
+  }, [appSurface, pushToast, refreshBootstrap]);
 
   const loginDemoRole = useCallback(async (role, expectedWorkspace = null) => {
     const res = await apiRequest('/api/auth/demo-switch', { method: 'POST', body: { role }, token: '' });

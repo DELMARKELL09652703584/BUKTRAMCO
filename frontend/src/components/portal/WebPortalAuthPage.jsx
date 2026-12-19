@@ -22,9 +22,9 @@ const PORTAL_META = {
     title: 'Live Fleet Dispatch Console',
     subtitle: 'Monitor Valencia–Malaybalay routes, assign range-verified EV units, and track bookings in real time.',
     heading: 'Sign in to Dispatch',
-    hint: 'Enter your dispatcher credentials to access the live board.',
-    expectedWorkspaces: ['dispatch'],
-    defaultEmail: 'dispatch@buktramco.ph',
+    hint: 'Enter your Dispatcher or Cooperative Admin credentials to access the live board.',
+    expectedWorkspaces: ['admin-client', 'dispatch'],
+    defaultEmail: 'dsaro-ay@aclcbukidnon.com',
     icon: Radio,
   },
 };

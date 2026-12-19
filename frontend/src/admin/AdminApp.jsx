@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Eye } from 'lucide-react';
 import { AddOrganizationModal } from '@/admin/components/AdminModals.jsx';
 import AdminLayout from '@/admin/layouts/AdminLayout.jsx';
@@ -20,9 +20,10 @@ import SystemBackupPage from '@/admin/pages/SystemBackupPage.jsx';
 import UsersManagementPage from '@/admin/pages/UsersManagementPage.jsx';
 import VehiclesPage from '@/admin/pages/VehiclesPage.jsx';
 import { useApp } from '@/app/context.jsx';
-import { hasPermission } from '@/app/permissions.js';
+import { formatRoleLabel, getEffectiveRole, hasPermission } from '@/app/permissions.js';
 import CorridorFleetMap from '@/components/portal/CorridorFleetMap.jsx';
 import { Alert, AlertDescription } from '@/components/ui/alert.jsx';
+import { Button } from '@/components/ui/button.jsx';
 import { downloadCsv } from '@/lib/utils.js';
 import './styles/admin.css';
 
@@ -48,13 +49,13 @@ function defaultTabForRole(role, visibleIds) {
  */
 export default function AdminApp({ initialTab = null }) {
   const {
-    currentUser, strictAuthMode, adminProfile, stats, activity, fleet, drivers, bookings,
+    currentUser, strictAuthMode, adminProfile, setAdminProfile, stats, activity, fleet, drivers, bookings,
     ledger, remittances, supportTickets, chargingStations, pilotMetrics, organizations, auditLogs,
     createOrganization, pushToast,
   } = useApp();
 
   const portalRole = strictAuthMode && currentUser?.role ? currentUser.role : (currentUser?.role || adminProfile || 'super_admin');
-  const role = currentUser?.role || adminProfile || 'super_admin';
+  const role = getEffectiveRole(currentUser, adminProfile);
   const canOperateAdmin = hasPermission(portalRole, 'platform.overview.read');
 
   const canViewPayments = hasPermission(role, 'payments.read.own');
@@ -66,6 +67,13 @@ export default function AdminApp({ initialTab = null }) {
   );
 
   const [tab, setTab] = useState(() => initialTab || defaultTabForRole(role, visibleTabIds));
+  const prevRoleRef = useRef(role);
+  useEffect(() => {
+    if (prevRoleRef.current !== role) {
+      prevRoleRef.current = role;
+      setTab(defaultTabForRole(role, visibleTabIds));
+    }
+  }, [role, visibleTabIds]);
   const activeTab = visibleTabIds.includes(tab) ? tab : defaultTabForRole(role, visibleTabIds);
 
   const [orgQuery, setOrgQuery] = useState('');
@@ -131,6 +139,26 @@ export default function AdminApp({ initialTab = null }) {
         canExportReports={canExportReports}
         onExportSummary={exportSummary}
       >
+        {currentUser?.role && role !== currentUser.role && (
+          <Alert className="mb-4 rounded-2xl border-blue-200 bg-[#eff6ff]">
+            <Eye className="h-4 w-4 text-[#2563eb]" />
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#0b1f3a]">
+              <span>
+                <strong>Role View Preview:</strong> Viewing portal as <strong>{formatRoleLabel(role)}</strong> (signed in as {currentUser.email}).
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setAdminProfile(currentUser.role)}
+                className="h-7 rounded-lg border-blue-200 bg-white px-2.5 text-[11px] font-semibold text-[#2563eb]"
+              >
+                Back to {formatRoleLabel(currentUser.role)}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
         {role === 'executive_management' && (
           <Alert className="mb-4 rounded-2xl border-emerald-200 bg-[#eff8f3]">
             <Eye className="h-4 w-4 text-[#184a3a]" />

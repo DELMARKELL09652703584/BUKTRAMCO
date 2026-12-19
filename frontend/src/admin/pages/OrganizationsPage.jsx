@@ -2,7 +2,7 @@ import React from 'react';
 import { Building2, Plus } from 'lucide-react';
 import { AdminEmptyState, AdminSearchInput } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
-import { hasPermission } from '@/app/permissions.js';
+import { getEffectiveRole, hasPermission } from '@/app/permissions.js';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
@@ -22,8 +22,8 @@ export default function OrganizationsPage({
   visibleOrganizations,
   onOpenNewOrg,
 }) {
-  const { currentUser } = useApp();
-  const canManageOrgs = hasPermission(currentUser?.role, 'organizations.manage.all');
+  const { currentUser, adminProfile } = useApp();
+  const canManageOrgs = hasPermission(getEffectiveRole(currentUser, adminProfile), 'organizations.manage.all');
 
   return (
     <Card className="admin-surface-card">

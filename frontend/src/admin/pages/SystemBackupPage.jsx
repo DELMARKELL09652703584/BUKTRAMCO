@@ -2,6 +2,7 @@ import React from 'react';
 import { Copy, CreditCard, DatabaseBackup, Download, KeyRound, RefreshCw, Rocket, Server, ShieldCheck, Upload, Webhook } from 'lucide-react';
 import { AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
+import { getEffectiveRole } from '@/app/permissions.js';
 import { getApiBaseUrl } from '@/lib/api.js';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
@@ -16,12 +17,12 @@ import { Switch } from '@/components/ui/switch.jsx';
  */
 export default function SystemBackupPage() {
   const {
-    currentUser, storageMode, wsConnected, wsStats, cacheStats, integrations, governance, licensing, fleet,
+    currentUser, adminProfile, storageMode, wsConnected, wsStats, cacheStats, integrations, governance, licensing, fleet,
     appBuildId, updateAvailable, checkingUpdate, checkAppUpdate, applyAppUpdate,
     updateGovernance, updateLicensing, exportBackup, restoreBackup, pushToast,
   } = useApp();
 
-  const isSuperAdmin = currentUser?.role === 'super_admin';
+  const isSuperAdmin = getEffectiveRole(currentUser, adminProfile) === 'super_admin';
   const [licenseDraft, setLicenseDraft] = React.useState(null);
   const baseLicense = licenseDraft || licensing || {
     planName: 'Enterprise Mobility OS',

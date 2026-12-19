@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Megaphone, Send } from 'lucide-react';
 import { AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
+import { getEffectiveRole } from '@/app/permissions.js';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
 import { Input, Textarea } from '@/components/ui/input.jsx';
@@ -12,8 +13,8 @@ import { Label } from '@/components/ui/label.jsx';
  * Operations Manager to push real-time notices to Drivers, Passengers, or all users.
  */
 export default function AnnouncementsCard() {
-  const { currentUser, broadcastAnnouncement } = useApp();
-  const canBroadcast = ['cooperative_admin', 'operations_manager', 'management'].includes(currentUser?.role);
+  const { currentUser, adminProfile, broadcastAnnouncement } = useApp();
+  const canBroadcast = ['cooperative_admin', 'operations_manager', 'management'].includes(getEffectiveRole(currentUser, adminProfile));
   const [title, setTitle] = useState('');
   const [targetRole, setTargetRole] = useState('all');
   const [type, setType] = useState('info');

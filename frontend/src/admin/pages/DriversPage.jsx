@@ -3,7 +3,7 @@ import { CheckCircle2, Clock, KeyRound, ShieldAlert, UserPlus, Users, Wifi } fro
 import { AddDriverModal, DriverAccountModal } from '@/admin/components/AdminModals.jsx';
 import { AdminEmptyState, AdminSearchInput, AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
-import { hasPermission } from '@/app/permissions.js';
+import { getEffectiveRole, hasPermission } from '@/app/permissions.js';
 import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
@@ -21,8 +21,8 @@ import { peso } from '@/lib/utils.js';
  * Driver App credential provisioning, shift scheduling, EV unit assignment, and status toggles.
  */
 export default function DriversPage() {
-  const { currentUser, drivers, users, fleet, createDriver, provisionDriverAccount, updateDriver, updateDriverAvailability } = useApp();
-  const canManageDrivers = hasPermission(currentUser?.role, 'drivers.manage.own');
+  const { currentUser, adminProfile, drivers, users, fleet, createDriver, provisionDriverAccount, updateDriver, updateDriverAvailability } = useApp();
+  const canManageDrivers = hasPermission(getEffectiveRole(currentUser, adminProfile), 'drivers.manage.own');
   const [addOpen, setAddOpen] = React.useState(false);
   const [name, setName] = React.useState('');
   const [email, setEmail] = React.useState('');

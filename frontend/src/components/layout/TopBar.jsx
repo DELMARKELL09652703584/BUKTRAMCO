@@ -12,6 +12,17 @@ import { Input, PasswordInput } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
 import { cn } from '@/lib/utils.js';
 
+const WEB_PREVIEW_ROLES = [
+  { value: 'cooperative_admin', label: '01 · Cooperative Admin' },
+  { value: 'super_admin', label: '02 · Super Admin' },
+  { value: 'executive_management', label: '03 · Executive Board' },
+  { value: 'operations_manager', label: '04 · Operations Manager' },
+  { value: 'finance', label: '05 · Finance Officer' },
+  { value: 'dispatch', label: '06 · Dispatcher Console' },
+  { value: 'fleet_officer', label: '07 · Fleet Officer' },
+  { value: 'customer_support', label: '08 · Customer Support' },
+];
+
 function getInitials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'AD';
@@ -21,7 +32,7 @@ function getInitials(name = '') {
 
 export default function TopBar() {
   const {
-    appSurface, workspace, webPortalAuthenticated,
+    appSurface, workspace, webPortalAuthenticated, adminProfile, setAdminProfile, switchWorkspace,
     soundAlertsEnabled, toggleSoundAlerts, currentUser, wsConnected,
     notifications = [], markAllNotificationsRead,
     isOffline, offlineQueue, syncOfflineQueue, loginWithCredentials, logoutWebPortal, toasts,
@@ -29,10 +40,25 @@ export default function TopBar() {
 
   const isMobileSurface = appSurface === 'mobile';
   const isWebAuthed = !isMobileSurface && webPortalAuthenticated;
+  const canPreviewRoles = isWebAuthed && ['cooperative_admin', 'super_admin'].includes(currentUser?.role);
+  const currentPreviewRole = (appSurface === 'admin' && workspace === 'dispatch')
+    ? 'dispatch'
+    : (adminProfile || currentUser?.role || 'cooperative_admin');
   const portalLabel = (appSurface === 'dispatch' || workspace === 'dispatch')
     ? 'Dispatch Console'
     : 'Operations & Admin';
   const unreadNotifs = notifications.filter(n => !n.read).length;
+
+  function handlePreviewRoleChange(nextRole) {
+    setAdminProfile(nextRole);
+    if (appSurface === 'admin') {
+      if (nextRole === 'dispatch') {
+        switchWorkspace('dispatch');
+      } else if (workspace !== 'admin-client') {
+        switchWorkspace('admin-client');
+      }
+    }
+  }
 
   const [authOpen, setAuthOpen] = React.useState(false);
   const [notifOpen, setNotifOpen] = React.useState(false);
@@ -96,6 +122,19 @@ export default function TopBar() {
                     <span className={cn('h-1.5 w-1.5 rounded-full', wsConnected ? 'bg-emerald-500' : 'bg-amber-500')} />
                     <span>{wsConnected ? 'Live' : 'Syncing'}</span>
                   </div>
+
+                  {canPreviewRoles && appSurface !== 'dispatch' && (
+                    <select
+                      aria-label="Switch demo role view"
+                      value={currentPreviewRole}
+                      onChange={e => handlePreviewRoleChange(e.target.value)}
+                      className="hidden h-9 cursor-pointer rounded-xl border border-blue-200/80 bg-[#eff6ff] px-2.5 text-xs font-semibold text-[#1d4ed8] transition hover:border-[#2563eb] focus:outline-none md:block"
+                    >
+                      {WEB_PREVIEW_ROLES.map(opt => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+                  )}
 
                   <Dialog
                     open={notifOpen}
@@ -190,7 +229,7 @@ export default function TopBar() {
                           {currentUser?.fullName || 'Account'}
                         </span>
                         <span className="mt-0.5 block text-[10px] font-semibold leading-none text-[#587970]">
-                          {formatRoleLabel(currentUser?.role)}
+                          {formatRoleLabel(currentPreviewRole)}
                         </span>
                       </span>
                       <ChevronDown size={13} className="text-[#5e7f76]" />
@@ -203,7 +242,7 @@ export default function TopBar() {
                         Operator Account &amp; Security
                       </DialogTitle>
                       <DialogDescription>
-                        View your signed-in role, update your password, or switch to another operator account.
+                        View your signed-in role, preview all 8 web roles, update your password, or switch operator accounts.
                       </DialogDescription>
                     </DialogHeader>
 
@@ -221,6 +260,24 @@ export default function TopBar() {
                         Organization ID: <span className="text-[#12332c]">{currentUser?.organizationId}</span>
                       </div>
                     </div>
+
+                    {canPreviewRoles && appSurface !== 'dispatch' && (
+                      <div className="space-y-1.5 rounded-xl border border-blue-200/80 bg-[#eff6ff]/60 p-3">
+                        <Label htmlFor="modal-role-preview" className="text-xs font-bold text-[#0b1f3a]">
+                          Preview Role View (All 8 Web Roles)
+                        </Label>
+                        <select
+                          id="modal-role-preview"
+                          value={currentPreviewRole}
+                          onChange={e => { handlePreviewRoleChange(e.target.value); setAuthOpen(false); }}
+                          className="h-9.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-[#0b1f3a] focus:outline-none"
+                        >
+                          {WEB_PREVIEW_ROLES.map(opt => (
+                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
 
                     <ChangePasswordCard />
 
