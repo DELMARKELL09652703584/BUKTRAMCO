@@ -1,7 +1,7 @@
 import {
   Activity, BatteryCharging, Building2, CalendarClock, CarFront,
-  FileBarChart2, LayoutDashboard, LifeBuoy, MapPin, MapPinned, Megaphone,
-  Radio, Receipt, Settings, ShieldCheck, UserRound, Users, Wallet,
+  FileBarChart2, KeyRound, LayoutDashboard, LifeBuoy, MapPin, MapPinned, Megaphone,
+  Radio, Receipt, Settings, Shield, UserRound, Users, Wallet,
 } from 'lucide-react';
 
 export const ADMIN_TAB_SUBTITLES = {
@@ -20,7 +20,8 @@ export const ADMIN_TAB_SUBTITLES = {
   users: 'Create authorized staff & driver logins and reset passwords according to role permissions.',
   dispatchers: 'View and manage Dispatch Desk operators authorized to assign rides and handle queues.',
   organizations: 'Oversee cooperative workspaces operating on the BUKTRAMCO Mobility OS.',
-  access: 'Understand what each of the 10 BUKTRAMCO user roles can view, edit, and create.',
+  roles: 'Manage the 10 core BUKTRAMCO roles and create custom cooperative roles.',
+  permissions: 'Grant or revoke granular View, Create, Edit, Verify, and Export permissions per role.',
   governance: 'Broadcast notices to drivers/riders and configure LTFRB Region X & privacy rules.',
   audit: 'Search timestamped security and operational records across logins, dispatch, and finance.',
   settings: 'Download/restore database backups, set payment gateway webhooks, and manage licensing.',
@@ -60,7 +61,8 @@ export const ADMIN_NAV_TEMPLATE = [
       { id: 'users', label: 'Staff & Accounts', icon: Users, permission: ['platform.users.manage', 'users.passenger.assist', 'drivers.manage.own'] },
       { id: 'dispatchers', label: 'Dispatch Team', icon: Radio, permission: 'dispatch.read.own', requireAlso: 'platform.users.manage' },
       { id: 'organizations', label: 'Organizations', icon: Building2, permission: 'organizations.read.all' },
-      { id: 'access', label: 'Roles & Permissions', icon: ShieldCheck, permission: 'system.config.manage' },
+      { id: 'roles', label: 'Roles', icon: Shield, permission: 'system.config.manage' },
+      { id: 'permissions', label: 'Permissions', icon: KeyRound, permission: 'system.config.manage' },
       { id: 'governance', label: 'Notices & Compliance', icon: Megaphone, permission: 'governance.manage.own' },
       { id: 'audit', label: 'Audit Trail', icon: Activity, permission: 'platform.audit.read' },
       { id: 'settings', label: 'System & Backups', icon: Settings, permission: 'system.config.manage' },

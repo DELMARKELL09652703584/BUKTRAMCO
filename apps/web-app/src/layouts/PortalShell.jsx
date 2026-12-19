@@ -19,7 +19,7 @@ function SidebarSearch({ value, onChange, inputRef }) {
         aria-label="Filter navigation menu"
         className="min-w-0 flex-1 bg-transparent text-[13px] text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
       />
-      {value ? (
+      {value && (
         <button
           type="button"
           onClick={() => onChange('')}
@@ -28,10 +28,6 @@ function SidebarSearch({ value, onChange, inputRef }) {
         >
           <X size={12} />
         </button>
-      ) : (
-        <kbd className="hidden rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-400 sm:inline-block">
-          ⌘K
-        </kbd>
       )}
     </div>
   );

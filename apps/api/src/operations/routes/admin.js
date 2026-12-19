@@ -275,9 +275,178 @@ router.delete('/audit-logs', requireAuth, requirePermission('system.config.manag
   }
 });
 
-// Role & Permission Inspection
-router.get('/roles', requireAuth, (_req, res) => {
-  res.json({ rolePermissions: ROLE_PERMISSIONS });
+const SUPER_ADMIN_ONLY_PERMISSIONS = new Set([
+  'organizations.manage.all',
+  'system.monitor.read',
+]);
+
+const SUPER_ADMIN_FORBIDDEN_FINANCIAL_PERMS = new Set([
+  'payments.reconcile.own',
+  'remittances.verify.own',
+]);
+
+function buildEffectiveRolePermissions(state) {
+  const effective = {};
+  for (const [k, perms] of Object.entries(ROLE_PERMISSIONS)) {
+    effective[k] = [...perms];
+  }
+  const overrides = state.rolePermissionOverrides || {};
+  for (const [k, perms] of Object.entries(overrides)) {
+    if (Array.isArray(perms)) effective[k] = [...perms];
+  }
+  for (const custom of state.customRoles || []) {
+    if (custom?.key) effective[custom.key] = [...(custom.permissions || [])];
+  }
+  return effective;
+}
+
+// Role & Permission Inspection (built-in + Cooperative Admin custom roles & overrides)
+router.get('/roles', requireAuth, async (req, res, next) => {
+  try {
+    const state = await readState();
+    const customRoles = (state.customRoles || []).filter(
+      r => !r.organizationId || r.organizationId === req.user.organizationId,
+    );
+    res.json({
+      rolePermissions: buildEffectiveRolePermissions(state),
+      roleMeta: ROLE_META,
+      customRoles,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Create Custom Role (Cooperative Admin & Super Admin)
+router.post('/roles', requireAuth, requirePermission('system.config.manage'), async (req, res, next) => {
+  try {
+    const { label, code, classification = 'Custom cooperative role', platform = 'Web', permissions = [] } = req.body || {};
+    const cleanLabel = String(label || '').trim();
+    if (cleanLabel.length < 2 || cleanLabel.length > 60) {
+      return res.status(400).json({ error: 'Role name must be between 2 and 60 characters.' });
+    }
+    const slug = cleanLabel
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    if (!slug || ROLE_META[slug]) {
+      return res.status(409).json({ error: 'Role key conflicts with a built-in role. Choose a distinct role name.' });
+    }
+
+    const cleanCode = String(code || cleanLabel.slice(0, 2)).trim().toUpperCase().slice(0, 4) || 'CR';
+    const cleanPerms = [...new Set(
+      (Array.isArray(permissions) ? permissions : [])
+        .map(p => String(p || '').trim())
+        .filter(Boolean)
+        .filter(p => !(req.user.role !== 'super_admin' && SUPER_ADMIN_ONLY_PERMISSIONS.has(p))),
+    )];
+
+    const result = await updateState(s => {
+      if (!s.customRoles) s.customRoles = [];
+      if (s.customRoles.some(r => r.key === slug && r.organizationId === req.user.organizationId)) {
+        return { status: 409, error: `Custom role '${cleanLabel}' already exists.` };
+      }
+      const created = {
+        id: `ROLE-${Date.now().toString(36).toUpperCase().slice(-5)}`,
+        key: slug,
+        code: cleanCode,
+        label: cleanLabel,
+        classification: String(classification || 'Custom cooperative role').trim(),
+        platform: 'Web',
+        organizationId: req.user.organizationId,
+        permissions: cleanPerms,
+        createdBy: req.user.fullName,
+        createdAt: new Date().toISOString(),
+      };
+      s.customRoles.push(created);
+      pushAudit(s, req.user, 'rbac.role_created', 'role', created.key, {
+        label: created.label,
+        permissionsCount: created.permissions.length,
+      });
+      return { role: created };
+    });
+
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    return res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Grant / Revoke Granular Permissions on a Role (Cooperative Admin & Super Admin)
+router.patch('/roles/:roleKey/permissions', requireAuth, requirePermission('system.config.manage'), async (req, res, next) => {
+  try {
+    const roleKey = String(req.params.roleKey || '').trim().toLowerCase();
+    const { permissions } = req.body || {};
+    if (!Array.isArray(permissions)) {
+      return res.status(400).json({ error: 'permissions must be an array of permission strings.' });
+    }
+    if (roleKey === 'driver' || roleKey === 'passenger') {
+      return res.status(403).json({
+        error: 'Driver and Passenger have fixed mobile app permissions and cannot be modified.',
+      });
+    }
+    if (roleKey === 'super_admin' && req.user.role !== 'super_admin') {
+      return res.status(403).json({ error: 'Only Super Admin can modify Super Admin permissions.' });
+    }
+
+    const sanitizedPerms = [...new Set(
+      permissions
+        .map(p => String(p || '').trim())
+        .filter(Boolean)
+        .filter(p => !(req.user.role !== 'super_admin' && SUPER_ADMIN_ONLY_PERMISSIONS.has(p)))
+        .filter(p => !(roleKey === 'super_admin' && SUPER_ADMIN_FORBIDDEN_FINANCIAL_PERMS.has(p))),
+    )];
+
+    const result = await updateState(s => {
+      const custom = (s.customRoles || []).find(
+        r => r.key === roleKey && r.organizationId === req.user.organizationId,
+      );
+      if (custom) {
+        custom.permissions = sanitizedPerms;
+        custom.updatedAt = new Date().toISOString();
+      } else if (ROLE_PERMISSIONS[roleKey]) {
+        if (!s.rolePermissionOverrides) s.rolePermissionOverrides = {};
+        s.rolePermissionOverrides[roleKey] = sanitizedPerms;
+      } else {
+        return { status: 404, error: `Role '${roleKey}' not found.` };
+      }
+      pushAudit(s, req.user, 'rbac.permissions_updated', 'role', roleKey, {
+        permissionsCount: sanitizedPerms.length,
+      });
+      return { roleKey, permissions: sanitizedPerms };
+    });
+
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    return res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Delete Custom Role (built-in 10 core roles are protected)
+router.delete('/roles/:roleKey', requireAuth, requirePermission('system.config.manage'), async (req, res, next) => {
+  try {
+    const roleKey = String(req.params.roleKey || '').trim().toLowerCase();
+    if (ROLE_META[roleKey]) {
+      return res.status(400).json({ error: 'Built-in core BUKTRAMCO roles cannot be deleted.' });
+    }
+    const result = await updateState(s => {
+      const prevLen = (s.customRoles || []).length;
+      s.customRoles = (s.customRoles || []).filter(
+        r => !(r.key === roleKey && r.organizationId === req.user.organizationId),
+      );
+      if (s.customRoles.length === prevLen) {
+        return { status: 404, error: `Custom role '${roleKey}' not found.` };
+      }
+      pushAudit(s, req.user, 'rbac.role_deleted', 'role', roleKey, {});
+      return { deleted: true, roleKey };
+    });
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    return res.json(result);
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.get('/governance', requireAuth, async (req, res, next) => {

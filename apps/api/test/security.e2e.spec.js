@@ -225,3 +225,52 @@ test('Webhook replay protection, append-only audit log guard, and Redis GEO prox
   assert.equal(nearby.length, 1);
   assert.equal(nearby[0].vehicleId, 'EV-NEAR');
 });
+
+test('Cooperative Admin can create custom roles, grant/revoke permissions, and is blocked from modifying Super Admin', async () => {
+  const caLogin = await api('/api/auth/demo-switch', {
+    method: 'POST',
+    body: { role: 'cooperative_admin' },
+  });
+  assert.equal(caLogin.status, 200);
+  const caToken = caLogin.data.token;
+
+  // Create custom role (trying to sneak in super_admin-only permission -> server strips it)
+  const created = await api('/api/v1/admin/roles', {
+    method: 'POST',
+    token: caToken,
+    body: {
+      label: 'Assistant Cashier',
+      code: 'AC',
+      platform: 'Web',
+      permissions: ['payments.read.own', 'remittances.read.own', 'organizations.manage.all'],
+    },
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.data.role.key, 'assistant_cashier');
+  assert.ok(created.data.role.permissions.includes('payments.read.own'));
+  assert.ok(!created.data.role.permissions.includes('organizations.manage.all'));
+
+  // Grant an extra permission to the custom role
+  const patched = await api('/api/v1/admin/roles/assistant_cashier/permissions', {
+    method: 'PATCH',
+    token: caToken,
+    body: { permissions: ['payments.read.own', 'remittances.read.own', 'reports.export.own'] },
+  });
+  assert.equal(patched.status, 200);
+  assert.ok(patched.data.permissions.includes('reports.export.own'));
+
+  // Cooperative Admin is blocked from modifying Super Admin permissions
+  const blockedSa = await api('/api/v1/admin/roles/super_admin/permissions', {
+    method: 'PATCH',
+    token: caToken,
+    body: { permissions: ['payments.reconcile.own'] },
+  });
+  assert.equal(blockedSa.status, 403);
+
+  // Clean up custom role
+  const deleted = await api('/api/v1/admin/roles/assistant_cashier', {
+    method: 'DELETE',
+    token: caToken,
+  });
+  assert.equal(deleted.status, 200);
+});
