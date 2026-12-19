@@ -4,7 +4,7 @@ import { isSupabaseConfigured } from '../config/supabase.js';
 import { hashPassword } from '../data/seedState.js';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
 import {
-  exportBackupSnapshot, pushAudit, pushNotification, readState, resetLocalDemoState, restoreBackupSnapshot, updateState,
+  exportBackupSnapshot, pushAudit, pushNotification, readState, removeUserRow, resetLocalDemoState, restoreBackupSnapshot, updateState,
 } from '../services/store.js';
 import { broadcastEvent } from '../services/wsHub.js';
 
@@ -170,6 +170,25 @@ router.post('/users', requireAuth, async (req, res, next) => {
   }
 });
 
+function validateUserTargetAccess(actor, target, { canManageUsers, canManageDrivers, canAssistPassengers }) {
+  if (!target) return { status: 404, error: 'User not found.' };
+  if (actor.role !== 'super_admin' && target.organizationId !== actor.organizationId) {
+    return { status: 403, error: 'Cannot modify accounts from another organization.' };
+  }
+  if (target.role === 'super_admin' && actor.role !== 'super_admin') {
+    return { status: 403, error: 'Cannot modify Super Admin accounts.' };
+  }
+  if (!canManageUsers) {
+    if (canManageDrivers && target.role !== 'driver') {
+      return { status: 403, error: 'Operations Manager can only update Driver accounts.' };
+    }
+    if (!canManageDrivers && canAssistPassengers && target.role !== 'passenger') {
+      return { status: 403, error: 'Customer Support can only assist Passenger accounts.' };
+    }
+  }
+  return null;
+}
+
 router.patch('/users/:id', requireAuth, async (req, res, next) => {
   try {
     const canManageUsers = roleHasPermission(req.user.role, 'platform.users.manage');
@@ -184,21 +203,8 @@ router.patch('/users/:id', requireAuth, async (req, res, next) => {
     }
     const result = await updateState(s => {
       const user = s.users.find(u => u.id === req.params.id);
-      if (!user) return { status: 404, error: 'User not found.' };
-      if (req.user.role !== 'super_admin' && user.organizationId !== req.user.organizationId) {
-        return { status: 403, error: 'Cannot modify accounts from another organization.' };
-      }
-      if (user.role === 'super_admin' && req.user.role !== 'super_admin') {
-        return { status: 403, error: 'Cannot modify Super Admin accounts.' };
-      }
-      if (!canManageUsers) {
-        if (canManageDrivers && user.role !== 'driver') {
-          return { status: 403, error: 'Operations Manager can only update Driver accounts.' };
-        }
-        if (!canManageDrivers && canAssistPassengers && user.role !== 'passenger') {
-          return { status: 403, error: 'Customer Support can only assist Passenger accounts.' };
-        }
-      }
+      const accessErr = validateUserTargetAccess(req.user, user, { canManageUsers, canManageDrivers, canAssistPassengers });
+      if (accessErr) return accessErr;
       if (role && role !== user.role) {
         if (!ROLE_PERMISSIONS[role] || !canCreateRole(req.user.role, role)) {
           return { status: 403, error: `Role '${req.user.role}' cannot reassign accounts to '${role}'.` };
@@ -218,6 +224,33 @@ router.patch('/users/:id', requireAuth, async (req, res, next) => {
       return { user: safe };
     });
     if (result.error) return res.status(result.status).json({ error: result.error });
+    return res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/users/:id', requireAuth, async (req, res, next) => {
+  try {
+    const canManageUsers = roleHasPermission(req.user.role, 'platform.users.manage');
+    const canManageDrivers = roleHasPermission(req.user.role, 'drivers.manage.own');
+    if (!canManageUsers && !canManageDrivers) {
+      return res.status(403).json({ error: 'Not authorized to delete user accounts.' });
+    }
+    if (req.user.id === req.params.id) {
+      return res.status(400).json({ error: 'You cannot delete your own active session account.' });
+    }
+    const result = await updateState(s => {
+      const idx = s.users.findIndex(u => u.id === req.params.id);
+      const user = idx >= 0 ? s.users[idx] : null;
+      const accessErr = validateUserTargetAccess(req.user, user, { canManageUsers, canManageDrivers, canAssistPassengers: false });
+      if (accessErr) return accessErr;
+      s.users.splice(idx, 1);
+      pushAudit(s, req.user, 'user.delete', 'user', user.id, { email: user.email, role: user.role });
+      return { deletedUserId: user.id };
+    });
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    await removeUserRow(result.deletedUserId);
     return res.json(result);
   } catch (err) {
     next(err);

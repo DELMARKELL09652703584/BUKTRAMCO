@@ -681,4 +681,24 @@ test('Phase II readiness: health integrations, password reset flow, and signed P
   } finally {
     env.paymongoWebhookSecret = origSecret;
   }
+
+  // User deletion safeguard & admin removal check
+  const selfDeleteRes = await api(`/api/admin/users/${caAuth.data.user.id}`, {
+    method: 'DELETE',
+    token: caToken,
+  });
+  assert.equal(selfDeleteRes.status, 400);
+
+  const tempStaffRes = await api('/api/admin/users', {
+    method: 'POST',
+    token: caToken,
+    body: { fullName: 'Temp Staff', email: 'temp.staff@buktramco.ph', role: 'dispatch' },
+  });
+  assert.equal(tempStaffRes.status, 201);
+  const delStaffRes = await api(`/api/admin/users/${tempStaffRes.data.user.id}`, {
+    method: 'DELETE',
+    token: caToken,
+  });
+  assert.equal(delStaffRes.status, 200);
+  assert.equal(delStaffRes.data.deletedUserId, tempStaffRes.data.user.id);
 });

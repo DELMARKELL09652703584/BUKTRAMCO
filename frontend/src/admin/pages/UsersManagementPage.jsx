@@ -1,5 +1,5 @@
 import React from 'react';
-import { KeyRound, ShieldCheck, UserPlus, Users } from 'lucide-react';
+import { KeyRound, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
 import { CreateUserModal } from '@/admin/components/AdminModals.jsx';
 import { AdminEmptyState, AdminSearchInput, AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
@@ -21,7 +21,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
  * role filtering, password resets, and active account toggles.
  */
 export default function UsersManagementPage({ filterRole = null, title = 'Staff & User Accounts' }) {
-  const { currentUser, users, drivers, createUser, updateUser, pushToast } = useApp();
+  const { currentUser, users, drivers, createUser, updateUser, deleteUser, pushToast } = useApp();
   const actorRole = currentUser?.role || '';
   const creatableRoles = getCreatableRoles(actorRole);
   const canProvision = creatableRoles.length > 0 && (!filterRole || canCreateRole(actorRole, filterRole));
@@ -42,6 +42,7 @@ export default function UsersManagementPage({ filterRole = null, title = 'Staff 
 
   const [resetTarget, setResetTarget] = React.useState(null);
   const [newUserPassword, setNewUserPassword] = React.useState('');
+  const [deleteTarget, setDeleteTarget] = React.useState(null);
 
   const effectiveFilter = filterRole || roleFilter;
   const visible = users.filter(u => {
@@ -92,14 +93,27 @@ export default function UsersManagementPage({ filterRole = null, title = 'Staff 
     return ['operations_manager', 'management'].includes(actorRole) && target.role === 'driver';
   };
 
+  const canDeleteRowUser = target => {
+    if (target.id === currentUser?.id) return false;
+    if (target.role === 'super_admin' && actorRole !== 'super_admin') return false;
+    if (['super_admin', 'cooperative_admin'].includes(actorRole)) return true;
+    return ['operations_manager', 'management'].includes(actorRole) && target.role === 'driver';
+  };
+
+  async function handleDeleteConfirm() {
+    if (!deleteTarget) return;
+    const ok = await deleteUser(deleteTarget.id);
+    if (ok) setDeleteTarget(null);
+  }
+
   return (
     <div className="space-y-5">
       {creatableRoles.length > 0 && !filterRole && (
-        <Alert className="rounded-2xl border-[#d6e7df] bg-[#f4faf7]">
-          <ShieldCheck className="h-4 w-4 text-[#184a3a]" />
-          <AlertDescription className="text-xs font-medium text-[#224b40]">
+        <Alert className="rounded-2xl border-blue-200/80 bg-[#eff6ff]/70">
+          <ShieldCheck className="h-4 w-4 text-[#2563eb]" />
+          <AlertDescription className="text-xs font-medium text-[#0b1f3a]">
             As <strong>{formatRoleLabel(actorRole)}</strong>, you can create &amp; manage:{' '}
-            <span className="font-bold text-[#102924]">
+            <span className="font-bold text-[#2563eb]">
               {creatableRoles.map(r => formatRoleLabel(r)).join(', ')}
             </span>.
           </AlertDescription>
@@ -107,15 +121,20 @@ export default function UsersManagementPage({ filterRole = null, title = 'Staff 
       )}
 
       <Card className="admin-surface-card">
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#edf3f0] pb-4">
-          <div>
-            <CardTitle>{title} ({visible.length})</CardTitle>
-            <CardDescription>
-              {actorRole === 'super_admin' && 'Create Cooperative Admin accounts and audit system access across tenants.'}
-              {actorRole === 'cooperative_admin' && 'Create Executive Board, Operations, Finance, Dispatch, Fleet, Support & Driver accounts.'}
-              {['operations_manager', 'management'].includes(actorRole) && 'Manage cooperative Driver logins and reset driver credentials.'}
-              {actorRole === 'customer_support' && 'View passenger accounts for customer support inquiries.'}
-            </CardDescription>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-slate-100 pb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
+              <Users size={17} />
+            </div>
+            <div>
+              <CardTitle className="text-[#0b1f3a]">{title} ({visible.length})</CardTitle>
+              <CardDescription>
+                {actorRole === 'super_admin' && 'Create Cooperative Admin accounts and audit system access across tenants.'}
+                {actorRole === 'cooperative_admin' && 'Create Executive Board, Operations, Finance, Dispatch, Fleet, Support & Driver accounts.'}
+                {['operations_manager', 'management'].includes(actorRole) && 'Manage cooperative Driver logins and reset driver credentials.'}
+                {actorRole === 'customer_support' && 'View passenger accounts for customer support inquiries.'}
+              </CardDescription>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <AdminSearchInput value={query} onChange={setQuery} placeholder="Search name, email, or ID..." />
@@ -153,10 +172,10 @@ export default function UsersManagementPage({ filterRole = null, title = 'Staff 
                   return (
                     <TableRow key={u.id}>
                       <TableCell>
-                        <div className="font-bold text-[#102924]">{u.fullName}</div>
-                        <div className="text-[11px] font-medium text-[#607f76]">{u.id}</div>
+                        <div className="font-bold text-[#0b1f3a]">{u.fullName}</div>
+                        <div className="text-[11px] font-medium text-slate-500">{u.id}</div>
                       </TableCell>
-                      <TableCell className="text-xs font-semibold text-[#183b32]">{u.email}</TableCell>
+                      <TableCell className="text-xs font-semibold text-[#0b1f3a]">{u.email}</TableCell>
                       <TableCell>
                         {editableRole && creatableRoles.length > 1 ? (
                           <AdminSelect
@@ -170,12 +189,12 @@ export default function UsersManagementPage({ filterRole = null, title = 'Staff 
                             ))}
                           </AdminSelect>
                         ) : (
-                          <Badge variant="outline" className="text-[11px] font-bold text-[#184a3a]">
+                          <Badge variant="outline" className="border-slate-200 text-[11px] font-bold text-[#0b1f3a]">
                             {formatRoleLabel(u.role)}
                           </Badge>
                         )}
                       </TableCell>
-                      <TableCell className="text-xs text-[#5d7c73]">{u.phoneMasked || '—'}</TableCell>
+                      <TableCell className="text-xs text-slate-500">{u.phoneMasked || '—'}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <Switch
@@ -183,26 +202,41 @@ export default function UsersManagementPage({ filterRole = null, title = 'Staff 
                             disabled={u.role === 'super_admin' && actorRole !== 'super_admin'}
                             onCheckedChange={checked => updateUser(u.id, { isActive: checked })}
                           />
-                          <span className="text-xs font-semibold text-[#47685e]">
+                          <span className="text-xs font-semibold text-slate-600">
                             {u.isActive !== false ? 'Active' : 'Disabled'}
                           </span>
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
-                        {canResetRowPassword(u) ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => { setResetTarget(u); setNewUserPassword(''); }}
-                            className="h-8.5 gap-1.5 rounded-xl border-[#cfe0d9] text-xs font-bold text-[#184a3a]"
-                          >
-                            <KeyRound size={12} />
-                            Reset Password
-                          </Button>
-                        ) : (
-                          <span className="text-xs text-[#8ba49d]">View only</span>
-                        )}
+                        <div className="inline-flex items-center justify-end gap-2">
+                          {canResetRowPassword(u) ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => { setResetTarget(u); setNewUserPassword(''); }}
+                              className="h-8.5 gap-1.5 rounded-xl border-slate-200 text-xs font-semibold text-[#0b1f3a] hover:bg-slate-50"
+                            >
+                              <KeyRound size={12} />
+                              Reset Password
+                            </Button>
+                          ) : (
+                            <span className="text-xs text-slate-400">View only</span>
+                          )}
+                          {canDeleteRowUser(u) && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              aria-label={`Delete ${u.fullName}`}
+                              onClick={() => setDeleteTarget(u)}
+                              className="h-8.5 gap-1 rounded-xl border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                            >
+                              <Trash2 size={12} />
+                              Delete
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -266,6 +300,21 @@ export default function UsersManagementPage({ filterRole = null, title = 'Staff 
                 <Button type="submit">Update Password</Button>
               </div>
             </form>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={Boolean(deleteTarget)} onOpenChange={open => { if (!open) setDeleteTarget(null); }}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="text-[#0b1f3a]">Delete User Account</DialogTitle>
+              <DialogDescription>
+                Permanently remove <strong>{deleteTarget?.fullName}</strong> ({deleteTarget?.email})? This action cannot be undone.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+              <Button type="button" variant="destructive" onClick={handleDeleteConfirm}>Delete Account</Button>
+            </div>
           </DialogContent>
         </Dialog>
       </Card>

@@ -91,6 +91,15 @@ export async function removeOptionalSavedPlace(userId, placeId) {
   }
 }
 
+export async function removeUserRow(userId) {
+  const sb = getSupabaseAdmin();
+  if (!sb) return;
+  const { error } = await sb.from('app_users').delete().eq('id', userId);
+  if (error) {
+    throw new Error(`Supabase user delete failed: ${error.message}`);
+  }
+}
+
 /**
  * Loads full state from Supabase when configured, or from local JSON store otherwise.
  */
