@@ -1,0 +1,31 @@
+{
+  "name": "@buktramco/mobile",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@buktramco/api-client": "file:../../packages/api-client",
+    "@buktramco/domain": "file:../../packages/domain",
+    "@buktramco/schemas": "file:../../packages/schemas",
+    "@buktramco/types": "file:../../packages/types",
+    "expo": "~53.0.0",
+    "expo-location": "~18.1.0",
+    "expo-notifications": "~0.31.0",
+    "expo-secure-store": "~14.2.0",
+    "expo-status-bar": "~2.2.0",
+    "expo-task-manager": "~13.1.0",
+    "react": "19.0.0",
+    "react-native": "0.79.2"
+  },
+  "devDependencies": {
+    "@types/react": "~19.0.10",
+    "typescript": "^5.8.3"
+  }
+}

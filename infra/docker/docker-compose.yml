@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    environment:
+      POSTGRES_DB: buktramco
+      POSTGRES_USER: buktramco
+      POSTGRES_PASSWORD: buktramco_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ../migrations/setup_all.sql:/docker-entrypoint-initdb.d/01_setup.sql:ro
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.api
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      JWT_SECRET: replace-with-a-32-plus-character-production-jwt-secret
+      DATABASE_URL: postgres://buktramco:buktramco_dev_password@postgres:5432/buktramco
+      REDIS_URL: redis://redis:6379
+      CORS_ORIGIN: http://localhost:5173,http://localhost:5176
+    ports:
+      - "4000:4000"
+
+volumes:
+  pg_data:
+  redis_data:

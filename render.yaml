@@ -1,11 +1,11 @@
 services:
-  # 1. Central Node.js REST & WebSocket Backend (connected to live Supabase)
+  # 1. Central NestJS (TypeScript) REST & WebSocket Backend (Drizzle ORM + Redis + BullMQ)
   - type: web
     name: buktramco-api
     runtime: node
     plan: free
-    buildCommand: npm --prefix backend ci
-    startCommand: npm --prefix backend start
+    buildCommand: npm --prefix packages/schemas ci && npm --prefix packages/domain ci && npm --prefix apps/api ci && npm run build:api
+    startCommand: npm --prefix apps/api start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
@@ -33,9 +33,9 @@ services:
       - key: MAYA_WEBHOOK_SECRET
         sync: false
 
-  # 2. Admin Website Portal (:5173 equivalent)
+  # 2. Unified Web Portal — Admin, Finance, Super Admin & Dispatch (:5173 equivalent)
   - type: web
-    name: buktramco-admin
+    name: buktramco-portal
     runtime: static
     buildCommand: npm ci --include=dev && npm run build
     staticPublishPath: dist
@@ -50,29 +50,12 @@ services:
           name: buktramco-api
           envVarKey: RENDER_EXTERNAL_URL
 
-  # 3. Unified User / Client & Driver Mobile App (:5174 equivalent)
+  # 3. Unified User / Client & Driver Mobile Web PWA (:5174 equivalent)
   - type: web
     name: buktramco-user-driver
     runtime: static
     buildCommand: npm ci --include=dev && npm run build:mobile
     staticPublishPath: dist-mobile
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: VITE_API_URL
-        fromService:
-          type: web
-          name: buktramco-api
-          envVarKey: RENDER_EXTERNAL_URL
-
-  # 4. Dispatch Web System (:5176 equivalent)
-  - type: web
-    name: buktramco-dispatch
-    runtime: static
-    buildCommand: npm ci --include=dev && npm run build:dispatch
-    staticPublishPath: dist-dispatch
     routes:
       - type: rewrite
         source: /*

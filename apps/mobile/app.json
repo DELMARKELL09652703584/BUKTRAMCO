@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "BUKTRAMCO EV Taxi",
+    "slug": "buktramco-ev-taxi",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "ph.buktramco.evtaxi",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "BUKTRAMCO uses your location to match nearby EV taxis and show live arrival ETAs.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "BUKTRAMCO Driver Mode requires background location access to keep dispatch and passengers updated while driving.",
+        "UIBackgroundModes": ["location", "remote-notification"]
+      }
+    },
+    "android": {
+      "package": "ph.buktramco.evtaxi",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow BUKTRAMCO EV Taxi to track driver location in the background for live dispatch and safety.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      "expo-secure-store",
+      "expo-notifications"
+    ]
+  }
+}

@@ -9,11 +9,14 @@ lerna-debug.log*
 
 node_modules/
 dist/
+dist-test/
 dist-mobile/
 dist-dispatch/
 frontend/dist/
-backend/node_modules/
-backend/data/db.json
+apps/api/dist/
+apps/api/dist-test/
+apps/api/data/db.json
+packages/*/dist/
 dist-ssr
 *.local
 .env
@@ -22,9 +25,9 @@ dist-ssr
 frontend/.env
 frontend/.env.*
 !frontend/.env.example
-backend/.env
-backend/.env.*
-!backend/.env.example
+apps/api/.env
+apps/api/.env.*
+!apps/api/.env.example
 
 # Editor directories and files
 .vscode/*
