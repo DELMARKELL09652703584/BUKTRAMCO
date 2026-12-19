@@ -381,8 +381,8 @@ export default function BookingForm({
               </div>
             )}
 
-            {/* Clean 2-col stops grid (no horizontal clipping!) */}
-            <div className="grid grid-cols-2 gap-1.5">
+            {/* Full-label wrapping stops chips (zero text cutoff) */}
+            <div className="flex flex-wrap gap-1.5">
               {visibleStops.map(l => {
                 const activeStop = (pinTarget === 'pickup' ? pickup : dropoff) === l.name;
                 return (
@@ -391,7 +391,7 @@ export default function BookingForm({
                     key={l.name}
                     onClick={() => onLandmarkClick(l.name)}
                     className={cn(
-                      'truncate rounded-xl border px-2.5 py-1.5 text-left text-[11px] font-medium transition cursor-pointer',
+                      'rounded-full border px-3 py-1 text-[11px] font-medium transition cursor-pointer',
                       activeStop
                         ? 'border-[#2563eb] bg-[#eff6ff] font-semibold text-[#2563eb]'
                         : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50',
@@ -455,7 +455,7 @@ export default function BookingForm({
                 onUseGps={onUseGps}
                 nearbyUnits={fleet.filter(u => u.status === 'available')}
                 distanceKm={estDistanceKm}
-                heightClass="h-[155px]"
+                heightClass="h-[215px]"
               />
             )}
           </div>

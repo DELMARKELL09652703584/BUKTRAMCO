@@ -141,7 +141,7 @@ export default function ActiveRideTracker({
         assignedUnit={assignedUnit}
         distanceKm={trip.distanceKm}
         overlayBanner={assignedUnit ? `${assignedUnit.id} Live GPS` : 'Assigned Route'}
-        heightClass="h-[144px]"
+        heightClass="h-[170px]"
       />
 
       {/* Combined Driver & Route Strip */}

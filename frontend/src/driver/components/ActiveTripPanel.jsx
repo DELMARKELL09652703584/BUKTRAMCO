@@ -71,7 +71,7 @@ export default function ActiveTripPanel({
             ? `Pick up ${activeRide.passenger}`
             : statusLabel(activeRide.status)
         }
-        heightClass="h-[138px]"
+        heightClass="h-[165px]"
       />
 
       {/* Combined Passenger & Route Card */}
