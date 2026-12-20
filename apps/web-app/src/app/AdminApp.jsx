@@ -68,7 +68,7 @@ export default function AdminApp({ initialTab = null }) {
   );
 
   const [tab, setTab] = useState(() => initialTab || defaultTabForRole(role, visibleTabIds));
-  const [selectedPermRoleKey, setSelectedPermRoleKey] = useState('cooperative_admin');
+  const [selectedPermRoleKey, setSelectedPermRoleKey] = useState('operations_manager');
   const prevRoleRef = useRef(role);
   useEffect(() => {
     if (prevRoleRef.current !== role) {

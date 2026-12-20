@@ -381,9 +381,9 @@ router.patch('/roles/:roleKey/permissions', requireAuth, requirePermission('syst
     if (!Array.isArray(permissions)) {
       return res.status(400).json({ error: 'permissions must be an array of permission strings.' });
     }
-    if (roleKey === 'driver' || roleKey === 'passenger') {
+    if (roleKey === 'driver' || roleKey === 'passenger' || roleKey === 'cooperative_admin') {
       return res.status(403).json({
-        error: 'Driver and Passenger have fixed mobile app permissions and cannot be modified.',
+        error: 'Cooperative Admin, Driver, and Passenger have fixed permissions and cannot be modified here.',
       });
     }
     if (roleKey === 'super_admin' && req.user.role !== 'super_admin') {

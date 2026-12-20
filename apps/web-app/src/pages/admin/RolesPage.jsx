@@ -1,27 +1,34 @@
 import React from 'react';
-import { ArrowRight, Plus, Shield, Trash2 } from 'lucide-react';
+import { ArrowRight, Plus, Trash2, Users } from 'lucide-react';
 import { useApp } from '@/app/context.jsx';
-import { ACCOUNT_CREATION_MATRIX, ROLE_META, ROLE_PERMISSIONS } from '@/app/permissions.js';
-import { CREATOR_NOTES, PERMISSION_GROUPS } from '@/app/rbacCatalog.js';
+import { ROLE_META, ROLE_PERMISSIONS } from '@/app/permissions.js';
+import { ALL_MANAGED_PERMISSION_KEYS, EXCLUDED_RBAC_ROLES } from '@/app/rbacCatalog.js';
 import { AdminSearchInput } from '@/components/admin/AdminPrimitives.jsx';
 import { Badge } from '@/components/ui/badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog.jsx';
 import { Input } from '@/components/ui/input.jsx';
 import { Label } from '@/components/ui/label.jsx';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.jsx';
 import { apiRequest } from '@/lib/api.js';
 import { cn } from '@/lib/utils.js';
 
+const FILTER_TABS = [
+  { id: 'all', label: 'All' },
+  { id: 'builtin', label: 'Built-in' },
+  { id: 'custom', label: 'Custom' },
+];
+
 /**
- * Dedicated Roles Management Page:
- * View all 10 built-in BUKTRAMCO roles + create/remove custom cooperative roles.
+ * Clean Shadcn Data Table for Cooperative Staff Roles (EX, OM, FO, DP, FM, CS + Custom Roles).
+ * Super Admin, Cooperative Admin, Driver, and Passenger are system-fixed and excluded.
  */
 export default function RolesPage({ onManagePermissions }) {
-  const { currentUser, pushToast } = useApp();
+  const { currentUser, users = [], pushToast } = useApp();
   const canManageRoles = ['cooperative_admin', 'super_admin'].includes(currentUser?.role);
 
   const [query, setQuery] = React.useState('');
+  const [filterKind, setFilterKind] = React.useState('all');
   const [liveRolePerms, setLiveRolePerms] = React.useState(ROLE_PERMISSIONS);
   const [customRoles, setCustomRoles] = React.useState([]);
 
@@ -29,7 +36,7 @@ export default function RolesPage({ onManagePermissions }) {
   const [newLabel, setNewLabel] = React.useState('');
   const [newCode, setNewCode] = React.useState('');
   const [newClassification, setNewClassification] = React.useState('Custom cooperative role');
-  const [newPerms, setNewPerms] = React.useState(['platform.overview.read', 'bookings.read.own']);
+  const [cloneFromKey, setCloneFromKey] = React.useState('');
   const [saving, setSaving] = React.useState(false);
 
   const loadRoles = React.useCallback(async () => {
@@ -46,26 +53,76 @@ export default function RolesPage({ onManagePermissions }) {
     loadRoles();
   }, [loadRoles]);
 
+  const memberCountByRole = React.useMemo(() => {
+    const counts = {};
+    for (const u of users) {
+      counts[u.role] = (counts[u.role] || 0) + 1;
+    }
+    return counts;
+  }, [users]);
+
+  const builtinRoles = React.useMemo(
+    () =>
+      Object.keys(ROLE_META)
+        .filter(key => !EXCLUDED_RBAC_ROLES.has(key))
+        .map(key => ({
+          key,
+          ...ROLE_META[key],
+          isCustom: false,
+          permissions: liveRolePerms[key] || ROLE_PERMISSIONS[key] || [],
+        })),
+    [liveRolePerms],
+  );
+
+  const allRoles = React.useMemo(
+    () => [
+      ...builtinRoles,
+      ...customRoles.map(r => ({
+        ...r,
+        isCustom: true,
+        permissions: r.permissions || [],
+      })),
+    ],
+    [builtinRoles, customRoles],
+  );
+
+  const normalized = query.trim().toLowerCase();
+  const filteredRoles = allRoles.filter(role => {
+    if (filterKind === 'builtin' && role.isCustom) return false;
+    if (filterKind === 'custom' && !role.isCustom) return false;
+    if (!normalized) return true;
+    return role.label.toLowerCase().includes(normalized)
+      || role.code.toLowerCase().includes(normalized)
+      || role.classification.toLowerCase().includes(normalized);
+  });
+
   async function handleCreateRole(e) {
     e.preventDefault();
     setSaving(true);
     try {
-      await apiRequest('/api/v1/admin/roles', {
+      const clonedPerms = cloneFromKey
+        ? (liveRolePerms[cloneFromKey] || ROLE_PERMISSIONS[cloneFromKey] || [])
+        : ['platform.overview.read', 'bookings.read.own'];
+
+      const res = await apiRequest('/api/v1/admin/roles', {
         method: 'POST',
         body: {
           label: newLabel.trim(),
           code: newCode.trim() || undefined,
           classification: newClassification.trim(),
           platform: 'Web',
-          permissions: newPerms,
+          permissions: clonedPerms,
         },
       });
-      pushToast(`Custom role "${newLabel.trim()}" created.`);
+      pushToast(`Role "${newLabel.trim()}" created with ${clonedPerms.length} permissions.`);
       setNewLabel('');
       setNewCode('');
-      setNewPerms(['platform.overview.read', 'bookings.read.own']);
+      setCloneFromKey('');
       setCreateOpen(false);
       await loadRoles();
+      if (res?.role?.key) {
+        onManagePermissions?.(res.role.key);
+      }
     } catch (err) {
       pushToast(err.message, 'error');
     } finally {
@@ -76,132 +133,136 @@ export default function RolesPage({ onManagePermissions }) {
   async function handleDeleteCustomRole(role) {
     try {
       await apiRequest(`/api/v1/admin/roles/${encodeURIComponent(role.key)}`, { method: 'DELETE' });
-      pushToast(`Deleted custom role "${role.label}".`);
+      pushToast(`Removed custom role "${role.label}".`);
       await loadRoles();
     } catch (err) {
       pushToast(err.message, 'error');
     }
   }
 
-  const EXCLUDED_ROLES = new Set(['super_admin', 'driver', 'passenger']);
-  const normalized = query.trim().toLowerCase();
-  const allRoles = [
-    ...Object.keys(ROLE_META)
-      .filter(key => !EXCLUDED_ROLES.has(key))
-      .map(key => ({
-        key,
-        ...ROLE_META[key],
-        isCustom: false,
-        permissions: liveRolePerms[key] || ROLE_PERMISSIONS[key] || [],
-      })),
-    ...customRoles.map(r => ({
-      ...r,
-      isCustom: true,
-      permissions: r.permissions || [],
-    })),
-  ].filter(role => {
-    if (!normalized) return true;
-    return role.label.toLowerCase().includes(normalized)
-      || role.code.toLowerCase().includes(normalized)
-      || role.classification.toLowerCase().includes(normalized);
-  });
-
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3">
-        <div className="flex items-start gap-2.5 text-xs text-zinc-600">
-          <Shield size={16} className="mt-0.5 shrink-0 text-zinc-900" />
-          <div>
-            <strong className="text-zinc-950">Cooperative Staff Roles Directory:</strong>{' '}
-            7 built-in cooperative staff roles + {customRoles.length} custom role{customRoles.length === 1 ? '' : 's'} (Super Admin, Driver &amp; Passenger are system-fixed).
-          </div>
-        </div>
+    <div className="space-y-4">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <AdminSearchInput value={query} onChange={setQuery} placeholder="Search roles..." />
-          {canManageRoles && (
-            <Button
-              size="sm"
-              onClick={() => setCreateOpen(true)}
-              className="h-9 gap-1.5 rounded-lg bg-zinc-950 text-xs font-medium text-white hover:bg-zinc-800"
-            >
-              <Plus size={14} /> Create Role
-            </Button>
-          )}
+          <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5">
+            {FILTER_TABS.map(t => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setFilterKind(t.id)}
+                className={cn(
+                  'rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
+                  filterKind === t.id
+                    ? 'bg-white text-zinc-950 shadow-2xs'
+                    : 'text-zinc-500 hover:text-zinc-900',
+                )}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
+
+        {canManageRoles && (
+          <Button
+            size="sm"
+            onClick={() => setCreateOpen(true)}
+            className="h-9 gap-1.5 rounded-lg bg-zinc-950 text-[13px] font-medium text-white hover:bg-zinc-800"
+          >
+            <Plus size={14} /> Create Role
+          </Button>
+        )}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {allRoles.map(role => {
-          const creates = ACCOUNT_CREATION_MATRIX[role.key] || [];
-          return (
-            <Card key={role.key} className="admin-surface-card flex flex-col">
-              <CardHeader className="flex-row items-start justify-between gap-2 space-y-0 border-b border-zinc-100 pb-3.5">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="rounded-md bg-zinc-50 font-mono text-[10.5px] font-semibold text-zinc-900">
-                      {role.code}
-                    </Badge>
-                    <CardTitle className="truncate text-[15px] font-semibold text-zinc-950">
-                      {role.label}
-                    </CardTitle>
-                    {role.isCustom && <Badge variant="secondary" className="text-[10px]">Custom</Badge>}
-                  </div>
-                  <CardDescription className="mt-1 text-xs text-zinc-500">
-                    {role.classification} · {role.platform}
-                  </CardDescription>
-                </div>
-                <Badge variant="secondary" className="shrink-0 text-[10.5px] font-semibold tabular-nums">
-                  {role.permissions.length} perms
-                </Badge>
-              </CardHeader>
-
-              <CardContent className="flex flex-1 flex-col justify-between space-y-3 pt-3.5">
-                <div className="space-y-2 text-xs text-zinc-600">
-                  <div className="text-[11.5px] text-zinc-500">
-                    {role.isCustom ? `Created by ${role.createdBy || 'Cooperative Admin'}` : CREATOR_NOTES[role.key]}
-                  </div>
-                  {creates.length > 0 && (
-                    <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-[11.5px] text-zinc-700">
-                      <strong className="text-zinc-950">Can provision:</strong>{' '}
-                      {creates.map(r => ROLE_META[r]?.label || r).join(', ')}
+      {/* Crisp Roles Data Table */}
+      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-zinc-50/80 hover:bg-zinc-50/80">
+              <TableHead className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">Role</TableHead>
+              <TableHead className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">Scope / Classification</TableHead>
+              <TableHead className="text-center text-[11px] font-medium uppercase tracking-wider text-zinc-500">Members</TableHead>
+              <TableHead className="text-center text-[11px] font-medium uppercase tracking-wider text-zinc-500">Permissions</TableHead>
+              <TableHead className="text-right text-[11px] font-medium uppercase tracking-wider text-zinc-500">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredRoles.length ? filteredRoles.map(role => {
+              const members = memberCountByRole[role.key] || 0;
+              return (
+                <TableRow key={role.key} className="border-zinc-100 hover:bg-zinc-50/60">
+                  <TableCell>
+                    <div className="flex items-center gap-2.5">
+                      <span className="inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50 font-mono text-[11px] font-semibold text-zinc-900">
+                        {role.code}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-zinc-950">{role.label}</span>
+                          {role.isCustom && (
+                            <Badge variant="secondary" className="text-[10px] font-medium">Custom</Badge>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between gap-2 border-t border-zinc-100 pt-3">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onManagePermissions?.(role.key)}
-                    className="h-8 flex-1 gap-1.5 rounded-lg border-zinc-200 text-xs font-medium text-zinc-800 hover:bg-zinc-50"
-                  >
-                    Manage Permissions <ArrowRight size={12} />
-                  </Button>
-                  {canManageRoles && role.isCustom && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleDeleteCustomRole(role)}
-                      aria-label={`Delete ${role.label}`}
-                      className="h-8 w-8 rounded-lg border-rose-200 p-0 text-rose-600 hover:bg-rose-50"
-                    >
-                      <Trash2 size={13} />
-                    </Button>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
+                  </TableCell>
+                  <TableCell className="text-[13px] text-zinc-500">{role.classification}</TableCell>
+                  <TableCell className="text-center">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-700 tabular-nums">
+                      <Users size={12} className="text-zinc-400" />
+                      {members}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <span className="inline-flex rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-xs font-medium text-zinc-700 tabular-nums">
+                      {role.permissions.length} / {ALL_MANAGED_PERMISSION_KEYS.length}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onManagePermissions?.(role.key)}
+                        className="h-8 gap-1 rounded-lg border-zinc-200 bg-white text-xs font-medium text-zinc-800 hover:bg-zinc-50"
+                      >
+                        Permissions <ArrowRight size={12} />
+                      </Button>
+                      {canManageRoles && role.isCustom && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleDeleteCustomRole(role)}
+                          aria-label={`Delete ${role.label}`}
+                          className="h-8 w-8 rounded-lg border-rose-200 p-0 text-rose-600 hover:bg-rose-50"
+                        >
+                          <Trash2 size={13} />
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            }) : (
+              <TableRow>
+                <TableCell colSpan={5} className="py-10 text-center text-xs text-zinc-500">
+                  No staff roles matching your filter.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </div>
 
-      {/* Create Custom Role Modal */}
+      {/* Create Role Dialog with Clone Preset */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="text-zinc-950">Create Custom Cooperative Role</DialogTitle>
+            <DialogTitle className="text-zinc-950">Create Cooperative Staff Role</DialogTitle>
             <DialogDescription>
-              Create a new role for BUKTRAMCO staff and select its initial permissions.
+              Create a new staff role, optionally cloning permissions from an existing role, then fine-tune it in the Permissions matrix.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateRole} className="space-y-4">
@@ -217,7 +278,7 @@ export default function RolesPage({ onManagePermissions }) {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="role-code">Short Code</Label>
+                <Label htmlFor="role-code">Code</Label>
                 <Input
                   id="role-code"
                   value={newCode}
@@ -228,58 +289,36 @@ export default function RolesPage({ onManagePermissions }) {
             </div>
 
             <div className="space-y-1">
-              <Label htmlFor="role-class">Classification</Label>
+              <Label htmlFor="role-class">Scope / Description</Label>
               <Input
                 id="role-class"
                 value={newClassification}
                 onChange={e => setNewClassification(e.target.value)}
+                placeholder="e.g. Cash remittance verification and receipts"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label>Initial Permissions ({newPerms.length} selected)</Label>
-              <div className="max-h-60 space-y-3 overflow-y-auto pr-1">
-                {PERMISSION_GROUPS.map(group => (
-                  <div key={group.module} className="space-y-1.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                      {group.module}
-                    </div>
-                    <div className="grid gap-1.5 sm:grid-cols-2">
-                      {group.items.map(item => {
-                        const checked = newPerms.includes(item.id);
-                        return (
-                          <label
-                            key={item.id}
-                            className={cn(
-                              'flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs',
-                              checked ? 'border-zinc-950 bg-zinc-50 text-zinc-950' : 'border-zinc-200 text-zinc-600',
-                            )}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() =>
-                                setNewPerms(prev => (prev.includes(item.id) ? prev.filter(p => p !== item.id) : [...prev, item.id]))
-                              }
-                              className="h-3.5 w-3.5 accent-zinc-950"
-                            />
-                            <span className="flex-1 truncate font-medium">{item.label}</span>
-                            <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-500">
-                              {item.action}
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
+            <div className="space-y-1">
+              <Label htmlFor="role-clone">Clone Permissions From (Optional)</Label>
+              <select
+                id="role-clone"
+                value={cloneFromKey}
+                onChange={e => setCloneFromKey(e.target.value)}
+                className="h-9.5 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900"
+              >
+                <option value="">Start minimal (View portal &amp; bookings)</option>
+                {allRoles.map(r => (
+                  <option key={r.key} value={r.key}>
+                    {r.code} · {r.label} ({r.permissions.length} permissions)
+                  </option>
                 ))}
-              </div>
+              </select>
             </div>
 
             <div className="flex justify-end gap-2 border-t border-zinc-100 pt-3">
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
               <Button type="submit" disabled={saving} className="bg-zinc-950 text-white hover:bg-zinc-800">
-                {saving ? 'Creating...' : 'Create Role'}
+                {saving ? 'Creating...' : 'Create & Configure Permissions'}
               </Button>
             </div>
           </form>
