@@ -14,7 +14,6 @@ import GovernancePage from '@/pages/admin/GovernancePage.jsx';
 import OrganizationsPage from '@/pages/admin/OrganizationsPage.jsx';
 import PassengersPage from '@/pages/admin/PassengersPage.jsx';
 import RolesPage from '@/pages/admin/RolesPage.jsx';
-import PermissionsPage from '@/pages/admin/PermissionsPage.jsx';
 import ServiceAreasPage from '@/pages/admin/ServiceAreasPage.jsx';
 import SupportTicketsPage from '@/pages/admin/SupportTicketsPage.jsx';
 import SystemBackupPage from '@/pages/admin/SystemBackupPage.jsx';
@@ -67,8 +66,9 @@ export default function AdminApp({ initialTab = null }) {
     [role, adminProfile],
   );
 
-  const [tab, setTab] = useState(() => initialTab || defaultTabForRole(role, visibleTabIds));
-  const [selectedPermRoleKey, setSelectedPermRoleKey] = useState('operations_manager');
+  const [tab, setTab] = useState(() => (
+    initialTab === 'permissions' ? 'roles' : initialTab || defaultTabForRole(role, visibleTabIds)
+  ));
   const prevRoleRef = useRef(role);
   useEffect(() => {
     if (prevRoleRef.current !== role) {
@@ -221,17 +221,7 @@ export default function AdminApp({ initialTab = null }) {
             onOpenNewOrg={() => setNewOrgOpen(true)}
           />
         )}
-        {activeTab === 'roles' && (
-          <RolesPage
-            onManagePermissions={roleKey => {
-              setSelectedPermRoleKey(roleKey);
-              setTab('permissions');
-            }}
-          />
-        )}
-        {activeTab === 'permissions' && (
-          <PermissionsPage initialRoleKey={selectedPermRoleKey} />
-        )}
+        {activeTab === 'roles' && <RolesPage />}
         {activeTab === 'governance' && <GovernancePage onOpenAudit={() => setTab('audit')} />}
         {activeTab === 'audit' && <AuditLogsPage auditLogs={auditLogs} />}
         {activeTab === 'settings' && <SystemBackupPage />}
