@@ -56,7 +56,7 @@ export default function AuditLogsPage({ auditLogs = [] }) {
     <Card className="admin-surface-card">
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-slate-100 pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2c63ea]">
             <Activity size={17} />
           </div>
           <div>
@@ -122,7 +122,7 @@ export default function AuditLogsPage({ auditLogs = [] }) {
                       <span className="font-medium text-slate-500">({String(log.actorRole || '').replace(/_/g, ' ')})</span>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="rounded-lg border-slate-200 bg-slate-50 font-mono text-[10.5px] font-bold text-[#2563eb]">
+                      <Badge variant="outline" className="rounded-lg border-slate-200 bg-slate-50 font-mono text-[10.5px] font-bold text-[#2c63ea]">
                         {log.action}
                       </Badge>
                     </TableCell>

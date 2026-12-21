@@ -11,7 +11,7 @@ export default function PilotScorecardCard({ pilotMetrics }) {
     <Card className="admin-surface-card">
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-slate-100 pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2c63ea]">
             <Target size={17} />
           </div>
           <div>
@@ -36,7 +36,7 @@ export default function PilotScorecardCard({ pilotMetrics }) {
               </div>
               <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-200/75 pt-2.5 text-xs">
                 <span className="text-slate-500">{item.note}</span>
-                <span className="shrink-0 rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-[11px] font-bold text-[#2563eb] tabular-nums">
+                <span className="shrink-0 rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-[11px] font-bold text-[#2c63ea] tabular-nums">
                   Live: {item.liveValue}
                 </span>
               </div>

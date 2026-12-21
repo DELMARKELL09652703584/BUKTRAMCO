@@ -89,7 +89,7 @@ export default function DistributionPieCard({
       const { slices, total } = normalizeSlices(
         [
           { name: 'Available', value: available, color: '#10b981' },
-          { name: 'On Trip', value: onTrip, color: '#2563eb' },
+          { name: 'On Trip', value: onTrip, color: '#2c63ea' },
           { name: 'Charging', value: charging, color: '#0ea5e9' },
           { name: 'Service / Hold', value: service, color: '#f59e0b' },
         ],
@@ -118,7 +118,7 @@ export default function DistributionPieCard({
       const { slices, total } = normalizeSlices(
         [
           { name: 'Completed', value: completed, color: '#10b981' },
-          { name: 'Active Queue', value: active, color: '#2563eb' },
+          { name: 'Active Queue', value: active, color: '#2c63ea' },
           { name: 'Cancelled', value: cancelled, color: '#f43f5e' },
         ],
         v => `${v} trip${v === 1 ? '' : 's'}`,
@@ -152,7 +152,7 @@ export default function DistributionPieCard({
 
       const { slices, total } = normalizeSlices(
         [
-          { name: 'QR Ph / Digital', value: qrPhp, color: '#2563eb' },
+          { name: 'QR Ph / Digital', value: qrPhp, color: '#2c63ea' },
           { name: 'Cash Fare', value: cashPhp, color: '#10b981' },
         ],
         v => peso(v),
@@ -171,7 +171,7 @@ export default function DistributionPieCard({
 
     const { slices, total } = normalizeSlices(
       [
-        { name: 'Digital App', value: totalDigital, color: '#2563eb' },
+        { name: 'Digital App', value: totalDigital, color: '#2c63ea' },
         { name: 'Street Hail', value: totalStreet, color: '#38bdf8' },
       ],
       v => `${v} rides`,
@@ -191,7 +191,7 @@ export default function DistributionPieCard({
     <Card className="admin-surface-card flex h-full flex-col">
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0 border-b border-slate-100 pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2c63ea]">
             <PieChartIcon size={17} />
           </div>
           <div>

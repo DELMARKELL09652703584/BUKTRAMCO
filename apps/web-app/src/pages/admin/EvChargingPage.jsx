@@ -45,7 +45,7 @@ export default function EvChargingPage() {
                   <StatusBadge status={st.status} className="shrink-0 px-2 py-0.5 text-[10px]" />
                 </div>
                 <div className="mt-1 text-xs font-medium text-[#64748b]">{st.municipality} · {st.chargerType} ({st.powerKw} kW)</div>
-                <div className="mt-3.5 flex items-center justify-between text-xs font-extrabold text-[#2563eb] tabular-nums">
+                <div className="mt-3.5 flex items-center justify-between text-xs font-extrabold text-[#2c63ea] tabular-nums">
                   <span>{st.availableBays} / {st.totalBays} bays available</span>
                   <span>{pct}%</span>
                 </div>
@@ -61,7 +61,7 @@ export default function EvChargingPage() {
         <Card className="admin-surface-card">
           <CardHeader className="border-b border-[#f1f5f9] pb-4">
             <CardTitle className="flex items-center gap-2">
-              <BatteryCharging size={17} className="text-[#2563eb]" /> Charging Sessions &amp; Bay Queue
+              <BatteryCharging size={17} className="text-[#2c63ea]" /> Charging Sessions &amp; Bay Queue
             </CardTitle>
             <CardDescription>Send an idle EV unit to a charging bay and update charge completion</CardDescription>
           </CardHeader>
@@ -125,7 +125,7 @@ export default function EvChargingPage() {
         <Card className="admin-surface-card">
           <CardHeader className="border-b border-[#f1f5f9] pb-4">
             <CardTitle className="flex items-center gap-2">
-              <Wrench size={17} className="text-[#2563eb]" /> Vehicle Maintenance &amp; Downtime Logs
+              <Wrench size={17} className="text-[#2c63ea]" /> Vehicle Maintenance &amp; Downtime Logs
             </CardTitle>
             <CardDescription>Put an EV unit on service hold and record repair shop expenses</CardDescription>
           </CardHeader>

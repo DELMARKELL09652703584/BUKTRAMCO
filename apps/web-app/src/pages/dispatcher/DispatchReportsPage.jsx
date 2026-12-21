@@ -24,7 +24,7 @@ export default function DispatchReportsPage({
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#f1f5f9] pb-4">
         <div>
           <CardTitle className="flex items-center gap-2">
-            <FileBarChart2 size={17} className="text-[#2563eb]" /> Dispatch Operational Reports
+            <FileBarChart2 size={17} className="text-[#2c63ea]" /> Dispatch Operational Reports
           </CardTitle>
           <CardDescription>Channel mix, operational SLA metrics, and complete dispatch log export</CardDescription>
         </div>
@@ -60,8 +60,8 @@ export default function DispatchReportsPage({
                   <TableCell className="text-xs font-semibold capitalize">{b.channel}</TableCell>
                   <TableCell className="text-xs">{b.pickup} → {b.dropoff}</TableCell>
                   <TableCell className="text-xs tabular-nums">{b.rangeRequired || '—'} km</TableCell>
-                  <TableCell className="text-xs font-bold text-[#2563eb]">{b.unit || '—'}</TableCell>
-                  <TableCell className="font-extrabold text-[#2563eb] tabular-nums">{peso(b.fare)}</TableCell>
+                  <TableCell className="text-xs font-bold text-[#2c63ea]">{b.unit || '—'}</TableCell>
+                  <TableCell className="font-extrabold text-[#2c63ea] tabular-nums">{peso(b.fare)}</TableCell>
                   <TableCell><StatusBadge status={b.status} /></TableCell>
                 </TableRow>
               ))}

@@ -167,7 +167,7 @@ export default function BookingsPage() {
                       </div>
                     </TableCell>
                     <TableCell className="tabular-nums">
-                      <div className="text-[13px] font-extrabold text-[#2563eb]">{peso(b.fare)}</div>
+                      <div className="text-[13px] font-extrabold text-[#2c63ea]">{peso(b.fare)}</div>
                       <div className="text-[11.5px] font-medium text-[#64748b]">{b.payment}</div>
                     </TableCell>
                     <TableCell className="text-xs whitespace-nowrap text-[#64748b] tabular-nums">

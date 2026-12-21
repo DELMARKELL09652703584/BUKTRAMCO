@@ -1,15 +1,14 @@
 import React from 'react';
 import {
-  ChevronDown, ChevronRight, Menu, Search, X, Zap,
+  ChevronDown, ChevronRight, Search, X, Zap,
 } from 'lucide-react';
-import { useApp } from '@/app/context.jsx';
 import TopBar from '@/layouts/TopBar.jsx';
 import { cn } from '@/lib/utils.js';
 
 function SidebarSearch({ value, onChange, inputRef }) {
   return (
-    <div className="flex h-8.5 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 transition focus-within:border-zinc-400 focus-within:ring-2 focus-within:ring-zinc-900/5">
-      <Search size={13.5} className="shrink-0 text-zinc-400" />
+    <div className="group flex h-8.5 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 transition-colors hover:border-[#2c63ea]/60 focus-within:border-[#2c63ea] focus-within:ring-2 focus-within:ring-[#2c63ea]/15">
+      <Search size={13.5} className="shrink-0 text-zinc-400 transition-colors group-hover:text-[#2c63ea] group-focus-within:text-[#2c63ea]" />
       <input
         ref={inputRef}
         type="text"
@@ -48,7 +47,6 @@ export default function PortalShell({
   headerRight,
   children,
 }) {
-  const { wsConnected, fleet = [], bookings = [] } = useApp();
   const [navQuery, setNavQuery] = React.useState('');
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false);
@@ -83,9 +81,6 @@ export default function PortalShell({
     }))
     .filter(group => group.items.length > 0);
 
-  const onlineEvs = fleet.filter(v => v.status === 'available' || v.status === 'on-trip').length;
-  const activeTrips = bookings.filter(b => ['pending', 'confirmed', 'driver_assigned', 'en-route', 'in-progress'].includes(b.status)).length;
-
   function handleSelect(id) {
     onSelect(id);
     setMobileDrawerOpen(false);
@@ -117,11 +112,11 @@ export default function PortalShell({
             collapsed ? 'justify-center px-2' : 'gap-2.5 px-4',
           )}
         >
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-zinc-950 text-white">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#2c63ea] text-white">
             <Zap size={14} fill="currentColor" />
           </div>
           {!collapsed && (
-            <span className="truncate text-[14.5px] font-semibold tracking-[-0.02em] text-zinc-950">
+            <span className="truncate text-[14.5px] font-bold tracking-[-0.02em] text-[#0f172a]">
               BUKTRAMCO
             </span>
           )}
@@ -182,8 +177,8 @@ export default function PortalShell({
                             className={cn(
                               'group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors cursor-pointer',
                               active
-                                ? 'bg-zinc-200/75 font-medium text-zinc-950'
-                                : 'font-normal text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-950',
+                                ? 'bg-[#eff6ff] font-semibold text-[#2c63ea]'
+                                : 'font-normal text-slate-600 hover:bg-slate-200/50 hover:text-[#0f172a]',
                             )}
                           >
                             <Icon
@@ -191,7 +186,7 @@ export default function PortalShell({
                               strokeWidth={active ? 2 : 1.75}
                               className={cn(
                                 'shrink-0',
-                                active ? 'text-zinc-950' : 'text-zinc-500 group-hover:text-zinc-900',
+                                active ? 'text-[#2c63ea]' : 'text-slate-400 group-hover:text-[#2c63ea]',
                               )}
                             />
                             <span className="flex-1 truncate text-left">{item.label}</span>
@@ -263,8 +258,8 @@ export default function PortalShell({
                           className={cn(
                             'relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors cursor-pointer',
                             active
-                              ? 'bg-zinc-200/80 text-zinc-950'
-                              : 'text-zinc-500 hover:bg-zinc-200/50 hover:text-zinc-950',
+                              ? 'bg-[#eff6ff] text-[#2c63ea]'
+                              : 'text-slate-500 hover:bg-slate-200/50 hover:text-[#2c63ea]',
                           )}
                         >
                           <Icon size={16} strokeWidth={active ? 2 : 1.75} />
@@ -321,31 +316,6 @@ export default function PortalShell({
             })}
           </nav>
         )}
-
-        {/* Bottom Compact Fleet & System Status Card (expanded only) */}
-        {!collapsed && (
-          <div className="shrink-0 p-3">
-            <div className="rounded-xl border border-zinc-200 bg-white p-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-zinc-950">Fleet Telemetry</span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-                  <span className={cn('h-1.5 w-1.5 rounded-full', wsConnected ? 'bg-emerald-500' : 'bg-amber-500')} />
-                  {wsConnected ? 'Live' : 'Sync'}
-                </span>
-              </div>
-              <p className="mt-1 text-[11.5px] leading-snug text-zinc-500">
-                {onlineEvs} of {fleet.length} EV units active · {activeTrips} open trips
-              </p>
-              <button
-                type="button"
-                onClick={() => handleSelect('map')}
-                className="mt-2.5 flex h-8 w-full items-center justify-center rounded-lg bg-zinc-950 text-xs font-medium text-white transition-colors hover:bg-zinc-800 cursor-pointer"
-              >
-                Open Live Corridor Map
-              </button>
-            </div>
-          </div>
-        )}
       </aside>
 
       {/* Mobile Slide-Over Drawer */}
@@ -358,7 +328,7 @@ export default function PortalShell({
           <div className="relative z-10 flex h-full w-[264px] max-w-[82vw] flex-col border-r border-zinc-200 bg-[#fafafa] shadow-xl">
             <div className="flex h-14 items-center justify-between border-b border-zinc-200/80 px-4">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950 text-white">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#2c63ea] text-white">
                   <Zap size={14} fill="currentColor" />
                 </div>
                 <span className="text-[14.5px] font-semibold tracking-tight text-zinc-950">BUKTRAMCO</span>

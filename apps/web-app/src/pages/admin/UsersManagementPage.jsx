@@ -110,10 +110,10 @@ export default function UsersManagementPage({ filterRole = null, title = 'Staff 
     <div className="space-y-5">
       {creatableRoles.length > 0 && !filterRole && (
         <Alert className="rounded-2xl border-blue-200/80 bg-[#eff6ff]/70">
-          <ShieldCheck className="h-4 w-4 text-[#2563eb]" />
+          <ShieldCheck className="h-4 w-4 text-[#2c63ea]" />
           <AlertDescription className="text-xs font-medium text-[#0b1f3a]">
             As <strong>{formatRoleLabel(actorRole)}</strong>, you can create &amp; manage:{' '}
-            <span className="font-bold text-[#2563eb]">
+            <span className="font-bold text-[#2c63ea]">
               {creatableRoles.map(r => formatRoleLabel(r)).join(', ')}
             </span>.
           </AlertDescription>
@@ -123,7 +123,7 @@ export default function UsersManagementPage({ filterRole = null, title = 'Staff 
       <Card className="admin-surface-card">
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2c63ea]">
               <Users size={17} />
             </div>
             <div>

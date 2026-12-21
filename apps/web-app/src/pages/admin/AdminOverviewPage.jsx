@@ -91,7 +91,7 @@ export default function AdminOverviewPage({
                 size="sm"
                 variant="outline"
                 onClick={() => onNavigate(item.id)}
-                className="h-8 gap-1.5 rounded-xl border-slate-200 bg-white px-3 text-xs font-semibold text-[#0b1f3a] shadow-2xs hover:border-[#2563eb]/40 hover:bg-[#eff6ff] hover:text-[#2563eb]"
+                className="h-8 gap-1.5 rounded-xl border-slate-200 bg-white px-3 text-xs font-semibold text-[#0b1f3a] shadow-2xs hover:border-[#2c63ea]/40 hover:bg-[#eff6ff] hover:text-[#2c63ea]"
               >
                 <span>{item.label}</span>
                 <ArrowRight size={12} />

@@ -9,7 +9,7 @@
 }
 
 .dispatcher-queue-item--selected {
-  border-color: #2563eb;
+  border-color: #2c63ea;
   background-color: #eff6ff;
   box-shadow: 0 1px 6px -1px rgba(37, 99, 235, 0.14);
 }

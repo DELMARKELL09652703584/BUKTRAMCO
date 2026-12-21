@@ -15,14 +15,14 @@ function CustomBarTooltip({ active, payload, label }) {
     <div className="min-w-[180px] rounded-xl border border-slate-200/90 bg-white/95 p-3 shadow-lg backdrop-blur-sm">
       <div className="mb-2 flex items-center justify-between gap-3 border-b border-slate-100 pb-1.5">
         <span className="text-xs font-bold text-[#0b1f3a]">{label}</span>
-        <span className="rounded-md bg-[#eff6ff] px-1.5 py-0.5 text-[10.5px] font-bold text-[#2563eb] tabular-nums">
+        <span className="rounded-md bg-[#eff6ff] px-1.5 py-0.5 text-[10.5px] font-bold text-[#2c63ea] tabular-nums">
           {total} total
         </span>
       </div>
       <div className="space-y-1.5 text-xs">
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 font-medium text-slate-600">
-            <span className="h-2 w-2 rounded-full bg-[#2563eb]" /> Digital App
+            <span className="h-2 w-2 rounded-full bg-[#2c63ea]" /> Digital App
           </span>
           <span className="font-bold text-[#0b1f3a] tabular-nums">{digital} ({digitalPct}%)</span>
         </div>
@@ -71,7 +71,7 @@ export default function BookingActivityCard({ activity = [] }) {
     <Card className="admin-surface-card flex h-full flex-col">
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0 border-b border-slate-100 pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2c63ea]">
             <BarChart3 size={17} />
           </div>
           <div>
@@ -118,7 +118,7 @@ export default function BookingActivityCard({ activity = [] }) {
           </div>
           <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2">
             <div className="text-[10.5px] font-medium text-slate-500">Digital Share</div>
-            <div className="mt-0.5 text-base font-extrabold text-[#2563eb] tabular-nums">{digitalShare}%</div>
+            <div className="mt-0.5 text-base font-extrabold text-[#2c63ea] tabular-nums">{digitalShare}%</div>
           </div>
           <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2">
             <div className="text-[10.5px] font-medium text-slate-500">Peak Day</div>
@@ -135,7 +135,7 @@ export default function BookingActivityCard({ activity = [] }) {
               <defs>
                 <linearGradient id="bkBarDigitalGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#3b82f6" stopOpacity={1} />
-                  <stop offset="100%" stopColor="#1d4ed8" stopOpacity={0.92} />
+                  <stop offset="100%" stopColor="#1f51cf" stopOpacity={0.92} />
                 </linearGradient>
                 <linearGradient id="bkBarStreetGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.95} />
@@ -181,7 +181,7 @@ export default function BookingActivityCard({ activity = [] }) {
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs">
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5 font-semibold text-slate-600">
-              <span className="h-2.5 w-2.5 rounded-sm bg-gradient-to-b from-[#3b82f6] to-[#1d4ed8]" />
+              <span className="h-2.5 w-2.5 rounded-sm bg-gradient-to-b from-[#3b82f6] to-[#1f51cf]" />
               Digital App ({totalDigital})
             </span>
             <span className="flex items-center gap-1.5 font-semibold text-slate-600">

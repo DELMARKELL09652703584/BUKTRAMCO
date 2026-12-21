@@ -44,7 +44,7 @@ export default function BookingQueuePanel({
               className={cn(
                 'rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer',
                 queueFilter === f.id
-                  ? 'bg-[#2563eb] text-white shadow-xs'
+                  ? 'bg-[#2c63ea] text-white shadow-xs'
                   : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
               )}
             >
@@ -64,7 +64,7 @@ export default function BookingQueuePanel({
             className={cn(
               'dispatcher-queue-item w-full rounded-xl border p-4 text-left cursor-pointer',
               selectedBooking?.id === b.id
-                ? 'border-[#2563eb] bg-[#eff6ff]/70 ring-1 ring-[#2563eb]'
+                ? 'border-[#2c63ea] bg-[#eff6ff]/70 ring-1 ring-[#2c63ea]'
                 : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60',
             )}
           >
@@ -80,17 +80,17 @@ export default function BookingQueuePanel({
                   <span>{b.passenger}</span>
                   <span className="text-xs font-normal text-slate-400">· {b.requestedAt}</span>
                   {b.scheduledAtIso && (
-                    <Badge variant="secondary" className="gap-1 text-[10px] font-semibold text-[#2563eb]">
+                    <Badge variant="secondary" className="gap-1 text-[10px] font-semibold text-[#2c63ea]">
                       <CalendarClock size={10} /> {new Date(b.scheduledAtIso).toLocaleDateString('en-PH')}
                     </Badge>
                   )}
                 </div>
                 <div className="mt-1 text-xs text-slate-600">
-                  <MapPinned size={13} className="mr-1 -mt-0.5 inline text-[#2563eb]" />
+                  <MapPinned size={13} className="mr-1 -mt-0.5 inline text-[#2c63ea]" />
                   {b.pickup} <span className="text-slate-400">→</span> {b.dropoff}
                 </div>
                 {b.driver && (
-                  <div className="mt-1.5 text-xs font-semibold text-[#2563eb]">
+                  <div className="mt-1.5 text-xs font-semibold text-[#2c63ea]">
                     Assigned: {b.driver} ({b.unit}) · {b.driverResponse || 'pending'}
                   </div>
                 )}
@@ -122,7 +122,7 @@ export default function BookingQueuePanel({
         )}
 
         <Alert className="rounded-xl">
-          <ShieldCheck className="h-4 w-4 text-[#2563eb]" />
+          <ShieldCheck className="h-4 w-4 text-[#2c63ea]" />
           <AlertDescription className="text-xs">
             Use <strong>Auto-match</strong> for nearest spatial + Range Guard matching, or select an eligible unit manually on the right.
           </AlertDescription>

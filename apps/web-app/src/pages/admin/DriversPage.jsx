@@ -130,7 +130,7 @@ export default function DriversPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             <AdminSearchInput value={query} onChange={setQuery} placeholder="Search drivers, ID, or unit..." />
             {canManageDrivers && (
-              <Button size="sm" onClick={() => setAddOpen(true)} className="h-9.5 rounded-xl bg-[#2563eb] font-semibold hover:bg-[#1d4ed8]">
+              <Button size="sm" onClick={() => setAddOpen(true)} className="h-9.5 rounded-xl bg-[#2c63ea] font-semibold hover:bg-[#1f51cf]">
                 <UserPlus size={14} /> Add Driver &amp; Login
               </Button>
             )}
@@ -185,7 +185,7 @@ export default function DriversPage() {
                           <button
                             type="button"
                             onClick={() => openCredentialsModal(d, linkedUser)}
-                            className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-[#2563eb] transition hover:bg-[#eff6ff] cursor-pointer"
+                            className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-[#2c63ea] transition hover:bg-[#eff6ff] cursor-pointer"
                           >
                             <KeyRound size={11} />
                             <span>{linkedUser ? 'Reset login' : 'Create login'}</span>
@@ -201,7 +201,7 @@ export default function DriversPage() {
                           <button
                             type="button"
                             onClick={() => openShiftModal(d)}
-                            className="mt-1 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-[#2563eb] transition hover:bg-[#eff6ff] cursor-pointer"
+                            className="mt-1 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-[#2c63ea] transition hover:bg-[#eff6ff] cursor-pointer"
                           >
                             <Clock size={11} />
                             <span>Schedule</span>
@@ -280,7 +280,7 @@ export default function DriversPage() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Clock size={17} className="text-[#2563eb]" /> Schedule Driver Shift · {shiftDriver?.name}
+                <Clock size={17} className="text-[#2c63ea]" /> Schedule Driver Shift · {shiftDriver?.name}
               </DialogTitle>
               <DialogDescription>
                 Configure authorized operating shift hours for {shiftDriver?.id} ({shiftDriver?.unit || 'No EV assigned'}).

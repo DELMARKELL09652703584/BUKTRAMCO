@@ -118,7 +118,7 @@ export default function CorridorFleetMap({
     <Card className="admin-surface-card flex flex-col">
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0 border-b border-slate-100 pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2c63ea]">
             <MapPinned size={17} />
           </div>
           <div>
@@ -127,7 +127,7 @@ export default function CorridorFleetMap({
           </div>
         </div>
         {rightTag ? (
-          <span className="rounded-full bg-[#eff6ff] px-3 py-1 text-xs font-semibold text-[#2563eb]">
+          <span className="rounded-full bg-[#eff6ff] px-3 py-1 text-xs font-semibold text-[#2c63ea]">
             {rightTag}
           </span>
         ) : (
@@ -148,7 +148,7 @@ export default function CorridorFleetMap({
             title="Fit Valencia ↔ Malaybalay fleet in view"
             className="absolute right-3 top-3 z-[400] inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-[11px] font-semibold text-[#0b1f3a] shadow-sm backdrop-blur-sm transition hover:bg-white cursor-pointer"
           >
-            <LocateFixed size={13} className="text-[#2563eb]" />
+            <LocateFixed size={13} className="text-[#2c63ea]" />
             Reset View
           </button>
 

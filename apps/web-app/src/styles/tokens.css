@@ -1,14 +1,17 @@
 @theme {
-  --color-ink: #09090b;
-  --color-ink-2: #18181b;
-  --color-forest: #09090b;
-  --color-moss: #27272a;
-  --color-mint: #f4f4f5;
-  --color-mint-2: #fafafa;
-  --color-sand: #fafafa;
-  --color-line: #e4e4e7;
-  --color-amber: #d97706;
-  --color-danger: #dc2626;
+  /* BUKTRAMCO Royal Blue + Sky Cyan 60 / 30 / 10 Color System */
+  --color-ink: #0f172a;
+  --color-ink-2: #1e293b;
+  --color-forest: #2c63ea;
+  --color-moss: #38bdf8;
+  --color-mint: #eff6ff;
+  --color-mint-2: #f4f7fc;
+  --color-sand: #f8fafc;
+  --color-line: #e2e8f0;
+  --color-ev-teal: #38bdf8;
+  --color-ev-green: #10b981;
+  --color-amber: #f59e0b;
+  --color-danger: #e11d48;
   --font-sans: "Inter", "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   --color-background: var(--background);
@@ -37,24 +40,31 @@
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #09090b;
+  /* 60% — Crisp White & Cool Light Surfaces */
+  --background: #f8fafc;
   --card: #ffffff;
-  --card-foreground: #09090b;
   --popover: #ffffff;
-  --popover-foreground: #09090b;
-  --primary: #09090b;
-  --primary-foreground: #fafafa;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #f4f4f5;
-  --accent-foreground: #09090b;
-  --destructive: #dc2626;
+  --sidebar: #f4f7fc;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+
+  /* 30% — Deep Navy Ink & Soft Blue Tints */
+  --foreground: #0f172a;
+  --card-foreground: #0f172a;
+  --popover-foreground: #0f172a;
+  --secondary: #eff6ff;
+  --secondary-foreground: #1f51cf;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #eff6ff;
+  --accent-foreground: #1f51cf;
+
+  /* 10% — Vibrant Royal Blue (#2C63EA) + Sky Cyan (#38BDF8) */
+  --primary: #2c63ea;
+  --primary-foreground: #ffffff;
+  --accent-sky: #38bdf8;
+  --ring: #2c63ea;
+  --destructive: #e11d48;
   --destructive-foreground: #ffffff;
-  --border: #e4e4e7;
-  --input: #e4e4e7;
-  --ring: #18181b;
   --radius: 0.625rem;
 }

@@ -130,7 +130,7 @@ export default function VehiclesPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             <AdminSearchInput value={query} onChange={setQuery} placeholder="Search unit, plate, driver..." />
             {canAssignDriver && (
-              <Button size="sm" onClick={() => setAddOpen(true)} className="h-9.5 rounded-xl bg-[#2563eb] font-semibold hover:bg-[#1d4ed8]">
+              <Button size="sm" onClick={() => setAddOpen(true)} className="h-9.5 rounded-xl bg-[#2c63ea] font-semibold hover:bg-[#1f51cf]">
                 <Plus size={14} /> Add EV Unit
               </Button>
             )}
@@ -157,7 +157,7 @@ export default function VehiclesPage() {
                     <TableRow key={v.id}>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <span className="rounded-lg bg-[#eff6ff] px-2 py-0.5 text-xs font-bold text-[#2563eb]">{v.id}</span>
+                          <span className="rounded-lg bg-[#eff6ff] px-2 py-0.5 text-xs font-bold text-[#2c63ea]">{v.id}</span>
                           <span className="font-semibold text-[#0b1f3a]">{v.model}</span>
                         </div>
                         <div className="mt-1 text-[11.5px] font-medium text-slate-500">
@@ -179,7 +179,7 @@ export default function VehiclesPage() {
                       <TableCell className="min-w-[175px]">
                         <div className="flex items-center justify-between gap-2 text-xs font-bold tabular-nums">
                           <span>{v.battery}%</span>
-                          <span className="text-[#2563eb]">{v.rangeKm} km range</span>
+                          <span className="text-[#2c63ea]">{v.rangeKm} km range</span>
                         </div>
                         <Progress
                           value={v.battery}
@@ -207,7 +207,7 @@ export default function VehiclesPage() {
                           size="sm"
                           variant="outline"
                           onClick={() => openSpecsModal(v)}
-                          className="h-8.5 gap-1.5 rounded-xl border-[#e2e8f0] text-xs font-bold text-[#2563eb]"
+                          className="h-8.5 gap-1.5 rounded-xl border-[#e2e8f0] text-xs font-bold text-[#2c63ea]"
                         >
                           <FileCheck2 size={13} />
                           {canManageVehicles ? 'Specs & Repairs' : 'Inspect'}
@@ -247,7 +247,7 @@ export default function VehiclesPage() {
       <Dialog open={Boolean(specTarget)} onOpenChange={open => { if (!open) setSpecTarget(null); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Wrench size={17} className="text-[#2563eb]" /> {specTarget?.id} Compliance, Odometer &amp; Repairs</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><Wrench size={17} className="text-[#2c63ea]" /> {specTarget?.id} Compliance, Odometer &amp; Repairs</DialogTitle>
             <DialogDescription>{specTarget?.model} · {specTarget?.plate}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveSpecs} className="space-y-3.5 text-xs">
@@ -287,7 +287,7 @@ export default function VehiclesPage() {
                 {specTarget.repairHistory.map(r => (
                   <div key={r.id} className="flex items-center justify-between rounded-lg bg-[#f8fafc] px-3 py-2 text-xs">
                     <span className="truncate font-medium text-[#475569]">{r.notes} · {r.serviceProvider}</span>
-                    <span className="ml-2 shrink-0 font-bold text-[#2563eb] tabular-nums">{peso(r.costPhp)}</span>
+                    <span className="ml-2 shrink-0 font-bold text-[#2c63ea] tabular-nums">{peso(r.costPhp)}</span>
                   </div>
                 ))}
               </div>

@@ -30,7 +30,7 @@ export default function OrganizationsPage({
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#f1f5f9] pb-4">
         <div>
           <CardTitle className="flex items-center gap-2">
-            <Building2 size={17} className="text-[#2563eb]" /> Organization Directory ({visibleOrganizations.length})
+            <Building2 size={17} className="text-[#2c63ea]" /> Organization Directory ({visibleOrganizations.length})
           </CardTitle>
           <CardDescription>Manage cooperative workspaces operating on BUKTRAMCO Mobility OS</CardDescription>
         </div>
@@ -64,7 +64,7 @@ export default function OrganizationsPage({
                     <div className="text-[11px] font-medium text-[#64748b]">{org.id}</div>
                   </TableCell>
                   <TableCell className="text-xs font-semibold text-[#0b1f3a]">{org.region}</TableCell>
-                  <TableCell className="text-xs font-extrabold tabular-nums text-[#2563eb]">{org.units}</TableCell>
+                  <TableCell className="text-xs font-extrabold tabular-nums text-[#2c63ea]">{org.units}</TableCell>
                   <TableCell className="text-xs font-semibold tabular-nums">{org.members}</TableCell>
                   <TableCell><OrganizationStatusBadge status={org.status} /></TableCell>
                   <TableCell className="text-xs text-[#64748b]">{org.scope}</TableCell>

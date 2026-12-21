@@ -373,11 +373,11 @@ router.post('/roles', requireAuth, requirePermission('system.config.manage'), as
   }
 });
 
-// Grant / Revoke Granular Permissions on a Role (Cooperative Admin & Super Admin)
+// Grant / Revoke Granular Permissions (and update label/description on custom roles)
 router.patch('/roles/:roleKey/permissions', requireAuth, requirePermission('system.config.manage'), async (req, res, next) => {
   try {
     const roleKey = String(req.params.roleKey || '').trim().toLowerCase();
-    const { permissions } = req.body || {};
+    const { permissions, label, classification } = req.body || {};
     if (!Array.isArray(permissions)) {
       return res.status(400).json({ error: 'permissions must be an array of permission strings.' });
     }
@@ -403,6 +403,12 @@ router.patch('/roles/:roleKey/permissions', requireAuth, requirePermission('syst
         r => r.key === roleKey && r.organizationId === req.user.organizationId,
       );
       if (custom) {
+        if (typeof label === 'string' && label.trim().length >= 2) {
+          custom.label = label.trim().slice(0, 60);
+        }
+        if (typeof classification === 'string') {
+          custom.classification = classification.trim().slice(0, 200);
+        }
         custom.permissions = sanitizedPerms;
         custom.updatedAt = new Date().toISOString();
       } else if (ROLE_PERMISSIONS[roleKey]) {

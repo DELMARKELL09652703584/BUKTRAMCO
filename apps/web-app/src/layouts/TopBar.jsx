@@ -109,10 +109,10 @@ export default function TopBar({ onToggleSidebar, showBrand = false }) {
 
           {showBrand && (
             <div className="flex items-center gap-2 pr-1">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950 text-white">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#2c63ea] text-white">
                 <Zap size={14} fill="currentColor" />
               </div>
-              <span className="text-[14.5px] font-semibold tracking-tight text-zinc-950">BUKTRAMCO</span>
+              <span className="text-[14.5px] font-bold tracking-tight text-[#0f172a]">BUKTRAMCO</span>
             </div>
           )}
 
@@ -130,8 +130,8 @@ export default function TopBar({ onToggleSidebar, showBrand = false }) {
                   className={cn(
                     'h-3.5 w-3.5 shrink-0 rounded-full',
                     workspace === 'dispatch'
-                      ? 'bg-gradient-to-tr from-emerald-500 to-teal-400'
-                      : 'bg-gradient-to-tr from-amber-500 to-orange-400',
+                      ? 'bg-[#38bdf8]'
+                      : 'bg-[#2c63ea]',
                   )}
                 />
                 <span className="max-w-[170px] truncate">{workspaceTitle}</span>
@@ -161,7 +161,7 @@ export default function TopBar({ onToggleSidebar, showBrand = false }) {
                         )}
                       >
                         <span className="truncate">{opt.label}</span>
-                        {active && <span className="h-1.5 w-1.5 rounded-full bg-zinc-950" />}
+                        {active && <span className="h-1.5 w-1.5 rounded-full bg-[#2c63ea]" />}
                       </button>
                     );
                   })}
@@ -287,7 +287,7 @@ export default function TopBar({ onToggleSidebar, showBrand = false }) {
                     type="button"
                     aria-label="Account menu"
                     title={`${currentUser?.fullName || 'Account'} (${formatRoleLabel(currentUser?.role)})`}
-                    className="ml-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-zinc-950 text-[11px] font-semibold text-white ring-1 ring-zinc-200 transition hover:ring-2 hover:ring-zinc-400"
+                    className="ml-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#2c63ea] text-[11px] font-semibold text-white ring-1 ring-blue-100 transition hover:ring-2 hover:ring-[#38bdf8]"
                   >
                     {getInitials(currentUser?.fullName)}
                   </button>

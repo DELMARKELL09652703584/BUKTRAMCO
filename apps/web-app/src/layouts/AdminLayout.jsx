@@ -76,7 +76,7 @@ export default function AdminLayout({
               <Button
                 size="sm"
                 onClick={onExportSummary}
-                className="h-9 gap-1.5 rounded-lg bg-zinc-950 text-[13px] font-medium text-white hover:bg-zinc-800"
+                className="h-9 gap-1.5 rounded-lg bg-[#2c63ea] text-[13px] font-medium text-white hover:bg-[#1f51cf]"
               >
                 <Download size={14} /> Export
               </Button>

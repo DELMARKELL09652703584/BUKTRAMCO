@@ -10,15 +10,15 @@ import { cn } from '@/lib/utils.js';
  */
 export function AdminSearchInput({ value, onChange, placeholder = 'Search...', className, 'aria-label': ariaLabel }) {
   return (
-    <div className={cn('relative w-full sm:w-64', className)}>
-      <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+    <div className={cn('group relative w-full sm:w-64', className)}>
+      <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-hover:text-[#2c63ea] group-focus-within:text-[#2c63ea]" />
       <Input
         type="text"
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel || placeholder}
-        className="h-9.5 w-full rounded-xl border-slate-200 bg-white pl-9 pr-8 text-[13px] font-medium text-[#0b1f3a]"
+        className="h-9.5 w-full rounded-xl border-slate-200 bg-white pl-9 pr-8 text-[13px] font-medium text-[#0b1f3a] transition-colors hover:border-[#2c63ea]/60 focus-visible:border-[#2c63ea] focus-visible:ring-2 focus-visible:ring-[#2c63ea]/15"
       />
       {value && (
         <button
@@ -56,7 +56,7 @@ export function AdminEmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-10 text-center">
-      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#eff6ff] text-[#2563eb]">
+      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#eff6ff] text-[#2c63ea]">
         <Icon size={20} />
       </div>
       <div className="mt-3 text-sm font-bold text-[#0b1f3a]">{title}</div>

@@ -73,7 +73,7 @@ export default function DispatcherLayout({
             <Button variant="outline" size="sm" onClick={onOpenStreetHail} className="h-9 rounded-lg border-zinc-200 bg-white text-[13px] font-medium text-zinc-800 hover:bg-zinc-50">
               <PlusCircle size={14} /> Street Hail
             </Button>
-            <Button size="sm" onClick={onOpenHotline} className="h-9 rounded-lg bg-zinc-950 text-[13px] font-medium text-white hover:bg-zinc-800">
+            <Button size="sm" onClick={onOpenHotline} className="h-9 rounded-lg bg-[#2c63ea] text-[13px] font-medium text-white hover:bg-[#1f51cf]">
               <Phone size={14} /> Hotline Booking
             </Button>
           </div>

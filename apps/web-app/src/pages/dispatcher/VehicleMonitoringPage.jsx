@@ -23,7 +23,7 @@ export default function VehicleMonitoringPage({ fleet = [] }) {
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#f1f5f9] pb-4">
         <div>
           <CardTitle className="flex items-center gap-2 text-[#0b1f3a]">
-            <CarFront size={17} className="text-[#2563eb]" /> Vehicle Monitoring &amp; GPS Positions ({filtered.length})
+            <CarFront size={17} className="text-[#2c63ea]" /> Vehicle Monitoring &amp; GPS Positions ({filtered.length})
           </CardTitle>
           <CardDescription>Real-time EV fleet telemetry, estimated range, active trips, and location</CardDescription>
         </div>
@@ -47,7 +47,7 @@ export default function VehicleMonitoringPage({ fleet = [] }) {
               {filtered.map(v => (
                 <TableRow key={v.id}>
                   <TableCell>
-                    <span className="inline-flex rounded-lg bg-[#eff6ff] px-2 py-0.5 text-xs font-bold text-[#2563eb]">
+                    <span className="inline-flex rounded-lg bg-[#eff6ff] px-2 py-0.5 text-xs font-bold text-[#2c63ea]">
                       {v.id}
                     </span>
                   </TableCell>
@@ -59,7 +59,7 @@ export default function VehicleMonitoringPage({ fleet = [] }) {
                   <TableCell className="min-w-[150px] text-xs">
                     <div className="flex items-center justify-between gap-2 font-bold tabular-nums">
                       <span>{v.battery}%</span>
-                      <span className="text-[#2563eb]">{v.rangeKm} km</span>
+                      <span className="text-[#2c63ea]">{v.rangeKm} km</span>
                     </div>
                     <Progress
                       value={v.battery}
@@ -68,7 +68,7 @@ export default function VehicleMonitoringPage({ fleet = [] }) {
                     />
                   </TableCell>
                   <TableCell className="text-xs">{v.location}</TableCell>
-                  <TableCell className="font-mono text-xs font-bold text-[#2563eb]">{v.tripId || '—'}</TableCell>
+                  <TableCell className="font-mono text-xs font-bold text-[#2c63ea]">{v.tripId || '—'}</TableCell>
                   <TableCell><StatusBadge status={v.status} /></TableCell>
                 </TableRow>
               ))}

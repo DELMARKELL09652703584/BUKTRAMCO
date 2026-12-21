@@ -117,7 +117,7 @@ export default function AnalyticsReportsPage({
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-slate-100 pb-4">
           <div>
             <CardTitle className="flex items-center gap-2 text-[#0b1f3a]">
-              <BarChart3 size={17} className="text-[#2563eb]" /> Channel Volume &amp; Period Summary
+              <BarChart3 size={17} className="text-[#2c63ea]" /> Channel Volume &amp; Period Summary
             </CardTitle>
             <CardDescription>Switch between 7-Day Daily, Monthly, and Annual demand trends across App vs Street-Hail channels</CardDescription>
           </div>
@@ -134,7 +134,7 @@ export default function AnalyticsReportsPage({
                   onClick={() => setPeriod(tab.id)}
                   className={cn(
                     'rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer',
-                    period === tab.id ? 'bg-[#2563eb] text-white shadow-xs' : 'text-slate-600 hover:text-[#0b1f3a]',
+                    period === tab.id ? 'bg-[#2c63ea] text-white shadow-xs' : 'text-slate-600 hover:text-[#0b1f3a]',
                   )}
                 >
                   {tab.label}
@@ -155,7 +155,7 @@ export default function AnalyticsReportsPage({
                 <YAxis tick={{ fontSize: 12, fill: '#64748b' }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 12 }} />
                 <Legend wrapperStyle={{ fontSize: 12, paddingTop: 6 }} />
-                <Bar dataKey="digital" name="Digital Bookings" fill="#2563eb" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="digital" name="Digital Bookings" fill="#2c63ea" radius={[6, 6, 0, 0]} />
                 <Bar dataKey="streetHail" name="Street Hail" fill="#93c5fd" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -167,7 +167,7 @@ export default function AnalyticsReportsPage({
         <Card className="admin-surface-card">
           <CardHeader className="border-b border-slate-100 pb-4">
             <CardTitle className="flex items-center gap-2 text-[#0b1f3a]">
-              <MapPin size={17} className="text-[#2563eb]" /> Passenger Demand by Corridor Route
+              <MapPin size={17} className="text-[#2c63ea]" /> Passenger Demand by Corridor Route
             </CardTitle>
             <CardDescription>Most requested pickup and dropoff routes recorded in the cooperative booking log</CardDescription>
           </CardHeader>
@@ -177,13 +177,13 @@ export default function AnalyticsReportsPage({
                 {topRoutes.map((r, idx) => (
                   <div key={r.route} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
                     <div className="min-w-0">
-                      <div className="text-[10.5px] font-bold text-[#2563eb]">ROUTE #{idx + 1}</div>
+                      <div className="text-[10.5px] font-bold text-[#2c63ea]">ROUTE #{idx + 1}</div>
                       <div className="mt-0.5 truncate font-semibold text-[#0b1f3a]" title={r.route}>{r.route}</div>
                       {canViewPayments && (
                         <div className="mt-0.5 text-[11px] font-medium text-slate-500 tabular-nums">Gross est: {peso(r.fares)}</div>
                       )}
                     </div>
-                    <span className="shrink-0 rounded-full bg-[#eff6ff] px-2.5 py-1 text-xs font-bold text-[#2563eb] tabular-nums">
+                    <span className="shrink-0 rounded-full bg-[#eff6ff] px-2.5 py-1 text-xs font-bold text-[#2c63ea] tabular-nums">
                       {r.count} ride{r.count === 1 ? '' : 's'}
                     </span>
                   </div>
@@ -201,7 +201,7 @@ export default function AnalyticsReportsPage({
           <Card className="admin-surface-card">
             <CardHeader className="border-b border-slate-100 pb-4">
               <CardTitle className="flex items-center gap-2 text-[#0b1f3a]">
-                <Award size={17} className="text-[#2563eb]" /> Driver Performance &amp; Earnings Leaderboard
+                <Award size={17} className="text-[#2c63ea]" /> Driver Performance &amp; Earnings Leaderboard
               </CardTitle>
               <CardDescription>Cooperative shift ranking by fare collections, trips, and rider ratings</CardDescription>
             </CardHeader>
@@ -211,7 +211,7 @@ export default function AnalyticsReportsPage({
                   <div className="flex items-center gap-3">
                     <span className={cn(
                       'flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold tabular-nums',
-                      idx === 0 ? 'bg-amber-100 text-amber-800' : 'bg-[#eff6ff] text-[#2563eb]',
+                      idx === 0 ? 'bg-amber-100 text-amber-800' : 'bg-[#eff6ff] text-[#2c63ea]',
                     )}>
                       #{idx + 1}
                     </span>
@@ -232,7 +232,7 @@ export default function AnalyticsReportsPage({
         <Card className={cn('admin-surface-card', drivers.length === 0 && 'lg:col-span-2')}>
           <CardHeader className="border-b border-slate-100 pb-4">
             <CardTitle className="flex items-center gap-2 text-[#0b1f3a]">
-              <Target size={17} className="text-[#2563eb]" /> Service Performance Targets
+              <Target size={17} className="text-[#2c63ea]" /> Service Performance Targets
             </CardTitle>
             <CardDescription>Live evaluation benchmark readouts against target SLAs</CardDescription>
           </CardHeader>
@@ -241,8 +241,8 @@ export default function AnalyticsReportsPage({
               <div key={t.id} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
                 <div className="font-semibold text-[#0b1f3a]">{t.label}</div>
                 <div className="mt-2 flex items-baseline justify-between gap-2">
-                  <strong className="text-sm font-bold text-[#2563eb] tabular-nums">{t.target}</strong>
-                  <span className="rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#1d4ed8]">Live: {t.liveValue}</span>
+                  <strong className="text-sm font-bold text-[#2c63ea] tabular-nums">{t.target}</strong>
+                  <span className="rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#1f51cf]">Live: {t.liveValue}</span>
                 </div>
               </div>
             ))}

@@ -21,7 +21,7 @@ export default function GovernancePage({ onOpenAudit }) {
       <Card className="admin-surface-card">
         <CardHeader className="border-b border-[#f1f5f9] pb-4">
           <CardTitle className="flex items-center gap-2">
-            <ShieldCheck size={17} className="text-[#2563eb]" /> Regulatory &amp; Continuity Controls
+            <ShieldCheck size={17} className="text-[#2c63ea]" /> Regulatory &amp; Continuity Controls
           </CardTitle>
           <CardDescription>Cooperative operating approvals, offline resilience, and Data Privacy Act settings</CardDescription>
         </CardHeader>
@@ -34,7 +34,7 @@ export default function GovernancePage({ onOpenAudit }) {
               </p>
             </div>
             <div className="flex items-center justify-between border-t border-[#f1f5f9] pt-3">
-              <span className="font-bold text-[#2563eb]">LTFRB Region X Authority Confirmed</span>
+              <span className="font-bold text-[#2c63ea]">LTFRB Region X Authority Confirmed</span>
               <Switch checked={Boolean(governance.ltfrbRegionXConfirmed)} onCheckedChange={c => updateGovernance({ ltfrbRegionXConfirmed: c })} />
             </div>
           </div>
@@ -43,11 +43,11 @@ export default function GovernancePage({ onOpenAudit }) {
             <div>
               <div className="text-[13.5px] font-bold text-[#0b1f3a]">Continuity &amp; Data Privacy (RA 10173)</div>
               <p className="mt-1 leading-relaxed text-[#64748b]">
-                Phone numbers are masked automatically across portals. DPO Contact: <strong className="text-[#2563eb]">{governance.ra10173DpoContact}</strong>
+                Phone numbers are masked automatically across portals. DPO Contact: <strong className="text-[#2c63ea]">{governance.ra10173DpoContact}</strong>
               </p>
             </div>
             <div className="flex items-center justify-between border-t border-[#f1f5f9] pt-3">
-              <span className="font-bold text-[#2563eb]">Manual Dispatch Fallback Enabled</span>
+              <span className="font-bold text-[#2c63ea]">Manual Dispatch Fallback Enabled</span>
               <Switch checked={Boolean(governance.manualDispatchFallback)} onCheckedChange={c => updateGovernance({ manualDispatchFallback: c })} />
             </div>
           </div>
@@ -69,7 +69,7 @@ export default function GovernancePage({ onOpenAudit }) {
               ['STAGE 05', 'Expansion', 'Additional routes'],
             ].map(([wk, title, sub]) => (
               <div key={title} className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3 text-center">
-                <div className="text-[10px] font-extrabold text-[#2563eb]">{wk}</div>
+                <div className="text-[10px] font-extrabold text-[#2c63ea]">{wk}</div>
                 <div className="mt-1 text-xs font-extrabold text-[#0b1f3a]">{title}</div>
                 <div className="mt-0.5 text-[10.5px] text-[#64748b]">{sub}</div>
               </div>
@@ -84,7 +84,7 @@ export default function GovernancePage({ onOpenAudit }) {
               <CardDescription>Daily compliance and operational verification steps</CardDescription>
             </div>
             {onOpenAudit && (
-              <Button type="button" size="sm" variant="outline" onClick={onOpenAudit} className="h-8 gap-1 rounded-xl border-[#e2e8f0] text-xs font-bold text-[#2563eb]">
+              <Button type="button" size="sm" variant="outline" onClick={onOpenAudit} className="h-8 gap-1 rounded-xl border-[#e2e8f0] text-xs font-bold text-[#2c63ea]">
                 <Activity size={12} /> Audit Trail ({auditLogs?.length || 0}) <ArrowRight size={11} />
               </Button>
             )}

@@ -5,167 +5,124 @@ export const EXCLUDED_RBAC_ROLES = new Set([
   'passenger',
 ]);
 
-export const CREATOR_NOTES = {
-  super_admin: 'Initial platform deployment only',
-  cooperative_admin: 'Provisioned by Super Admin',
-  executive_management: 'Provisioned by Cooperative Admin',
-  operations_manager: 'Provisioned by Cooperative Admin',
-  finance: 'Provisioned by Cooperative Admin',
-  dispatch: 'Provisioned by Cooperative Admin',
-  fleet_officer: 'Provisioned by Cooperative Admin',
-  customer_support: 'Provisioned by Cooperative Admin',
-  driver: 'Provisioned by Cooperative Admin or Operations Manager',
-  passenger: 'Self-registration with OTP verification',
-};
-
 /**
- * Structured Module x Action CRUD Matrix for the Permissions Table.
- * Columns: View | Create | Edit | Approve / Action | Export
+ * Granular Permission Groups — every View, Create, Edit, and Action is strictly separated.
+ * Matches the grouped 2-column checkbox modal with module-level Select All.
  */
-export const CRUD_MATRIX_MODULES = [
+export const PERMISSION_MODULES = [
   {
     key: 'dashboard',
-    module: 'Dashboard & Reports',
-    description: 'Executive KPIs, analytics, and report downloads',
-    view: 'dashboard.executive.read',
-    create: null,
-    edit: null,
-    action: 'reports.read.own',
-    actionLabel: 'Analytics',
-    export: 'reports.export.own',
+    label: 'DASHBOARD & REPORTS',
+    permissions: [
+      { id: 'platform.overview.read', label: 'Access Web Portal' },
+      { id: 'dashboard.executive.read', label: 'View Dashboard' },
+      { id: 'reports.read.own', label: 'View Analytics' },
+      { id: 'reports.export.own', label: 'Export Reports' },
+    ],
   },
   {
     key: 'bookings',
-    module: 'Bookings & Trips',
-    description: 'Ride queues, hotline bookings, and trip timelines',
-    view: 'bookings.read.own',
-    create: 'rides.create.assisted',
-    edit: 'dispatch.manage.own',
-    action: 'dispatch.read.own',
-    actionLabel: 'Queue',
-    export: null,
+    label: 'BOOKINGS & TRIPS',
+    permissions: [
+      { id: 'bookings.read.own', label: 'View Bookings' },
+      { id: 'rides.create.assisted', label: 'Create Bookings' },
+      { id: 'bookings.edit.own', label: 'Edit Bookings' },
+      { id: 'dispatch.read.own', label: 'View Dispatch Queue' },
+      { id: 'dispatch.manage.own', label: 'Assign & Dispatch EV' },
+    ],
   },
   {
-    key: 'fleet',
-    module: 'Vehicles & Fleet',
-    description: 'EV registry, corridor map, and compliance records',
-    view: 'fleet.read.own',
-    create: 'fleet.manage.own',
-    edit: 'fleet.manage.own',
-    action: null,
-    export: null,
+    key: 'vehicles',
+    label: 'VEHICLES & FLEET',
+    permissions: [
+      { id: 'fleet.read.own', label: 'View Vehicles' },
+      { id: 'fleet.create.own', label: 'Create Vehicles' },
+      { id: 'fleet.edit.own', label: 'Edit Vehicles' },
+      { id: 'fleet.manage.own', label: 'Manage Fleet Compliance' },
+    ],
   },
   {
     key: 'drivers',
-    module: 'Drivers & Shifts',
-    description: 'Driver roster, login provisioning, and shift schedules',
-    view: 'drivers.read.own',
-    create: 'drivers.manage.own',
-    edit: 'drivers.manage.own',
-    action: null,
-    export: null,
+    label: 'DRIVERS & SHIFTS',
+    permissions: [
+      { id: 'drivers.read.own', label: 'View Drivers' },
+      { id: 'drivers.create.own', label: 'Create Drivers' },
+      { id: 'drivers.edit.own', label: 'Edit Drivers' },
+      { id: 'drivers.manage.own', label: 'Manage Driver Shifts' },
+    ],
   },
   {
     key: 'ev_charging',
-    module: 'EV Charging & Repairs',
-    description: 'Charging bays, sessions, battery status, and repair holds',
-    view: 'ev.read.own',
-    create: 'charging.manage.own',
-    edit: 'ev.manage.own',
-    action: 'charging.manage.own',
-    actionLabel: 'Sessions',
-    export: null,
+    label: 'EV CHARGING & REPAIRS',
+    permissions: [
+      { id: 'ev.read.own', label: 'View EV Charging' },
+      { id: 'charging.create.own', label: 'Create Charging Session' },
+      { id: 'ev.manage.own', label: 'Edit Maintenance Holds' },
+      { id: 'charging.manage.own', label: 'Manage Charging Actions' },
+    ],
   },
   {
     key: 'payments',
-    module: 'Payments & Ledger',
-    description: 'Cash, QR Ph receipts, refunds, and utility expenses',
-    view: 'payments.read.own',
-    create: null,
-    edit: null,
-    action: 'payments.reconcile.own',
-    actionLabel: 'Reconcile',
-    export: 'reports.export.own',
+    label: 'PAYMENTS & LEDGER',
+    permissions: [
+      { id: 'payments.read.own', label: 'View Payments' },
+      { id: 'payments.reconcile.own', label: 'Reconcile & Refund Payments' },
+    ],
   },
   {
     key: 'remittances',
-    module: 'Driver Remittances',
-    description: 'Daily cash shift turn-ins and variance verification',
-    view: 'remittances.read.own',
-    create: null,
-    edit: null,
-    action: 'remittances.verify.own',
-    actionLabel: 'Verify',
-    export: null,
+    label: 'DRIVER REMITTANCES',
+    permissions: [
+      { id: 'remittances.read.own', label: 'View Remittances' },
+      { id: 'remittances.verify.own', label: 'Verify Remittances' },
+    ],
   },
   {
     key: 'support',
-    module: 'Customer Support & SOS',
-    description: 'Tickets, lost & found, complaints, and SOS escalation',
-    view: 'support.read.own',
-    create: 'support.manage.own',
-    edit: 'support.manage.own',
-    action: 'users.passenger.assist',
-    actionLabel: 'Assist',
-    export: null,
+    label: 'CUSTOMER SUPPORT & SOS',
+    permissions: [
+      { id: 'support.read.own', label: 'View Support Tickets' },
+      { id: 'support.create.own', label: 'Create Support Tickets' },
+      { id: 'support.manage.own', label: 'Edit & Resolve Tickets' },
+      { id: 'users.passenger.assist', label: 'Assist Passenger Accounts' },
+    ],
   },
   {
     key: 'fares',
-    module: 'Fares & Service Areas',
-    description: 'Valencia–Malaybalay tariffs, flagdowns, and discounts',
-    view: 'operations.read.own',
-    create: null,
-    edit: 'service_areas.manage.own',
-    action: null,
-    export: null,
+    label: 'FARES & SERVICE AREAS',
+    permissions: [
+      { id: 'operations.read.own', label: 'View Service Areas' },
+      { id: 'service_areas.manage.own', label: 'Edit Fares & Discounts' },
+    ],
   },
   {
-    key: 'staff',
-    module: 'Staff Accounts & Notices',
-    description: 'Staff provisioning, password resets, and announcements',
-    view: 'platform.overview.read',
-    create: 'platform.users.manage',
-    edit: 'governance.manage.own',
-    action: 'system.config.manage',
-    actionLabel: 'Config',
-    export: null,
+    key: 'governance',
+    label: 'STAFF & GOVERNANCE',
+    permissions: [
+      { id: 'platform.users.create', label: 'Create Staff Accounts' },
+      { id: 'platform.users.manage', label: 'Edit Staff Accounts' },
+      { id: 'governance.manage.own', label: 'Manage Notices & Rules' },
+      { id: 'system.config.manage', label: 'Manage System Settings' },
+    ],
   },
   {
     key: 'audit',
-    module: 'Audit Trail (RA 10173)',
-    description: 'Timestamped security and financial logs (strictly append-only)',
-    view: 'platform.audit.read',
-    create: null,
-    edit: null,
-    action: 'audit.finance.read',
-    actionLabel: 'Finance Log',
-    export: null,
-    lockedNote: 'Append-only per RA 10173',
+    label: 'AUDIT TRAIL (APPEND-ONLY)',
+    permissions: [
+      { id: 'platform.audit.read', label: 'View Audit Trail' },
+      { id: 'audit.finance.read', label: 'View Financial Audit' },
+    ],
   },
 ];
 
-export const ALL_MANAGED_PERMISSION_KEYS = [
-  ...new Set(
-    CRUD_MATRIX_MODULES.flatMap(m => [m.view, m.create, m.edit, m.action, m.export]).filter(Boolean),
-  ),
-];
+export const PERMISSION_LABEL_MAP = Object.fromEntries(
+  PERMISSION_MODULES.flatMap(m => m.permissions.map(p => [p.id, p.label])),
+);
 
-export const MATRIX_ROWS = [
-  ['System monitoring', 'A', 'V', '—', '—', '—', '—', '—', '—'],
-  ['User management', 'A', 'A', '—', 'L', '—', '—', '—', 'L'],
-  ['Executive dashboard', 'V', 'A', 'V', 'V', 'L', '—', '—', '—'],
-  ['Fleet monitoring', '—', 'A', 'V', 'A', '—', 'A', 'A', 'L'],
-  ['Bookings and trips', '—', 'A', 'V', 'A', 'V', 'A', 'V', 'L'],
-  ['Dispatch management', '—', 'A', '—', 'A', '—', 'A', '—', '—'],
-  ['Driver management', '—', 'A', 'V', 'A', '—', 'V', 'V', '—'],
-  ['Vehicle management', '—', 'A', 'V', 'A', '—', 'V', 'A', '—'],
-  ['EV management', '—', 'A', 'V', 'A', '—', 'V', 'A', '—'],
-  ['Payment transactions', '—', 'A', 'V', '—', 'A', '—', '—', 'L'],
-  ['Financial remittance', '—', 'A', 'V', '—', 'A', '—', '—', '—'],
-  ['Customer support', '—', 'A', '—', 'A', '—', 'L', '—', 'A'],
-  ['Reports and analytics', 'T', 'A', 'V', 'A', 'A', 'L', 'L', 'L'],
-  ['System configuration', 'A', 'A', '—', 'L', '—', '—', '—', '—'],
-  ['Security and audit logs', 'A', 'A', '—', '—', 'L', '—', '—', '—'],
-];
+export function readablePermission(permId) {
+  return PERMISSION_LABEL_MAP[permId] || permId.replace(/\./g, ' › ').replace(/_/g, ' ');
+}
 
-export const MATRIX_COLS = ['SA', 'CA', 'EX', 'OM', 'FO', 'DP', 'FM', 'CS'];
+export const ALL_MANAGED_PERMISSION_KEYS = PERMISSION_MODULES.flatMap(m =>
+  m.permissions.map(p => p.id),
+);

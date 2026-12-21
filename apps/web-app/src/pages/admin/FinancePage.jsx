@@ -210,7 +210,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
           </TabsList>
 
           {embedded && canExport && (
-            <Button variant="outline" size="sm" onClick={exportLedger} className="h-9 rounded-xl border-[#e2e8f0] font-bold text-[#2563eb]">
+            <Button variant="outline" size="sm" onClick={exportLedger} className="h-9 rounded-xl border-[#e2e8f0] font-bold text-[#2c63ea]">
               <Download size={14} /> Export Ledger CSV
             </Button>
           )}
@@ -231,7 +231,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                   {filteredLedger.map(item => (
                     <article key={item.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#f8fafc]">
                       <div className="flex min-w-[240px] flex-1 items-center gap-3.5">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2c63ea]">
                           {String(item.method || '').toLowerCase().includes('qr') ? <CreditCard size={18} /> : <Banknote size={18} />}
                         </div>
                         <div className="min-w-0">
@@ -250,7 +250,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                       </div>
                       <div className="flex flex-wrap items-center gap-3 text-right">
                         <div>
-                          <div className="text-[15px] font-extrabold text-[#2563eb] tabular-nums">{peso(item.amount)}</div>
+                          <div className="text-[15px] font-extrabold text-[#2c63ea] tabular-nums">{peso(item.amount)}</div>
                           <StatusBadge status={item.status} className="mt-1 px-2 py-0.5 text-[10px]" />
                         </div>
                         {canReconcile && item.status === 'pending-verify' && (
@@ -301,7 +301,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
             <Card className="admin-surface-card">
               <CardHeader className="border-b border-[#f1f5f9] pb-4">
                 <CardTitle className="flex items-center gap-2">
-                  <Users size={17} className="text-[#2563eb]" /> Driver Boundary &amp; Outstanding Balances
+                  <Users size={17} className="text-[#2c63ea]" /> Driver Boundary &amp; Outstanding Balances
                 </CardTitle>
                 <CardDescription>Tracks collected cash vs verified turn-ins to highlight unverified or remaining driver cash balances.</CardDescription>
               </CardHeader>
@@ -359,7 +359,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                       </div>
                       <div className="flex items-center gap-2.5">
                         <div className="mr-1 text-right">
-                          <div className="text-[15px] font-extrabold text-[#2563eb] tabular-nums">{peso(r.remittedAmountPhp)}</div>
+                          <div className="text-[15px] font-extrabold text-[#2c63ea] tabular-nums">{peso(r.remittedAmountPhp)}</div>
                           <StatusBadge status={r.status} className="mt-0.5 px-2 py-0.5 text-[10px]" />
                         </div>
                         {canVerifyRemittance && r.status === 'submitted' && (
@@ -454,7 +454,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
                           <div className="text-[13px] font-bold text-[#0b1f3a]">{exp.vehicleId} @ {exp.stationName}</div>
                           <div className="mt-0.5 text-[11.5px] text-[#64748b]">{exp.energyKwh} kWh · Ref: {exp.referenceNo || 'N/A'} {exp.notes ? `· ${exp.notes}` : ''}</div>
                         </div>
-                        <span className="text-[13.5px] font-extrabold text-[#2563eb] tabular-nums">{peso(exp.amountPhp)}</span>
+                        <span className="text-[13.5px] font-extrabold text-[#2c63ea] tabular-nums">{peso(exp.amountPhp)}</span>
                       </div>
                     ))}
                   </div>
@@ -507,7 +507,7 @@ export default function FinancePage({ embedded = false, initialTab = 'ledger' })
             </Card>
           </div>
           <Alert className="mt-4 rounded-2xl border-[#e2e8f0] bg-white">
-            <ShieldCheck className="h-4 w-4 text-[#2563eb]" />
+            <ShieldCheck className="h-4 w-4 text-[#2c63ea]" />
             <AlertDescription className="text-xs text-[#475569]">
               Final fare follows the authorized meter. Super Admins configure gateway integrations; Finance Officers reconcile trip payments, remittances, refunds, and charging bills.
             </AlertDescription>

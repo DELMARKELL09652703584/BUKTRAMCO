@@ -83,7 +83,7 @@ export default function SystemBackupPage() {
       <Card className="admin-surface-card">
         <CardHeader className="border-b border-[#f1f5f9] pb-4">
           <CardTitle className="flex items-center gap-2">
-            <DatabaseBackup size={17} className="text-[#2563eb]" /> Database Backup &amp; Recovery
+            <DatabaseBackup size={17} className="text-[#2c63ea]" /> Database Backup &amp; Recovery
           </CardTitle>
           <CardDescription>Download a full SHA-256 verified JSON snapshot or restore saved cooperative records</CardDescription>
         </CardHeader>
@@ -91,7 +91,7 @@ export default function SystemBackupPage() {
           <Button onClick={exportBackup} className="h-10 rounded-xl font-bold">
             <Download size={14} /> Download Verified Backup Snapshot
           </Button>
-          <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-4 text-sm font-bold text-[#2563eb] shadow-xs transition hover:bg-[#eff6ff]">
+          <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-4 text-sm font-bold text-[#2c63ea] shadow-xs transition hover:bg-[#eff6ff]">
             <Upload size={14} /> Restore from Snapshot JSON
             <input type="file" accept="application/json" onChange={handleRestoreUpload} className="hidden" />
           </label>
@@ -103,7 +103,7 @@ export default function SystemBackupPage() {
           <CardHeader className="border-b border-[#f1f5f9] pb-4">
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2">
-                <CreditCard size={17} className="text-[#2563eb]" /> Payment Gateway Configuration
+                <CreditCard size={17} className="text-[#2c63ea]" /> Payment Gateway Configuration
               </CardTitle>
               <Badge variant={governance.phase2Approved ? 'success' : 'outline'}>
                 {governance.phase2Approved ? 'Active Gateway' : 'Pending Approval'}
@@ -135,7 +135,7 @@ export default function SystemBackupPage() {
               />
             </div>
             <div className="space-y-2 rounded-xl border border-[#e2e8f0] bg-white p-3.5">
-              <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#2563eb]">
+              <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#2c63ea]">
                 <span className="inline-flex items-center gap-1.5">
                   <Webhook size={13} />
                   Signed Webhook Endpoint (<code>x-webhook-signature</code>)
@@ -146,7 +146,7 @@ export default function SystemBackupPage() {
                     navigator.clipboard?.writeText(webhookUrl);
                     pushToast('Copied gateway webhook URL.');
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#eff6ff] px-2.5 py-1 text-[11px] font-bold text-[#2563eb] hover:bg-[#e2e8f0] cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#eff6ff] px-2.5 py-1 text-[11px] font-bold text-[#2c63ea] hover:bg-[#e2e8f0] cursor-pointer"
                 >
                   <Copy size={11} /> Copy URL
                 </button>
@@ -170,7 +170,7 @@ export default function SystemBackupPage() {
           <CardHeader className="border-b border-[#f1f5f9] pb-4">
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2">
-                <KeyRound size={17} className="text-[#2563eb]" /> Software Subscription &amp; Licensing
+                <KeyRound size={17} className="text-[#2c63ea]" /> Software Subscription &amp; Licensing
               </CardTitle>
               <Badge variant={licenseStatus === 'Active' ? 'success' : 'warning'}>{licenseStatus}</Badge>
             </div>
@@ -235,7 +235,7 @@ export default function SystemBackupPage() {
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#f1f5f9] pb-4">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Rocket size={17} className="text-[#2563eb]" /> App Version &amp; Release Management
+              <Rocket size={17} className="text-[#2c63ea]" /> App Version &amp; Release Management
             </CardTitle>
             <CardDescription>Verify active frontend build release and check for newly deployed portal or PWA updates</CardDescription>
           </div>
@@ -251,11 +251,11 @@ export default function SystemBackupPage() {
             </div>
             <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3.5">
               <div className="font-bold text-[#64748b]">API Server Base</div>
-              <div className="mt-1 truncate font-mono text-[12px] font-bold text-[#2563eb]" title={apiBase}>{apiBase}</div>
+              <div className="mt-1 truncate font-mono text-[12px] font-bold text-[#2c63ea]" title={apiBase}>{apiBase}</div>
             </div>
             <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3.5">
               <div className="font-bold text-[#64748b]">Mobile PWA Sync</div>
-              <div className="mt-1 text-[12.5px] font-semibold text-[#2563eb]">Automatic SW + Build Check</div>
+              <div className="mt-1 text-[12.5px] font-semibold text-[#2c63ea]">Automatic SW + Build Check</div>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -265,7 +265,7 @@ export default function SystemBackupPage() {
               variant="outline"
               disabled={checkingUpdate}
               onClick={checkAppUpdate}
-              className="h-9.5 gap-1.5 rounded-xl border-[#e2e8f0] font-bold text-[#2563eb]"
+              className="h-9.5 gap-1.5 rounded-xl border-[#e2e8f0] font-bold text-[#2c63ea]"
             >
               <RefreshCw size={13} className={checkingUpdate ? 'animate-spin' : ''} />
               {checkingUpdate ? 'Checking...' : 'Check Release'}
@@ -282,22 +282,22 @@ export default function SystemBackupPage() {
       <Card className="admin-surface-card">
         <CardHeader className="border-b border-[#f1f5f9] pb-4">
           <CardTitle className="flex items-center gap-2">
-            <Server size={17} className="text-[#2563eb]" /> Central Backend Infrastructure Status
+            <Server size={17} className="text-[#2c63ea]" /> Central Backend Infrastructure Status
           </CardTitle>
           <CardDescription>Live connection diagnostics for database, real-time sockets, telemetry cache, and mapping</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3.5 pt-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
           <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-4">
             <div className="font-bold text-[#0b1f3a]">Database &amp; Storage</div>
-            <div className="mt-1 text-[12.5px] font-semibold text-[#2563eb]">{storageMode === 'supabase' ? 'Supabase PostgreSQL Live' : 'Local Store'}</div>
+            <div className="mt-1 text-[12.5px] font-semibold text-[#2c63ea]">{storageMode === 'supabase' ? 'Supabase PostgreSQL Live' : 'Local Store'}</div>
           </div>
           <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-4">
             <div className="font-bold text-[#0b1f3a]">Realtime WebSockets</div>
-            <div className="mt-1 text-[12.5px] font-semibold text-[#2563eb]">{wsConnected ? `Connected (${wsStats.connectedClients} clients)` : 'Connecting...'}</div>
+            <div className="mt-1 text-[12.5px] font-semibold text-[#2c63ea]">{wsConnected ? `Connected (${wsStats.connectedClients} clients)` : 'Connecting...'}</div>
           </div>
           <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-4">
             <div className="font-bold text-[#0b1f3a]">Telemetry Cache</div>
-            <div className="mt-1 text-[12.5px] font-semibold text-[#2563eb]">{cacheStats.mode} ({cacheStats.activeKeys} cached keys)</div>
+            <div className="mt-1 text-[12.5px] font-semibold text-[#2c63ea]">{cacheStats.mode} ({cacheStats.activeKeys} cached keys)</div>
           </div>
           <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-4">
             <div className="font-bold text-[#0b1f3a]">Email OTP &amp; Password Recovery</div>
@@ -326,12 +326,12 @@ export default function SystemBackupPage() {
                   navigator.clipboard?.writeText(healthPingUrl);
                   pushToast('Copied /api/health keep-alive URL.');
                 }}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#eff6ff] px-2 py-0.5 text-[10.5px] font-bold text-[#2563eb] hover:bg-[#e2e8f0] cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#eff6ff] px-2 py-0.5 text-[10.5px] font-bold text-[#2c63ea] hover:bg-[#e2e8f0] cursor-pointer"
               >
                 <Copy size={10} /> Copy Ping
               </button>
             </div>
-            <div className="mt-1 truncate font-mono text-[11px] font-bold text-[#2563eb]" title={healthPingUrl}>{healthPingUrl}</div>
+            <div className="mt-1 truncate font-mono text-[11px] font-bold text-[#2c63ea]" title={healthPingUrl}>{healthPingUrl}</div>
           </div>
         </CardContent>
       </Card>

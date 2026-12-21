@@ -143,7 +143,7 @@ export default function AdminApp({ initialTab = null }) {
       >
         {currentUser?.role && role !== currentUser.role && (
           <Alert className="mb-4 rounded-2xl border-blue-200 bg-[#eff6ff]">
-            <Eye className="h-4 w-4 text-[#2563eb]" />
+            <Eye className="h-4 w-4 text-[#2c63ea]" />
             <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#0b1f3a]">
               <span>
                 <strong>Role View Preview:</strong> Viewing portal as <strong>{formatRoleLabel(role)}</strong> (signed in as {currentUser.email}).
@@ -153,7 +153,7 @@ export default function AdminApp({ initialTab = null }) {
                 size="sm"
                 variant="outline"
                 onClick={() => setAdminProfile(currentUser.role)}
-                className="h-7 rounded-lg border-blue-200 bg-white px-2.5 text-[11px] font-semibold text-[#2563eb]"
+                className="h-7 rounded-lg border-blue-200 bg-white px-2.5 text-[11px] font-semibold text-[#2c63ea]"
               >
                 Back to {formatRoleLabel(currentUser.role)}
               </Button>
@@ -163,7 +163,7 @@ export default function AdminApp({ initialTab = null }) {
 
         {role === 'executive_management' && (
           <Alert className="mb-4 rounded-2xl border-sky-200 bg-sky-50/75">
-            <Eye className="h-4 w-4 text-[#2563eb]" />
+            <Eye className="h-4 w-4 text-[#2c63ea]" />
             <AlertDescription className="text-xs font-medium text-[#0b1f3a]">
               <strong>Executive Oversight (View-Only Mode):</strong> Dashboard KPIs, fleet statuses, trip history, financial ledgers, remittances, and SLA analytics are open for inspection.
             </AlertDescription>

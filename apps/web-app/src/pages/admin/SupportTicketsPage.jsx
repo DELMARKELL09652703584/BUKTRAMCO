@@ -187,7 +187,7 @@ export default function SupportTicketsPage({ embedded = false }) {
             <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[#f1f5f9] pb-4">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  <LifeBuoy size={17} className="text-[#2563eb]" />
+                  <LifeBuoy size={17} className="text-[#2c63ea]" />
                   Support &amp; Incident Tickets ({visible.length})
                 </CardTitle>
                 <CardDescription>
@@ -229,7 +229,7 @@ export default function SupportTicketsPage({ embedded = false }) {
                     <div key={t.id} className="flex flex-wrap items-start justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#f8fafc]">
                       <div className="min-w-0 flex-1 space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-md bg-[#eff6ff] px-2 py-0.5 font-mono text-xs font-extrabold text-[#2563eb]">{t.id}</span>
+                          <span className="rounded-md bg-[#eff6ff] px-2 py-0.5 font-mono text-xs font-extrabold text-[#2c63ea]">{t.id}</span>
                           <StatusBadge status={t.status} />
                           <Badge variant={t.priority === 'urgent' || t.priority === 'high' ? 'warning' : 'outline'} className="text-[10.5px] font-bold uppercase">
                             {t.priority}
@@ -247,16 +247,16 @@ export default function SupportTicketsPage({ embedded = false }) {
                         <p className="text-[13px] leading-relaxed text-[#475569]">{t.description}</p>
                         <div className="text-xs font-medium text-[#64748b]">
                           Submitted by <strong className="text-[#0b1f3a]">{t.requesterName}</strong> ({t.requesterRole}) · Assigned to{' '}
-                          <span className="font-bold capitalize text-[#2563eb]">{String(t.assignedToRole || 'customer_support').replace(/_/g, ' ')}</span>
+                          <span className="font-bold capitalize text-[#2c63ea]">{String(t.assignedToRole || 'customer_support').replace(/_/g, ' ')}</span>
                         </div>
                         {t.resolutionNote && (
-                          <div className="rounded-xl border border-emerald-200/80 bg-[#f8fafc] px-3.5 py-2.5 text-xs text-[#2563eb]">
+                          <div className="rounded-xl border border-emerald-200/80 bg-[#f8fafc] px-3.5 py-2.5 text-xs text-[#2c63ea]">
                             <strong>Resolution:</strong> {t.resolutionNote} {t.resolvedBy ? `— ${t.resolvedBy}` : ''}
                           </div>
                         )}
                       </div>
                       {canManage && (
-                        <Button type="button" size="sm" variant="outline" onClick={() => openEdit(t)} className="h-8.5 rounded-xl border-[#e2e8f0] text-xs font-bold text-[#2563eb]">
+                        <Button type="button" size="sm" variant="outline" onClick={() => openEdit(t)} className="h-8.5 rounded-xl border-[#e2e8f0] text-xs font-bold text-[#2c63ea]">
                           Update / Resolve
                         </Button>
                       )}
@@ -303,7 +303,7 @@ export default function SupportTicketsPage({ embedded = false }) {
                     <div key={rev.bookingId} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#f8fafc]">
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-md bg-[#eff6ff] px-2 py-0.5 font-mono text-xs font-extrabold text-[#2563eb]">{rev.bookingId}</span>
+                          <span className="rounded-md bg-[#eff6ff] px-2 py-0.5 font-mono text-xs font-extrabold text-[#2c63ea]">{rev.bookingId}</span>
                           <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-extrabold text-amber-800 ring-1 ring-amber-200 tabular-nums">
                             <Star size={12} className="fill-amber-500 text-amber-500" /> {rev.rating}.0 / 5
                           </span>
@@ -315,7 +315,7 @@ export default function SupportTicketsPage({ embedded = false }) {
                         </div>
                       </div>
                       {canManage && (
-                        <Button type="button" size="sm" variant="outline" onClick={() => openFollowUpFromReview(rev)} className="h-8.5 rounded-xl border-[#e2e8f0] text-xs font-bold text-[#2563eb]">
+                        <Button type="button" size="sm" variant="outline" onClick={() => openFollowUpFromReview(rev)} className="h-8.5 rounded-xl border-[#e2e8f0] text-xs font-bold text-[#2c63ea]">
                           Create Follow-Up Ticket
                         </Button>
                       )}

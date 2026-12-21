@@ -23,7 +23,7 @@ export default function DriverMonitoringPage({ drivers = [] }) {
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-slate-100 pb-4">
         <div>
           <CardTitle className="flex items-center gap-2 text-[#0b1f3a]">
-            <Users size={17} className="text-[#2563eb]" /> Driver Monitoring ({filtered.length})
+            <Users size={17} className="text-[#2c63ea]" /> Driver Monitoring ({filtered.length})
           </CardTitle>
           <CardDescription>Live shift availability, assigned EV unit, trips completed today, and battery status</CardDescription>
         </div>
@@ -48,7 +48,7 @@ export default function DriverMonitoringPage({ drivers = [] }) {
                 <TableRow key={d.id}>
                   <TableCell>
                     <div className="flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[11px] font-bold text-[#2563eb]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[11px] font-bold text-[#2c63ea]">
                         {d.name.split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || 'DR'}
                       </span>
                       <div>
@@ -59,7 +59,7 @@ export default function DriverMonitoringPage({ drivers = [] }) {
                   </TableCell>
                   <TableCell>
                     {d.unit ? (
-                      <span className="inline-flex rounded-lg bg-[#eff6ff] px-2 py-0.5 text-xs font-bold text-[#2563eb]">
+                      <span className="inline-flex rounded-lg bg-[#eff6ff] px-2 py-0.5 text-xs font-bold text-[#2c63ea]">
                         {d.unit}
                       </span>
                     ) : (

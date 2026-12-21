@@ -25,7 +25,7 @@ export function BookingAuditModal({
         </DialogHeader>
         {inspectedSchedule && (
           <div className="rounded-xl border border-blue-200 bg-[#eff6ff] p-3 text-xs">
-            <div className="font-extrabold text-[#2563eb]">Reserved Schedule Slot ({inspectedSchedule.scheduleStatus})</div>
+            <div className="font-extrabold text-[#2c63ea]">Reserved Schedule Slot ({inspectedSchedule.scheduleStatus})</div>
             <div className="mt-1 font-medium text-[#475569]">
               {new Date(inspectedSchedule.scheduledStart).toLocaleString('en-PH')} — {new Date(inspectedSchedule.scheduledEnd).toLocaleTimeString('en-PH')} ({inspectedSchedule.vehicleId})
             </div>
@@ -124,7 +124,7 @@ export function AddDriverModal({
             <div><Label>Mobile number</Label><Input value={phone} onChange={e => setPhone(e.target.value)} placeholder="09171234567" className="mt-1" /></div>
           </div>
           <div className="space-y-2.5 rounded-xl border border-slate-200 bg-[#f8fafc] p-3.5">
-            <div className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#2563eb]">
+            <div className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#2c63ea]">
               Driver App Account Credentials
             </div>
             <div>

@@ -65,7 +65,7 @@ export default function PassengersPage() {
       </div>
 
       <Alert className="rounded-2xl border-[#e2e8f0] bg-[#eff6ff]">
-        <ShieldCheck className="h-4 w-4 text-[#2563eb]" />
+        <ShieldCheck className="h-4 w-4 text-[#2c63ea]" />
         <AlertDescription className="text-xs font-medium text-[#475569]">
           Passenger mobile numbers are automatically masked in compliance with the <strong>Data Privacy Act (RA 10173)</strong>.
         </AlertDescription>
@@ -100,7 +100,7 @@ export default function PassengersPage() {
                     </TableCell>
                     <TableCell className="text-xs font-medium text-[#64748b]">{p.phone}</TableCell>
                     <TableCell className="font-bold tabular-nums">{p.trips}</TableCell>
-                    <TableCell className="font-extrabold text-[#2563eb] tabular-nums">{peso(p.total)}</TableCell>
+                    <TableCell className="font-extrabold text-[#2c63ea] tabular-nums">{peso(p.total)}</TableCell>
                     <TableCell className="text-xs font-medium text-[#475569]">{p.lastRoute}</TableCell>
                   </TableRow>
                 ))}

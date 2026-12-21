@@ -46,7 +46,7 @@ export default function ServiceAreasPage() {
       <Card className="admin-surface-card">
         <CardHeader className="border-b border-[#f1f5f9] pb-4">
           <CardTitle className="flex items-center gap-2">
-            <MapPin size={17} className="text-[#2563eb]" /> Service Coverage &amp; Fare Tariffs
+            <MapPin size={17} className="text-[#2c63ea]" /> Service Coverage &amp; Fare Tariffs
           </CardTitle>
           <CardDescription>Adjust Valencia City and Malaybalay City flagdown &amp; per-kilometer rates, then click Save Rates to apply.</CardDescription>
         </CardHeader>
@@ -121,7 +121,7 @@ export default function ServiceAreasPage() {
       <Card className="admin-surface-card">
         <CardHeader className="border-b border-[#f1f5f9] pb-4">
           <CardTitle className="flex items-center gap-2">
-            <Percent size={17} className="text-[#2563eb]" /> Authorized Discount Policies
+            <Percent size={17} className="text-[#2c63ea]" /> Authorized Discount Policies
           </CardTitle>
           <CardDescription>Manage legally mandated and cooperative promo discounts applied during fare calculation</CardDescription>
         </CardHeader>
