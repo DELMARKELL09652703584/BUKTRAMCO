@@ -41,8 +41,7 @@ function hashResetCode(code) {
 
 router.get('/demo-accounts', async (_req, res, next) => {
   try {
-    const state = await readState();
-    const accounts = !env.allowDemoSwitch ? [] : state.users.map(u => ({
+    const accounts = !env.allowDemoSwitch ? [] : (await readState()).users.map(u => ({
       id: u.id,
       fullName: u.fullName,
       email: u.email,

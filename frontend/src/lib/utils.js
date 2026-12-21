@@ -111,6 +111,9 @@ export function statusTone(status) {
     pending: 'bg-amber-100 text-amber-800 ring-amber-200',
     accepted: 'bg-blue-100 text-blue-800 ring-blue-200',
     declined: 'bg-rose-100 text-rose-800 ring-rose-200',
+    timed_out: 'bg-orange-100 text-orange-800 ring-orange-200',
+    reassigned: 'bg-indigo-100 text-indigo-800 ring-indigo-200',
+    suspended: 'bg-rose-100 text-rose-800 ring-rose-200',
     confirmed: 'bg-emerald-100 text-emerald-800 ring-emerald-200',
     cancelled: 'bg-slate-200 text-slate-700 ring-slate-300',
     'driver-en-route': 'bg-indigo-100 text-indigo-800 ring-indigo-200',
@@ -137,6 +140,8 @@ export function statusTone(status) {
 }
 
 export function statusLabel(status) {
+  if (status === 'timed_out') return 'Timed Out';
+  if (status === 'suspended') return 'Suspended';
   if (status === 'pilot_active') return 'Active';
   if (status === 'planned_authority_pending') return 'Authority Pending';
   if (status === 'driver-en-route') return 'Driver En Route';
@@ -163,7 +168,7 @@ export function csvEscape(value) {
  */
 export function downloadCsv(filenamePrefix, rows) {
   const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`;

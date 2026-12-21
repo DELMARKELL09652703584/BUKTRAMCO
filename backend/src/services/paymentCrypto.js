@@ -54,7 +54,6 @@ function deriveKey(purpose) {
 export function encryptSensitiveValue(plaintext) {
   const text = String(plaintext || '').trim();
   if (!text) return null;
-  if (text.startsWith('enc:v1:')) return text;
 
   const key = deriveKey('aes256gcm-at-rest');
   const iv = crypto.randomBytes(12);
@@ -96,6 +95,13 @@ export function signTransactionIntegrity({ id, trip, driverId, amount, method, r
   const key = deriveKey('ledger-hmac');
   const canonical = `${id || ''}|${trip || ''}|${driverId || ''}|${Number(amount || 0)}|${method || ''}|${receiptRef || ''}`;
   return crypto.createHmac('sha256', key).update(canonical).digest('hex').slice(0, 32);
+}
+
+export function transactionMatches(tx) {
+  // Older manual receipts may predate signatures. A hosted fare always has one.
+  if (tx.integritySig == null) return tx.paymentPhase !== 'phase2_gateway';
+  if (!/^[a-f0-9]{32}$/.test(tx.integritySig)) return false;
+  return crypto.timingSafeEqual(Buffer.from(signTransactionIntegrity(tx), 'hex'), Buffer.from(tx.integritySig, 'hex'));
 }
 
 /**

@@ -1,6 +1,6 @@
 import { WebSocketServer } from 'ws';
 import jwt from 'jsonwebtoken';
-import { env } from '../config/env.js';
+import { env, originAllowed } from '../config/env.js';
 
 let wss = null;
 const clients = new Set();
@@ -9,6 +9,10 @@ export function initWebSocketHub(server) {
   wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 
   wss.on('connection', (ws, req) => {
+    if (!originAllowed(req.headers.origin)) return ws.close(1008, 'Origin not permitted');
+    if (env.nodeEnv === 'production' && !req.socket.encrypted && req.headers['x-forwarded-proto'] !== 'https') {
+      return ws.close(1008, 'Secure connection required');
+    }
     let clientMeta = { role: 'guest', organizationId: 'ORG-001', connectedAt: new Date().toISOString() };
     try {
       const url = new URL(req.url || '/ws', 'http://localhost');

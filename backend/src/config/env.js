@@ -15,8 +15,10 @@ if (!isTestRun) {
   dotenv.config({ path: path.join(backendRoot, '.env'), override: true });
 }
 const production = process.env.NODE_ENV === 'production';
-if (production && (process.env.JWT_SECRET?.length < 32 || !process.env.JWT_SECRET
-    || !process.env.PAYMENT_ENCRYPTION_KEY || process.env.PAYMENT_ENCRYPTION_KEY.length < 32
+if (production && (!process.env.JWT_SECRET || process.env.JWT_SECRET.trim().length < 32
+    || process.env.JWT_SECRET.trim() === 'buktramco-dev-secret-change-in-production'
+    || process.env.PAYMENT_ENCRYPTION_KEY?.trim() === process.env.JWT_SECRET.trim()
+    || !process.env.PAYMENT_ENCRYPTION_KEY || process.env.PAYMENT_ENCRYPTION_KEY.trim().length < 32
     || !process.env.SUPABASE_URL?.startsWith('https://') || !process.env.SUPABASE_SERVICE_ROLE_KEY?.trim())) {
   throw new Error('Configure production signing and encryption keys and HTTPS Supabase storage before startup.');
 }
@@ -26,7 +28,7 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   jwtSecret: process.env.JWT_SECRET || 'buktramco-dev-secret-change-in-production',
   paymentEncryptionKey: (process.env.PAYMENT_ENCRYPTION_KEY || '').trim(),
-  corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176',
+  corsOrigin: process.env.CORS_ORIGIN || (production ? '' : 'http://localhost:5173,http://localhost:5174,http://localhost:5176'),
   allowDemoSwitch: !production && (isTestRun || process.env.ALLOW_DEMO_SWITCH === 'true'),
   supabaseUrl: isTestRun ? '' : (process.env.SUPABASE_URL || '').trim(),
   supabaseAnonKey: isTestRun ? '' : (process.env.SUPABASE_ANON_KEY || '').trim(),
@@ -42,3 +44,11 @@ export const env = {
   isTestRun,
   backendRoot,
 };
+
+export function originAllowed(origin) {
+  if (!origin) return true;
+  const origins = env.corsOrigin.split(',').map(s => s.trim()).filter(Boolean);
+  if (env.nodeEnv === 'production' && !origin.startsWith('https://')) return false;
+  return origins.includes(origin) || origin === env.mobileOrigin
+    || (env.nodeEnv !== 'production' && origins.includes('*'));
+}

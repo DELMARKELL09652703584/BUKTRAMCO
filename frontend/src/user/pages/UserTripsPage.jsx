@@ -18,7 +18,7 @@ export default function UserTripsPage({
   onBookRide,
 }) {
   const filteredTrips = passengerTrips.filter(item => {
-    if (tripFilter === 'active') return ['pending', 'accepted', 'confirmed', 'declined', 'driver-en-route', 'arrived', 'in-progress'].includes(item.status);
+    if (tripFilter === 'active') return ['pending', 'accepted', 'confirmed', 'declined', 'timed_out', 'driver-en-route', 'arrived', 'in-progress'].includes(item.status);
     if (tripFilter === 'completed') return item.status === 'completed';
     return true;
   });
@@ -85,7 +85,7 @@ export default function UserTripsPage({
                 <strong className="text-base font-extrabold text-[#087359] tabular-nums">{peso(item.fare)}</strong>
               </div>
 
-              {['pending', 'accepted', 'confirmed', 'declined', 'driver-en-route', 'arrived', 'in-progress'].includes(item.status) && (
+              {['pending', 'accepted', 'confirmed', 'declined', 'timed_out', 'driver-en-route', 'arrived', 'in-progress'].includes(item.status) && (
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -94,7 +94,7 @@ export default function UserTripsPage({
                   >
                     View ride
                   </button>
-                  {['pending', 'accepted', 'confirmed', 'declined', 'driver-en-route'].includes(item.status) && (
+                  {['pending', 'accepted', 'confirmed', 'declined', 'timed_out', 'driver-en-route'].includes(item.status) && (
                     <button
                       type="button"
                       onClick={() => onCancelBooking(item.id, 'Cancelled from trip history')}

@@ -883,6 +883,18 @@ export function AppProvider({ children }) {
     }
   }, [pushToast, refreshBootstrap]);
 
+  const expireBookingOffer = useCallback(async (bookingId) => {
+    try {
+      const res = await apiRequest(`/api/bookings/${bookingId}/timeout`, { method: 'POST' });
+      await refreshBootstrap();
+      pushToast(`${bookingId} offer marked timed out and returned to Dispatch queue.`);
+      return res.booking;
+    } catch (err) {
+      pushToast(err.message, 'error');
+      return null;
+    }
+  }, [pushToast, refreshBootstrap]);
+
   const advanceTrip = useCallback(async (bookingId, stage, details = {}) => {
     const syncId = `sync-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     if (isOffline && (stage === 'arrived' || stage === 'in-progress')) {
@@ -1514,6 +1526,7 @@ export function AppProvider({ children }) {
     autoMatchBooking,
     acceptTrip,
     declineTrip,
+    expireBookingOffer,
     advanceTrip,
     submitFeedback,
     updateDriverAvailability,

@@ -20,6 +20,8 @@ function trackingHeadline(status) {
   switch (status) {
     case 'declined':
       return 'Driver Unavailable — Choose Another';
+    case 'timed_out':
+      return 'Driver Offer Timed Out — Dispatch Reassigning';
     case 'accepted':
     case 'confirmed':
       return 'Driver Confirmed Your Ride';
@@ -98,10 +100,12 @@ export default function ActiveRideTracker({
       )}
 
       {/* Declined Alternate Driver Selector */}
-      {currentStatus === 'declined' && (
+      {(currentStatus === 'declined' || currentStatus === 'timed_out') && (
         <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-xs text-rose-900">
           <div className="font-bold">
-            Previous driver declined: {trip.declineReason || 'Unavailable'}
+            {currentStatus === 'timed_out'
+              ? 'Driver response deadline elapsed — pick another available driver or wait for Dispatch reassignment.'
+              : `Previous driver declined: ${trip.declineReason || 'Unavailable'}`}
           </div>
           {eligibleAlternatives.length > 0 ? (
             <div className="flex gap-2">
@@ -188,7 +192,7 @@ export default function ActiveRideTracker({
             <QrCode size={13} /> QR Ph Guide
           </Button>
         )}
-        {['pending', 'accepted', 'confirmed', 'declined', 'driver-en-route'].includes(currentStatus) && (
+        {['pending', 'accepted', 'confirmed', 'declined', 'timed_out', 'driver-en-route'].includes(currentStatus) && (
           <Button
             type="button"
             variant="outline"

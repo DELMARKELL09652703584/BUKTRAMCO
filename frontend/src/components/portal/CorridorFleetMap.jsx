@@ -7,13 +7,36 @@ import { cn, CORRIDOR_CENTER, toCorridorLatLng } from '@/lib/utils.js';
 
 const FLEET_COLOR_HEX = {
   available: '#059669',
-  'on-trip': '#0284c7',
-  assigned: '#0284c7',
+  reserved: '#7c3aed',
+  assigned: '#7c3aed',
+  'driver-en-route': '#0284c7',
+  arrived: '#0284c7',
+  'on-trip': '#2563eb',
+  'in-progress': '#2563eb',
+  'street-hail': '#0891b2',
   charging: '#f59e0b',
-  'low-battery': '#e11d48',
+  'low-battery': '#ea580c',
   maintenance: '#e11d48',
   offline: '#64748b',
 };
+
+function resolveMapVehicleState(vehicle, activeTrip) {
+  if (vehicle.status === 'maintenance') return { key: 'maintenance', label: 'Maintenance', pulse: false };
+  if (vehicle.status === 'charging') return { key: 'charging', label: 'Charging', pulse: false };
+  if (vehicle.status === 'low-battery') return { key: 'low-battery', label: 'Low Battery', pulse: false };
+  if (vehicle.status === 'offline') return { key: 'offline', label: 'Offline / Off Duty', pulse: false };
+  if (activeTrip) {
+    if (activeTrip.channel === 'street-hail' && activeTrip.status === 'in-progress') {
+      return { key: 'street-hail', label: 'Street Hail', pulse: true };
+    }
+    if (activeTrip.status === 'in-progress') return { key: 'in-progress', label: 'Passenger On Board', pulse: true };
+    if (['driver-en-route', 'arrived'].includes(activeTrip.status)) return { key: 'driver-en-route', label: 'En Route to Pickup', pulse: true };
+    if (['confirmed', 'accepted'].includes(activeTrip.status)) return { key: 'reserved', label: 'Reserved', pulse: false };
+  }
+  if (vehicle.status === 'assigned') return { key: 'reserved', label: 'Reserved', pulse: false };
+  if (vehicle.status === 'on-trip') return { key: 'in-progress', label: 'Passenger On Board', pulse: true };
+  return { key: 'available', label: 'Available', pulse: false };
+}
 
 /**
  * Interactive OpenStreetMap + Leaflet fleet map shared between Admin Dashboard
@@ -23,6 +46,7 @@ const FLEET_COLOR_HEX = {
 export default function CorridorFleetMap({
   fleet = [],
   chargingStations = [],
+  bookings = [],
   tall = false,
   title = 'Live fleet overview',
   description = 'OpenStreetMap · Sayre Highway corridor & charging hubs',
@@ -76,9 +100,10 @@ export default function CorridorFleetMap({
     fleet.forEach(v => {
       const coords = toCorridorLatLng(v);
       boundsPoints.push(coords);
-      const bg = FLEET_COLOR_HEX[v.status] || FLEET_COLOR_HEX.offline;
-      const isLiveTrip = v.status === 'on-trip' || v.status === 'assigned';
-      const ring = isLiveTrip
+      const activeTrip = v.tripId ? bookings.find(b => b.id === v.tripId) : null;
+      const resolved = resolveMapVehicleState(v, activeTrip);
+      const bg = FLEET_COLOR_HEX[resolved.key] || FLEET_COLOR_HEX.offline;
+      const ring = resolved.pulse
         ? '<span style="position:absolute;inset:-5px;border-radius:9999px;border:2px solid rgba(2,132,199,0.55);animation:ping 1.6s cubic-bezier(0,0,0.2,1) infinite;"></span>'
         : '';
       const icon = L.divIcon({
@@ -88,9 +113,9 @@ export default function CorridorFleetMap({
         html: `<div style="position:relative;display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:9999px;background:${bg};border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.28);color:#fff;font-size:10px;font-weight:800;white-space:nowrap;">${ring}<span>${escapeHtml(v.id)}</span></div>`,
       });
       const marker = L.marker(coords, { icon, zIndexOffset: 250 }).addTo(layerGroup);
-      marker.bindTooltip(`${v.id} · ${v.battery}% · ${v.rangeKm} km · ${v.driver}`, { direction: 'top', offset: [0, -10] });
+      marker.bindTooltip(`${v.id} · ${resolved.label} · ${v.battery}% · ${v.rangeKm} km`, { direction: 'top', offset: [0, -10] });
       marker.bindPopup(
-        `<div style="font-family:sans-serif;font-size:12px;line-height:1.45"><strong>${escapeHtml(v.id)} (${escapeHtml(v.plateNo || 'EV')})</strong><br/>Driver: ${escapeHtml(v.driver || 'Unassigned')}<br/>Status: <b>${escapeHtml(v.status)}</b><br/>Battery: <b>${escapeHtml(v.battery)}%</b> (${escapeHtml(v.rangeKm)} km)<br/><span style="color:#64748b;font-size:10px">${coords[0].toFixed(4)}, ${coords[1].toFixed(4)}</span></div>`
+        `<div style="font-family:sans-serif;font-size:12px;line-height:1.45"><strong>${escapeHtml(v.id)} (${escapeHtml(v.plate || v.plateNo || 'EV')})</strong><br/>Driver: ${escapeHtml(v.driver || 'Unassigned')}<br/>Status: <b>${escapeHtml(resolved.label)}</b><br/>Battery: <b>${escapeHtml(v.battery)}%</b> (${escapeHtml(v.rangeKm)} km)<br/><span style="color:#64748b;font-size:10px">${coords[0].toFixed(4)}, ${coords[1].toFixed(4)}</span></div>`
       );
     });
 
@@ -98,7 +123,7 @@ export default function CorridorFleetMap({
       map.fitBounds(boundsPoints, { padding: [34, 34], maxZoom: 13 });
       fittedInitialRef.current = true;
     }
-  }, [fleet, chargingStations]);
+  }, [fleet, chargingStations, bookings]);
 
   const handleRecenter = () => {
     const ctrl = instanceRef.current;
@@ -153,11 +178,16 @@ export default function CorridorFleetMap({
           </button>
 
           {/* Legend */}
-          <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white/95 px-3 py-1.5 text-[10.5px] font-semibold text-slate-600 shadow-sm backdrop-blur-sm">
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-600" />Available</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-sky-600" />On trip</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-500" />Charging</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-rose-500" />Attention</span>
+          <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-[400] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-slate-200 bg-white/95 px-3 py-1.5 text-[10px] font-semibold text-slate-600 shadow-sm backdrop-blur-sm">
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-600" />Available</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-violet-600" />Reserved</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-sky-600" />En Route</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-blue-600" />On Board</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-cyan-600" />Street Hail</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-500" />Charging</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-orange-600" />Low Battery</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-rose-500" />Maintenance</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-slate-500" />Offline / Off Duty</span>
           </div>
         </div>
       </CardContent>

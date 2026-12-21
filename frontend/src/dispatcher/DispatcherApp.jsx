@@ -18,13 +18,13 @@ import './styles/dispatcher.css';
 export default function DispatcherApp() {
   const {
     fleet, drivers, bookings, supportTickets, chargingStations, rangePolicy, governance, pilotMetrics,
-    assignBooking, autoMatchBooking, cancelBooking, createBooking, setRangePolicy, updateGovernance, pushToast,
+    assignBooking, autoMatchBooking, cancelBooking, expireBookingOffer, createBooking, setRangePolicy, updateGovernance, pushToast,
   } = useApp();
 
-  const queue = bookings.filter(b => ['pending', 'accepted', 'declined', 'confirmed', 'driver-en-route', 'arrived', 'in-progress'].includes(b.status));
+  const queue = bookings.filter(b => ['pending', 'accepted', 'declined', 'timed_out', 'confirmed', 'driver-en-route', 'arrived', 'in-progress'].includes(b.status));
   const [queueFilter, setQueueFilter] = React.useState('all');
   const visibleQueue = queue.filter(b => {
-    if (queueFilter === 'pending') return b.status === 'pending';
+    if (queueFilter === 'pending') return ['pending', 'timed_out'].includes(b.status);
     if (queueFilter === 'active') return ['confirmed', 'driver-en-route', 'arrived', 'in-progress'].includes(b.status);
     return true;
   });
@@ -150,6 +150,7 @@ export default function DispatcherApp() {
             selectedBooking={selectedBooking}
             onSelectBooking={setSelectedId}
             onAutoMatch={autoMatchBooking}
+            onExpireOffer={expireBookingOffer}
             onCancelBooking={id => cancelBooking(id, 'Cancelled by dispatcher')}
             policyDraft={policyDraft}
             requiredRangeKm={requiredRangeKm}
@@ -157,6 +158,7 @@ export default function DispatcherApp() {
             manualDispatchFallback={governance.manualDispatchFallback}
             fleet={fleet}
             chargingStations={chargingStations}
+            bookings={bookings}
             onPolicyUpdate={handleRangePolicyUpdate}
             onAssignUnit={unitId => handleAssign(unitId)}
             onRequestOverride={setOverrideConfirmUnit}

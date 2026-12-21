@@ -4,7 +4,7 @@ import http from 'node:http';
 import test from 'node:test';
 import { createApp } from '../src/app.js';
 import { env } from '../src/config/env.js';
-import { changedRecords, readState, resetLocalDemoState, syncToSupabase, updateState } from '../src/services/store.js';
+import { changedRecords, commitRidePayment, readState, resetLocalDemoState, syncToSupabase, updateState } from '../src/services/store.js';
 
 const localFetch = globalThis.fetch;
 let server, origin, passenger, driver;
@@ -213,7 +213,7 @@ test('Supabase mapping writes only changed rows and preserves GCash, checkout an
   assert.equal(writes.has('app_users'), false);
   assert.equal(writes.has('bookings'), false);
   writes.clear();
-  after.savedCards.push({ id: 'card-fixture', userId: 'user', cardType: 'GCash', cardLast4: '1234' });
+  after.savedCards = [{ id: 'card-fixture', userId: 'user', cardType: 'GCash', cardLast4: '1234' }];
   after.notifications.unshift({ id: 'note-fixture', readBy: ['user'], text: 'Sample' });
   Object.assign(after.ledger[0], { checkoutId: 'cs_123', checkoutUrlEnc: 'encrypted', integritySig: 'signature' });
   await syncToSupabase(changedRecords(before, after), db);
@@ -221,4 +221,33 @@ test('Supabase mapping writes only changed rows and preserves GCash, checkout an
   assert.deepEqual(writes.get('notifications')[0].read_by, ['user']);
   assert.equal(writes.get('payments')[0].checkout_url_enc, 'encrypted');
   assert.equal(writes.get('payments')[0].integrity_sig, 'signature');
+});
+
+test('An edited ledger entry cannot start checkout or be verified by finance', async () => {
+  await startTrip('GCash');
+  const { data: { payment } } = await complete();
+  await updateState(state => { state.ledger.find(tx => tx.id === payment.id).integritySig = '0'.repeat(32); });
+  const path = '/api/payments/' + payment.id;
+  assert.equal((await request(path + '/checkout', passenger, {})).status, 409);
+  assert.equal((await request(path + '/reconcile', await signIn({ role: 'finance' }), {})).status, 409);
+});
+
+test('Cash settlement maps to a single server RPC and reports stale updates', async () => {
+  await startTrip('Cash');
+  const before = structuredClone(await readState());
+  const { data: { payment } } = await complete({ driverReceiptVerified: true });
+  const changes = changedRecords(before, await readState());
+  const db = { rpc: async (name, args) => {
+    assert.equal(name, 'commit_ride_payment');
+    assert.equal(args.ride.id, payment.trip);
+    assert.equal(args.vehicle.id, 'EV-01');
+    assert.equal(args.fare.amount_php, 175);
+    assert.equal(args.fare.integrity_sig, payment.integritySig);
+    assert.equal(args.transition.to_status, 'completed');
+    assert.equal(args.notice.target_role, 'passenger');
+    assert.equal(args.audit_entry.action, 'booking.complete_settle');
+    return { error: null };
+  } };
+  await commitRidePayment(changes, db);
+  await assert.rejects(commitRidePayment(changes, { rpc: async () => ({ error: { code: '23505' } }) }), { status: 409 });
 });

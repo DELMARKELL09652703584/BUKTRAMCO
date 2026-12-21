@@ -88,7 +88,7 @@ export default function DriverTripsPage({
           {!activeRide && !pendingRequests.length && <div className="ev-panel text-center">
             <Navigation className="mx-auto my-4" size={32}/>
             <h2>{!driverOnline ? 'Your shift is offline' : vehicle?.status === 'available' ? 'Ready for requests' : 'Vehicle unavailable'}</h2>
-            <p>{driverOnline ? 'Your ride requests will appear here.' : 'Go online to start receiving ride requests.'}</p>
+            <p>{vehicle?.status === 'maintenance' ? 'Your vehicle is on hold. Contact the fleet officer for clearance.' : activeCharging ? 'Finish charging before accepting a ride.' : driverOnline ? 'Your ride requests will appear here.' : 'Go online to start receiving ride requests.'}</p>
           </div>}
         </div>
         <aside className="ev-stack">
@@ -121,7 +121,7 @@ export default function DriverTripsPage({
 
         <button
           type="button"
-          disabled={Boolean(vehicle?.tripId || activeCharging)}
+          disabled={Boolean(vehicle?.tripId || activeCharging || vehicle?.status === 'maintenance')}
           onClick={onOpenDowntime}
           className="flex items-center gap-2.5 rounded-2xl border border-[#dbe7e3] bg-white p-3 text-left shadow-xs transition hover:border-[#087359]/40 hover:bg-[#eaf7f2]/50 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
         >
@@ -130,7 +130,7 @@ export default function DriverTripsPage({
           </div>
           <div className="min-w-0">
             <div className="text-xs font-bold text-[#103e37]">Downtime</div>
-            <div className="truncate text-[11px] text-[#506c66]">Log hold / check</div>
+            <div className="truncate text-[11px] text-[#506c66]">{vehicle?.status === 'maintenance' ? 'On hold' : 'Log hold / check'}</div>
           </div>
         </button>
       </div>

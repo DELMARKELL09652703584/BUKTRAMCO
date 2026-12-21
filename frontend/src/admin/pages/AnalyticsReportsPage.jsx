@@ -1,11 +1,12 @@
 import React from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Award, BarChart3, Calendar, MapPin, Printer, Target, Wallet } from 'lucide-react';
+import { Award, BarChart3, BatteryCharging, Calendar, Download, Gauge, MapPin, Printer, ShieldAlert, Target, Wallet } from 'lucide-react';
 import { AdminEmptyState } from '@/admin/components/AdminPrimitives.jsx';
+import { useApp } from '@/app/context.jsx';
 import PortalStatCard from '@/components/portal/PortalStatCard.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.jsx';
-import { cn, peso } from '@/lib/utils.js';
+import { cn, downloadCsv, peso } from '@/lib/utils.js';
 
 /**
  * Admin Analytics & Executive Operational Benchmarks page displaying:
@@ -19,9 +20,13 @@ export default function AnalyticsReportsPage({
   drivers = [],
   bookings = [],
   ledger = [],
+  chargingSessions = [],
+  downtimeRecords = [],
+  supportTickets = [],
   canViewPayments = false,
   pilotMetrics,
 }) {
+  const { pushToast } = useApp();
   const [period, setPeriod] = React.useState('7d');
   const isSuperAdmin = role === 'super_admin';
 
@@ -72,6 +77,42 @@ export default function AnalyticsReportsPage({
 
   const periodDigital = periodData.reduce((s, d) => s + Number(d.digital || 0), 0);
   const periodStreet = periodData.reduce((s, d) => s + Number(d.streetHail || 0), 0);
+  const cancelledBookings = React.useMemo(() => bookings.filter(b => b.status === 'cancelled'), [bookings]);
+  const incidentTickets = React.useMemo(
+    () => (supportTickets || []).filter(t => ['Incident', 'Complaint', 'Fare Dispute'].includes(t.category)),
+    [supportTickets],
+  );
+  const utilization = pilotMetrics?.fleetUtilization || { occupiedKm: 0, emptyKm: 0, occupiedRatioPct: 0 };
+
+  function handleExportExcel() {
+    const rows = [
+      ['section', 'id_or_label', 'metric_or_route', 'channel_or_status', 'distance_km', 'amount_php', 'notes'],
+      ['UTILIZATION', 'Occupied Mileage', `${utilization.occupiedKm} km`, `${utilization.occupiedRatioPct}% occupied`, utilization.occupiedKm, '', 'Completed passenger trips'],
+      ['UTILIZATION', 'Empty / Deadhead Est.', `${utilization.emptyKm} km`, 'Dispatch pickup travel', utilization.emptyKm, '', 'Estimated pre-pickup / empty km'],
+      ['OPERATIONS', 'Cancellations', `${cancelledBookings.length} cancelled`, `${bookings.length} total bookings`, '', '', 'Cancelled trips across all channels'],
+      ['OPERATIONS', 'Charging & Incidents', `${chargingSessions.length} charge / ${downtimeRecords.length} holds`, `${incidentTickets.length} incidents`, '', '', 'Fleet charging & support incident counts'],
+      ...bookings.map(b => [
+        'BOOKING',
+        b.id,
+        `${b.pickup} -> ${b.dropoff}`,
+        `${b.channel} / ${b.status}`,
+        b.distanceKm || 0,
+        canViewPayments ? (b.fare || 0) : '',
+        b.driver || 'Unassigned',
+      ]),
+      ...drivers.map(d => [
+        'DRIVER',
+        d.id,
+        d.name,
+        `${d.unit || 'Unassigned'} / ★ ${Number(d.rating || 4.9).toFixed(2)}`,
+        '',
+        canViewPayments ? (d.earnings || 0) : '',
+        `${d.tripsToday} trips today`,
+      ]),
+    ];
+    downloadCsv(`buktramco-analytics-${period}`, rows);
+    pushToast?.('Analytics workbook exported (.csv compatible with Excel).');
+  }
 
   return (
     <div className="space-y-5">
@@ -141,6 +182,9 @@ export default function AnalyticsReportsPage({
                 </button>
               ))}
             </div>
+            <Button type="button" size="sm" variant="outline" onClick={handleExportExcel} className="h-9 gap-1.5 rounded-xl border-slate-200 text-xs font-semibold text-[#2563eb]">
+              <Download size={13} /> Export Excel
+            </Button>
             <Button type="button" size="sm" variant="outline" onClick={() => window.print?.()} className="h-9 gap-1.5 rounded-xl border-slate-200 text-xs font-semibold text-[#0b1f3a]">
               <Printer size={13} /> Save PDF
             </Button>
@@ -162,6 +206,47 @@ export default function AnalyticsReportsPage({
           </div>
         </CardContent>
       </Card>
+
+      {!isSuperAdmin && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#0b1f3a]">
+              <Gauge size={14} className="text-[#2563eb]" /> Fleet Utilization
+            </div>
+            <div className="mt-2 text-xl font-extrabold text-[#2563eb] tabular-nums">{utilization.occupiedRatioPct}% occupied</div>
+            <div className="mt-1 text-xs text-slate-500 tabular-nums">
+              Occupied {utilization.occupiedKm} km · Empty est. {utilization.emptyKm} km
+            </div>
+          </div>
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#0b1f3a]">
+              <BatteryCharging size={14} className="text-amber-600" /> Charging &amp; Holds
+            </div>
+            <div className="mt-2 text-xl font-extrabold text-[#0b1f3a] tabular-nums">{chargingSessions.length} sessions</div>
+            <div className="mt-1 text-xs text-slate-500 tabular-nums">
+              {downtimeRecords.filter(d => !d.resolvedAt).length} active · {downtimeRecords.length} total downtime records
+            </div>
+          </div>
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#0b1f3a]">
+              <Calendar size={14} className="text-rose-600" /> Cancellations
+            </div>
+            <div className="mt-2 text-xl font-extrabold text-[#0b1f3a] tabular-nums">{cancelledBookings.length} cancelled</div>
+            <div className="mt-1 text-xs text-slate-500 tabular-nums">
+              {bookings.length ? Math.round((cancelledBookings.length / bookings.length) * 100) : 0}% of total logged requests
+            </div>
+          </div>
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#0b1f3a]">
+              <ShieldAlert size={14} className="text-rose-600" /> Incidents &amp; Disputes
+            </div>
+            <div className="mt-2 text-xl font-extrabold text-[#0b1f3a] tabular-nums">{incidentTickets.length} reports</div>
+            <div className="mt-1 text-xs text-slate-500 tabular-nums">
+              {supportTickets.length} total support tickets logged
+            </div>
+          </div>
+        </div>
+      )}
 
       {!isSuperAdmin && (
         <Card className="admin-surface-card">

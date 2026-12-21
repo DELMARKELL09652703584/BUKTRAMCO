@@ -70,24 +70,26 @@ const PERMISSION_LABELS = {
 };
 
 const MATRIX_ROWS = [
-  ['System monitoring', 'A', 'V', '—', '—', '—', '—', '—', '—'],
-  ['User management', 'A', 'A', '—', 'L', '—', '—', '—', 'L'],
-  ['Executive dashboard', 'V', 'A', 'V', 'V', 'L', '—', '—', '—'],
-  ['Fleet monitoring', '—', 'V', 'V', 'A', '—', 'A', 'A', 'L'],
-  ['Bookings and trips', '—', 'V', 'V', 'A', 'V', 'A', 'V', 'L'],
-  ['Dispatch management', '—', 'V', '—', 'A', '—', 'A', '—', '—'],
-  ['Driver management', '—', 'A', 'V', 'A', '—', 'V', 'V', '—'],
-  ['Vehicle management', '—', 'A', 'V', 'A', '—', 'V', 'A', '—'],
-  ['EV management', '—', 'V', 'V', 'A', '—', 'V', 'A', '—'],
-  ['Payment transactions', '—', 'V', 'V', '—', 'A', '—', '—', 'L'],
-  ['Financial remittance', '—', 'V', 'V', '—', 'A', '—', '—', '—'],
-  ['Customer support', '—', 'V', '—', 'A', '—', 'L', '—', 'A'],
-  ['Reports and analytics', 'T', 'A', 'V', 'A', 'A', 'L', 'L', 'L'],
-  ['System configuration', 'A', 'A', '—', 'L', '—', '—', '—', '—'],
-  ['Security and audit logs', 'A', 'A', '—', '—', 'L', '—', '—', '—'],
+  ['System monitoring', 'A', 'V', '—', '—', '—', '—', '—', '—', '—', '—'],
+  ['User management', 'A', 'A', '—', 'L', '—', '—', '—', 'L', 'L', 'L'],
+  ['Executive dashboard', 'V', 'A', 'V', 'V', 'L', '—', '—', '—', '—', '—'],
+  ['Fleet monitoring', '—', 'V', 'V', 'A', '—', 'A', 'A', 'L', 'L', 'L'],
+  ['Bookings and trips', '—', 'V', 'V', 'A', 'V', 'A', 'V', 'L', 'L', 'L'],
+  ['Preferred / scheduled offers*', '—', 'V', 'V', 'A', '—', 'A', '—', 'L', 'L', 'L'],
+  ['Booking notifications', 'T', 'V', '—', 'A', '—', 'A', '—', 'L', 'L', 'L'],
+  ['Dispatch management', '—', 'V', '—', 'A', '—', 'A', '—', '—', 'L', '—'],
+  ['Driver management', '—', 'A', 'V', 'A', '—', 'V', 'V', '—', 'L', '—'],
+  ['Vehicle management', '—', 'A', 'V', 'A', '—', 'V', 'A', '—', 'L', '—'],
+  ['EV management', '—', 'V', 'V', 'A', '—', 'V', 'A', '—', 'L', '—'],
+  ['Payment transactions', '—', 'V', 'V', '—', 'A', '—', '—', 'L', 'L', 'L'],
+  ['Financial remittance', '—', 'V', 'V', '—', 'A', '—', '—', '—', 'L', '—'],
+  ['Customer support', '—', 'V', '—', 'A', '—', 'L', '—', 'A', 'L', 'L'],
+  ['Reports and analytics', 'T', 'A', 'V', 'A', 'A', 'L', 'L', 'L', 'L', 'L'],
+  ['System configuration', 'A', 'A', '—', 'L', '—', '—', '—', '—', '—', '—'],
+  ['Security and audit logs', 'A', 'A', '—', '—', 'L', '—', '—', '—', '—', '—'],
 ];
 
-const MATRIX_COLS = ['SA', 'CA', 'EX', 'OM', 'FO', 'DP', 'FM', 'CS'];
+const MATRIX_COLS = ['SA', 'CA', 'EX', 'OM', 'FO', 'DP', 'FM', 'CS', 'DR', 'CP'];
 
 function matrixBadgeClass(code) {
   if (code === 'A') return 'bg-emerald-100 text-emerald-800';

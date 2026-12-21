@@ -33,6 +33,18 @@ export function evaluateDriverSelection(driver, vehicle, bookingParams, state) {
   if (!driver) {
     return { eligible: false, requiredRangeKm, reason: 'Driver not found' };
   }
+  if (driver.suspended || driver.status === 'suspended') {
+    return { eligible: false, requiredRangeKm, reason: 'Driver account is suspended' };
+  }
+  const nowDayMs = Date.now();
+  if (driver.accreditationExpiry && Number.isFinite(Date.parse(driver.accreditationExpiry))
+      && Date.parse(`${driver.accreditationExpiry}T23:59:59+08:00`) < nowDayMs) {
+    return { eligible: false, requiredRangeKm, reason: 'Driver accreditation expired' };
+  }
+  if (driver.licenseExpiry && Number.isFinite(Date.parse(driver.licenseExpiry))
+      && Date.parse(`${driver.licenseExpiry}T23:59:59+08:00`) < nowDayMs) {
+    return { eligible: false, requiredRangeKm, reason: 'Driver license expired' };
+  }
   if (!driver.online) {
     return { eligible: false, requiredRangeKm, reason: 'Driver is offline' };
   }

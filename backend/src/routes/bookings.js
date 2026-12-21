@@ -21,6 +21,13 @@ import { broadcastEvent } from '../services/wsHub.js';
 
 const router = Router();
 
+// A street hail may have no app account. Never turn a personal trip alert
+// into a broadcast to unrelated passengers or every driver.
+function notifyBooking(state, type, message, organizationId, role, userId) {
+  if (!userId && ['passenger', 'driver'].includes(role)) role = 'dispatch';
+  return pushNotification(state, type, message, organizationId, role, userId);
+}
+
 function formatMethodForLedger(method, cardMeta = {}) {
   if (method === 'QR Ph') return 'QR Ph (pending)';
   if (method === 'GCash') {
@@ -249,6 +256,7 @@ router.post('/', requireAuth, async (req, res, next) => {
         driverRespondedAtIso: null,
         assignmentMode: chosenDriver ? assignmentMode : 'dispatch_manual',
         matchedAtIso: null,
+        offerExpiresAtIso: chosenDriver ? new Date(Date.now() + 180000).toISOString() : null,
         acceptedAtIso: null,
         pickedUpAtIso: null,
         tripStartedAtIso: null,
@@ -306,7 +314,7 @@ router.post('/', requireAuth, async (req, res, next) => {
       });
 
       if (chosenDriver) {
-        pushNotification(
+        notifyBooking(
           s,
           'info',
           `New Ride Request ${id} for ${chosenDriver.name}: ${booking.pickup} → ${booking.dropoff}${scheduledAtIso ? ` (${new Date(scheduledAtIso).toLocaleString('en-PH')})` : ' (Now)'}.`,
@@ -315,7 +323,7 @@ router.post('/', requireAuth, async (req, res, next) => {
           s.users.find(u => u.driverId === chosenDriver.id)?.id,
         );
       }
-      pushNotification(
+      notifyBooking(
         s,
         'info',
         `New ${channel} booking ${id}${chosenDriver ? ` requesting ${chosenDriver.name}` : ''}.`,
@@ -457,7 +465,7 @@ router.post('/:id/assign', requireAuth, requirePermission('dispatch.manage.own')
       const booking = s.bookings.find(b => b.id === req.params.id && b.organizationId === req.user.organizationId);
       const unit = s.fleet.find(v => v.id === unitId && v.organizationId === req.user.organizationId);
       if (!booking || !unit) return { status: 404, error: 'Booking or EV unit not found.' };
-      if (!['pending', 'declined'].includes(booking.status)) {
+      if (!['pending', 'declined', 'timed_out'].includes(booking.status)) {
         return { status: 409, error: `${booking.id} is currently ${booking.status} and cannot be reassigned.` };
       }
 
@@ -473,6 +481,7 @@ router.post('/:id/assign', requireAuth, requirePermission('dispatch.manage.own')
 
       const driver = s.drivers.find(d => d.id === unit.driverId);
       const prevStatus = booking.status;
+      const wasPreviouslyOffered = ['declined', 'timed_out'].includes(prevStatus) || (booking.driverId && booking.driverId !== (driver?.id || unit.driverId));
       booking.status = 'pending';
       booking.stage = 'pending';
       booking.suggestedUnit = unit.id;
@@ -485,9 +494,11 @@ router.post('/:id/assign', requireAuth, requirePermission('dispatch.manage.own')
       booking.driverResponse = 'pending';
       booking.driverRespondedAtIso = null;
       booking.assignmentMode = 'dispatch_manual';
+      booking.isReassigned = Boolean(wasPreviouslyOffered);
       booking.rangeRequired = eligibility.requiredRangeKm;
       booking.matchedAtIso = new Date().toISOString();
-      booking.note = `Dispatched to ${booking.driver}; awaiting driver acceptance`;
+      booking.offerExpiresAtIso = new Date(Date.now() + 180000).toISOString();
+      booking.note = `${wasPreviouslyOffered ? 'Reassigned' : 'Dispatched'} to ${booking.driver}; awaiting driver acceptance`;
 
       if (!s.driverAssignments) s.driverAssignments = [];
       s.driverAssignments.unshift({
@@ -504,7 +515,7 @@ router.post('/:id/assign', requireAuth, requirePermission('dispatch.manage.own')
       recordStatusTransition(s, { ...booking, status: prevStatus }, 'pending', req.user, `Dispatch assigned ${unit.id} (${booking.driver})`);
 
       pushAudit(s, req.user, 'booking.assign', 'booking', booking.id, { unitId: unit.id, driver: booking.driver });
-      pushNotification(s, 'info', `${booking.id} dispatched to ${unit.id} (${booking.driver}). Awaiting driver acceptance.`, booking.organizationId, 'driver', s.users.find(u => u.driverId === booking.driverId)?.id);
+      notifyBooking(s, 'info', `${booking.id} dispatched to ${unit.id} (${booking.driver}). Awaiting driver acceptance.`, booking.organizationId, 'driver', s.users.find(u => u.driverId === booking.driverId)?.id);
       return { booking, unit };
     });
 
@@ -523,7 +534,7 @@ router.post('/:id/auto-match', requireAuth, requirePermission('dispatch.manage.o
     const result = await updateState(s => {
       const booking = s.bookings.find(b => b.id === req.params.id && b.organizationId === req.user.organizationId);
       if (!booking) return { status: 404, error: 'Booking not found.' };
-      if (!['pending', 'declined'].includes(booking.status)) return { status: 409, error: `${booking.id} is already ${booking.status}.` };
+      if (!['pending', 'declined', 'timed_out'].includes(booking.status)) return { status: 409, error: `${booking.id} is already ${booking.status}.` };
 
       const pickupCoords = booking.pickupCoords || resolveCoordinates(booking.pickup);
       const candidates = s.fleet
@@ -546,6 +557,7 @@ router.post('/:id/auto-match', requireAuth, requirePermission('dispatch.manage.o
       const unit = best.unit;
       const driver = best.driver;
       const prevStatus = booking.status;
+      const wasPreviouslyOffered = ['declined', 'timed_out'].includes(prevStatus) || (booking.driverId && booking.driverId !== driver.id);
 
       booking.status = 'pending';
       booking.stage = 'pending';
@@ -559,14 +571,16 @@ router.post('/:id/auto-match', requireAuth, requirePermission('dispatch.manage.o
       booking.driverResponse = 'pending';
       booking.driverRespondedAtIso = null;
       booking.assignmentMode = 'auto_match';
+      booking.isReassigned = Boolean(wasPreviouslyOffered);
       booking.rangeRequired = best.check.requiredRangeKm;
       booking.etaMin = Math.max(3, Math.round(best.distKm * 2.5));
       booking.matchedAtIso = new Date().toISOString();
-      booking.note = `Auto-matched ${unit.id} (${driver.name}); awaiting driver acceptance`;
+      booking.offerExpiresAtIso = new Date(Date.now() + 180000).toISOString();
+      booking.note = `${wasPreviouslyOffered ? 'Reassigned via Auto-Match' : 'Auto-matched'} ${unit.id} (${driver.name}); awaiting driver acceptance`;
 
       recordStatusTransition(s, { ...booking, status: prevStatus }, 'pending', req.user, `Auto-matched ${unit.id} (${driver.name})`);
       pushAudit(s, req.user, 'booking.auto_match', 'booking', booking.id, { unitId: unit.id, pickupDistanceKm: Math.round(best.distKm * 10) / 10 });
-      pushNotification(s, 'info', `Auto-matched ${booking.id} to ${unit.id} (${driver.name}).`, booking.organizationId, 'driver', s.users.find(u => u.driverId === booking.driverId)?.id);
+      notifyBooking(s, 'info', `Auto-matched ${booking.id} to ${unit.id} (${driver.name}).`, booking.organizationId, 'driver', s.users.find(u => u.driverId === booking.driverId)?.id);
       return { booking, unit, pickupDistanceKm: Math.round(best.distKm * 10) / 10 };
     });
 
@@ -590,7 +604,7 @@ router.post('/:id/select-driver', requireAuth, async (req, res, next) => {
       const isOwner = req.user.role === 'passenger' && (booking.passengerUserId === req.user.id);
       const isStaff = roleHasPermission(req.user.role, 'dispatch.manage.own');
       if (!isOwner && !isStaff) return { status: 403, error: 'Not authorized to change driver selection.' };
-      if (!['pending', 'declined'].includes(booking.status)) {
+      if (!['pending', 'declined', 'timed_out'].includes(booking.status)) {
         return { status: 409, error: `Cannot re-select driver while status is ${booking.status}.` };
       }
 
@@ -612,10 +626,12 @@ router.post('/:id/select-driver', requireAuth, async (req, res, next) => {
       booking.vehiclePlate = vehicle.plate;
       booking.driverResponse = 'pending';
       booking.driverRespondedAtIso = null;
+      booking.isReassigned = ['declined', 'timed_out'].includes(prevStatus);
+      booking.offerExpiresAtIso = new Date(Date.now() + 180000).toISOString();
       booking.note = `Awaiting ${driver.name} acceptance`;
 
       recordStatusTransition(s, { ...booking, status: prevStatus }, 'pending', req.user, `Selected new driver ${driver.name} (${vehicle.id})`);
-      pushNotification(s, 'info', `New Ride Request ${booking.id} for ${driver.name}.`, booking.organizationId, 'driver', s.users.find(u => u.driverId === booking.driverId)?.id);
+      notifyBooking(s, 'info', `New Ride Request ${booking.id} for ${driver.name}.`, booking.organizationId, 'driver', s.users.find(u => u.driverId === booking.driverId)?.id);
       return { booking };
     });
 
@@ -707,6 +723,7 @@ router.post('/:id/accept', requireAuth, requirePermission('trips.update.assigned
       booking.vehiclePlate = unit.plate;
       booking.driverResponse = 'accepted';
       booking.driverRespondedAtIso = nowIso;
+      booking.offerExpiresAtIso = null;
       booking.acceptedAtIso = nowIso;
       booking.matchedAtIso = booking.matchedAtIso || nowIso;
       booking.note = booking.isScheduled
@@ -720,7 +737,7 @@ router.post('/:id/accept', requireAuth, requirePermission('trips.update.assigned
       }
 
       pushAudit(s, req.user, 'booking.accept_confirm', 'booking', booking.id, { unitId: unit.id, isScheduled: booking.isScheduled });
-      pushNotification(
+      notifyBooking(
         s,
         'success',
         `Ride Confirmed! ${booking.driver} (${unit.id} · ${unit.plate}) accepted booking ${booking.id}.`,
@@ -728,7 +745,7 @@ router.post('/:id/accept', requireAuth, requirePermission('trips.update.assigned
         'passenger',
         booking.passengerUserId,
       );
-      pushNotification(
+      notifyBooking(
         s,
         'info',
         `${booking.driver} accepted & confirmed ${booking.id}.`,
@@ -785,10 +802,11 @@ router.post('/:id/decline', requireAuth, requirePermission('trips.update.assigne
       booking.stage = 'declined';
       booking.driverResponse = 'declined';
       booking.driverRespondedAtIso = nowIso;
+      booking.offerExpiresAtIso = null;
       booking.note = `Declined by ${booking.driver || 'driver'}: ${String(reason).trim()}`;
 
       pushAudit(s, req.user, 'booking.decline', 'booking', booking.id, { driverId: targetDriverId, reason });
-      pushNotification(
+      notifyBooking(
         s,
         'alert',
         `${booking.driver || 'Selected driver'} declined booking ${booking.id}. Please choose another available driver.`,
@@ -796,13 +814,91 @@ router.post('/:id/decline', requireAuth, requirePermission('trips.update.assigne
         'passenger',
         booking.passengerUserId,
       );
-      pushNotification(
+      notifyBooking(
         s,
         'alert',
         `Driver declined ${booking.id} (${booking.driver || 'driver'}).`,
         booking.organizationId,
         'dispatch',
       );
+      return { booking };
+    });
+
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    broadcastEvent('booking.updated', { booking: result.booking });
+    if (result.booking) result.booking = presentBookingForClient(result.booking);
+    return res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Offer Response Timeout -> Releases unaccepted offer & returns booking to Dispatch Queue
+router.post('/:id/timeout', requireAuth, async (req, res, next) => {
+  try {
+    const result = await updateState(s => {
+      const booking = s.bookings.find(b => b.id === req.params.id && b.organizationId === req.user.organizationId);
+      if (!booking) return { status: 404, error: 'Booking not found.' };
+      const isDispatch = roleHasPermission(req.user.role, 'dispatch.manage.own');
+      const isParticipant = (req.user.role === 'passenger' && booking.passengerUserId === req.user.id)
+        || (req.user.role === 'driver' && (booking.selectedDriverId || booking.driverId) === req.user.driverId);
+      if (!isDispatch && !isParticipant) {
+        return { status: 403, error: 'Not authorized to expire this booking offer.' };
+      }
+      if (!isDispatch && booking.offerExpiresAtIso && Date.now() < Date.parse(booking.offerExpiresAtIso)) {
+        return { status: 409, error: 'Driver response deadline has not expired yet.' };
+      }
+      if (booking.status !== 'pending') {
+        return { status: 409, error: `Only pending offers can time out (current: ${booking.status}).` };
+      }
+
+      const nowIso = new Date().toISOString();
+      const targetDriverId = booking.selectedDriverId || booking.driverId;
+      const unit = s.fleet.find(v => v.id === booking.unit);
+      if (unit && unit.tripId === booking.id) {
+        unit.status = unit.battery <= (s.rangePolicy.lowBatteryThresholdPct || 25) ? 'low-battery' : 'available';
+        unit.tripId = null;
+      }
+
+      if (targetDriverId) {
+        if (!s.bookingResponses) s.bookingResponses = [];
+        s.bookingResponses.unshift({
+          id: `RSP-${booking.id}-${Date.now().toString(36).slice(-3)}`,
+          organizationId: booking.organizationId,
+          bookingId: booking.id,
+          driverId: targetDriverId,
+          response: 'timed_out',
+          reason: 'Response window elapsed',
+          respondedAt: nowIso,
+        });
+      }
+
+      recordStatusTransition(s, booking, 'timed_out', req.user, `Offer timed out (${booking.driver || 'driver'}) — returned to dispatch queue`);
+      booking.status = 'timed_out';
+      booking.stage = 'timed_out';
+      booking.driverResponse = 'timed_out';
+      booking.driverRespondedAtIso = nowIso;
+      booking.offerExpiresAtIso = null;
+      booking.note = 'Driver offer timed out — returned to dispatch queue for reassignment';
+
+      pushAudit(s, req.user, 'booking.timeout', 'booking', booking.id, { previousDriverId: targetDriverId || null });
+      notifyBooking(
+        s,
+        'alert',
+        `Offer for ${booking.id} timed out and returned to Dispatch queue.`,
+        booking.organizationId,
+        'dispatch',
+      );
+      if (booking.passengerUserId) {
+        notifyBooking(
+          s,
+          'alert',
+          `Driver response timed out for ${booking.id}. Choose another driver or wait for Dispatch reassignment.`,
+          booking.organizationId,
+          'passenger',
+          booking.passengerUserId,
+        );
+      }
       return { booking };
     });
 
@@ -824,7 +920,7 @@ router.post('/:id/cancel', requireAuth, async (req, res, next) => {
       if (!booking) return { status: 404, error: 'Booking not found.' };
 
       const isOwner = req.user.role === 'passenger' && (booking.passengerUserId === req.user.id);
-      const isStaff = roleHasPermission(req.user.role, 'dispatch.manage.own') || roleHasPermission(req.user.role, 'fleet.manage.own');
+      const isStaff = roleHasPermission(req.user.role, 'dispatch.manage.own');
       if (!isOwner && !isStaff) {
         return { status: 403, error: 'Not authorized to cancel this booking.' };
       }
@@ -852,7 +948,7 @@ router.post('/:id/cancel', requireAuth, async (req, res, next) => {
       booking.note = String(reason).trim() || 'Cancelled';
 
       pushAudit(s, req.user, 'booking.cancel', 'booking', booking.id, { reason: booking.note });
-      pushNotification(s, 'alert', `Booking ${booking.id} was cancelled (${booking.note}).`, booking.organizationId, 'all', booking.passengerUserId);
+      notifyBooking(s, 'alert', `Booking ${booking.id} was cancelled (${booking.note}).`, booking.organizationId, 'passenger', booking.passengerUserId);
       return { booking };
     });
 
@@ -904,9 +1000,18 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
       const slot = (s.bookingSchedules || []).find(sl => sl.bookingId === booking.id);
 
       if (stage === 'driver-en-route') {
+        const driver = s.drivers.find(d => d.id === booking.driverId);
+        if (!driver || !driver.online || driver.suspended || driver.status === 'suspended') {
+          pushAudit(s, req.user, 'booking.pre_pickup_exception', 'booking', booking.id, { reason: 'Driver offline or suspended' });
+          return { status: 409, error: 'Pre-pickup shift check failed: Driver must be active and Online.' };
+        }
         if (!unit || unit.organizationId !== booking.organizationId || unit.driverId !== booking.driverId ||
             (unit.tripId && unit.tripId !== booking.id) || ['offline', 'maintenance', 'charging', 'low-battery'].includes(unit.status)) {
           return { status: 409, error: 'Check vehicle assignment and availability before pickup.' };
+        }
+        if (booking.isScheduled && booking.rangeRequired && unit.rangeKm < booking.rangeRequired && !booking.note?.includes('override')) {
+          pushAudit(s, req.user, 'booking.pre_pickup_exception', 'booking', booking.id, { reason: `EV range ${unit.rangeKm} km < ${booking.rangeRequired} km` });
+          return { status: 409, error: `Pre-pickup EV Range Guard failed: ${unit.id} range (${unit.rangeKm} km) is below ${booking.rangeRequired} km required.` };
         }
         if (s.bookings.some(b => b.id !== booking.id && b.driverId === booking.driverId && ['driver-en-route','arrived','in-progress'].includes(b.status))) return { status: 409, error: 'Complete your active trip first.' };
         if (!['confirmed', 'accepted'].includes(booking.status)) {
@@ -920,7 +1025,7 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
           unit.tripId = booking.id;
         }
         if (slot) slot.scheduleStatus = 'active';
-        pushNotification(s, 'info', `${booking.driver} (${booking.unit}) is now en route to pickup for ${booking.id}.`, booking.organizationId, 'passenger', booking.passengerUserId);
+        notifyBooking(s, 'info', `${booking.driver} (${booking.unit}) is now en route to pickup for ${booking.id}.`, booking.organizationId, 'passenger', booking.passengerUserId);
         pushAudit(s, req.user, 'booking.driver_en_route', 'booking', booking.id, {});
         return { booking };
       }
@@ -933,7 +1038,7 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
         booking.status = 'arrived';
         booking.stage = 'arrived';
         booking.pickedUpAtIso = new Date().toISOString();
-        pushNotification(s, 'info', `${booking.driver} (${booking.unit}) has arrived at pickup for ${booking.id}.`, booking.organizationId, 'passenger', booking.passengerUserId);
+        notifyBooking(s, 'info', `${booking.driver} (${booking.unit}) has arrived at pickup for ${booking.id}.`, booking.organizationId, 'passenger', booking.passengerUserId);
         pushAudit(s, req.user, 'booking.arrived', 'booking', booking.id, {});
         return { booking };
       }
@@ -952,15 +1057,17 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
       }
 
       // Stage: completed
+      const existingTx = s.ledger.find(tx => tx.trip === booking.id);
       if (booking.status === 'completed') {
-        const existingTx = s.ledger.find(tx => tx.trip === booking.id);
-        const { checkoutUrlEnc: _url, ...payment } = existingTx || {};
+        if (!existingTx) return { status: 409, error: 'Missing payment record. Contact finance before collecting again.' };
+        const { checkoutUrlEnc: _url, ...payment } = existingTx;
         return { booking: presentBookingForClient(booking), payment, deduplicated: true };
       }
       if (booking.status !== 'in-progress') {
         return { status: 409, error: 'Trip must be In Progress before completion and settlement.' };
       }
 
+      if (existingTx) return { status: 409, error: 'A payment already exists. Contact finance before collecting again.' };
       const finalPayment = paymentMethod || booking.payment || 'Cash';
       if (!SUPPORTED_PAYMENT_METHODS.includes(finalPayment)) {
         return { status: 400, error: 'Payment method must be Cash, Debit Card, Credit Card, GCash, or QR Ph.' };
@@ -1015,35 +1122,32 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
       booking.offlineBuffered = booking.offlineBuffered || Boolean(offlineBuffered);
       if (slot) slot.scheduleStatus = 'completed';
 
-      let tx = s.ledger.find(item => item.trip === booking.id);
-      if (!tx) {
-        const nextTx = Math.max(901, ...s.ledger.map(item => Number(String(item.id).replace('TX-', '')) || 0)) + 1;
-        const isDigitalOrCard = finalPayment !== 'Cash';
-        const safeRef = online ? null : isDigitalOrCard ? receipt : 'CASH-' + booking.id;
-        const resolvedMethod = online ? finalPayment : formatMethodForLedger(finalPayment, cardMeta);
-        tx = {
-          id: `TX-${nextTx}`,
-          organizationId: booking.organizationId,
-          trip: booking.id,
-          driverId: booking.driverId,
-          driver: booking.driver || 'BUKTRAMCO driver',
-          amount: settled.finalFare,
-          meterFare: settled.meterFare,
-          discount: settled.authorizedDiscount,
-          method: resolvedMethod,
-          cardBrand: cardMeta.cardBrand,
-          cardLast4: cardMeta.cardLast4,
-          paymentPhase: online ? 'phase2_gateway' : 'phase1_manual',
-          receiptRef: safeRef,
-          driverReceiptVerified: !online && driverReceiptVerified === true,
-          status: isDigitalOrCard ? 'pending-verify' : 'reconciled',
-          verifiedBy: isDigitalOrCard ? null : req.user.fullName,
-          verifiedAt: isDigitalOrCard ? null : booking.completedAtIso,
-          time: new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),
-        };
-        tx.integritySig = signTransactionIntegrity(tx);
-        s.ledger.unshift(tx);
-      }
+      const nextTx = Math.max(901, ...s.ledger.map(item => Number(String(item.id).replace('TX-', '')) || 0)) + 1;
+      const isDigitalOrCard = finalPayment !== 'Cash';
+      const safeRef = online ? null : isDigitalOrCard ? receipt : 'CASH-' + booking.id;
+      const resolvedMethod = online ? finalPayment : formatMethodForLedger(finalPayment, cardMeta);
+      const tx = {
+        id: `TX-${nextTx}`,
+        organizationId: booking.organizationId,
+        trip: booking.id,
+        driverId: booking.driverId,
+        driver: booking.driver || 'BUKTRAMCO driver',
+        amount: settled.finalFare,
+        meterFare: settled.meterFare,
+        discount: settled.authorizedDiscount,
+        method: resolvedMethod,
+        cardBrand: cardMeta.cardBrand,
+        cardLast4: cardMeta.cardLast4,
+        paymentPhase: online ? 'phase2_gateway' : 'phase1_manual',
+        receiptRef: safeRef,
+        driverReceiptVerified: !online && driverReceiptVerified === true,
+        status: isDigitalOrCard ? 'pending-verify' : 'reconciled',
+        verifiedBy: isDigitalOrCard ? null : req.user.fullName,
+        verifiedAt: isDigitalOrCard ? null : booking.completedAtIso,
+        time: new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),
+      };
+      tx.integritySig = signTransactionIntegrity(tx);
+      s.ledger.unshift(tx);
 
       if (unit) {
         const nextBattery = Math.max(8, unit.battery - Math.max(2, Math.round(booking.distanceKm / 4)));
@@ -1066,7 +1170,7 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
         finalFare: settled.finalFare,
         paymentMethod: finalPayment,
       });
-      pushNotification(s, 'success', `${booking.id} completed (₱${settled.finalFare} via ${finalPayment}).`, booking.organizationId, 'all', booking.passengerUserId);
+      notifyBooking(s, 'success', `${booking.id} completed (₱${settled.finalFare} via ${finalPayment}).`, booking.organizationId, 'passenger', booking.passengerUserId);
       return { booking: presentBookingForClient(booking), payment: tx };
     });
 

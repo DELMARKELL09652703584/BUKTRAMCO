@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import { env } from './config/env.js';
+import { env, originAllowed } from './config/env.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
 import healthRoutes from './routes/health.js';
 import authRoutes from './routes/auth.js';
@@ -20,8 +20,6 @@ import supportRoutes from './routes/support.js';
 export function createApp() {
   const app = express();
 
-  const allowedOrigins = env.corsOrigin.split(',').map(s => s.trim()).filter(Boolean);
-
   if (env.nodeEnv === 'production') {
     app.set('trust proxy', 1);
     app.use((req, res, next) => req.secure || req.path === '/api/health'
@@ -34,10 +32,8 @@ export function createApp() {
   }));
   app.use(cors({
     origin(origin, callback) {
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin) || (env.nodeEnv !== 'production' && allowedOrigins.includes('*')) || origin === env.mobileOrigin) return callback(null, true);
-      if (['https://buktramco-admin.onrender.com', 'https://buktramco-user-driver.onrender.com', 'https://buktramco-dispatch.onrender.com'].includes(origin)) return callback(null, true);
-      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+      if (originAllowed(origin)) return callback(null, true);
+      return callback(Object.assign(new Error('Origin not permitted.'), { status: 403 }));
     },
     credentials: true,
   }));

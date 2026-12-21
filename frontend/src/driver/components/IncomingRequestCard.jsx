@@ -50,6 +50,12 @@ export default function IncomingRequestCard({
         </div>
       )}
 
+      {request.offerExpiresAtIso && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-1.5 text-[11.5px] font-semibold text-amber-900">
+          Response deadline: {new Date(request.offerExpiresAtIso).toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit' })} PHT
+        </div>
+      )}
+
       <RouteTimeline pickup={request.pickup} dropoff={request.dropoff} compact />
 
       {!driverOnline && (

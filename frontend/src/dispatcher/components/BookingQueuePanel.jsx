@@ -22,6 +22,7 @@ export default function BookingQueuePanel({
   selectedBooking,
   onSelectBooking,
   onAutoMatch,
+  onExpireOffer,
   onCancelBooking,
 }) {
   return (
@@ -73,6 +74,7 @@ export default function BookingQueuePanel({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-[#0b1f3a]">{b.id}</span>
                   <StatusBadge status={b.status} className="px-2 py-0.5 text-[11px]" />
+                  {b.isReassigned && <Badge variant="secondary" className="text-[10px] font-bold text-indigo-700">Reassigned</Badge>}
                   <Badge variant="outline" className="text-[11px] font-medium capitalize">{b.channel}</Badge>
                   {b.offlineBuffered && <Badge variant="warning" className="text-[10px]">Offline synced</Badge>}
                 </div>
@@ -98,11 +100,16 @@ export default function BookingQueuePanel({
               <div className="shrink-0 space-y-1.5 text-right">
                 <div className="text-base font-bold text-[#0b1f3a] tabular-nums">{peso(b.fare)}</div>
                 <div className="text-[11px] font-medium text-slate-500 tabular-nums">{b.distanceKm} km · {b.payment}</div>
-                {b.status === 'pending' && (
-                  <div className="flex justify-end gap-1 pt-0.5" onClick={e => e.stopPropagation()}>
+                {['pending', 'declined', 'timed_out'].includes(b.status) && (
+                  <div className="flex flex-wrap justify-end gap-1 pt-0.5" onClick={e => e.stopPropagation()}>
                     <Button size="sm" variant="secondary" onClick={() => onAutoMatch(b.id)} className="h-7 rounded-lg px-2.5 text-[10.5px] font-bold">
                       <Sparkles size={11} /> Auto-Match
                     </Button>
+                    {b.status === 'pending' && b.driverId && onExpireOffer && (
+                      <Button size="sm" variant="outline" onClick={() => onExpireOffer(b.id)} title="Expire timed-out driver offer" className="h-7 rounded-lg px-2 text-[10px] font-semibold text-amber-800 hover:bg-amber-50">
+                        Timeout
+                      </Button>
+                    )}
                     <Button size="sm" variant="ghost" onClick={() => onCancelBooking(b.id)} className="h-7 rounded-lg px-2 text-[10px] text-rose-700 hover:bg-rose-50">
                       <XCircle size={13} />
                     </Button>

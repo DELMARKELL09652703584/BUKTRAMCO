@@ -36,6 +36,7 @@ export default function RangeGuardPanel({
   manualDispatchFallback,
   fleet,
   chargingStations,
+  bookings = [],
   onPolicyUpdate,
   onAutoMatch,
   onAssignUnit,
@@ -85,8 +86,8 @@ export default function RangeGuardPanel({
 
           <div className="max-h-[340px] space-y-2 overflow-y-auto pr-1">
             {units.map(u => {
-              const canAssign = ['pending', 'declined'].includes(selectedBooking?.status) && u.eligible;
-              const canFallback = ['pending', 'declined'].includes(selectedBooking?.status) && !u.eligible && u.status === 'available' && manualDispatchFallback;
+              const canAssign = ['pending', 'declined', 'timed_out'].includes(selectedBooking?.status) && u.eligible;
+              const canFallback = ['pending', 'declined', 'timed_out'].includes(selectedBooking?.status) && !u.eligible && u.status === 'available' && manualDispatchFallback;
               return (
                 <div key={u.id} className={cn('flex items-center gap-3 rounded-xl border p-3 transition-colors', u.eligible ? 'border-slate-200 bg-white hover:bg-slate-50/70' : 'border-slate-100 bg-slate-50/70 opacity-80')}>
                   <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', u.eligible ? 'bg-[#eff6ff] text-[#2563eb]' : 'bg-slate-200/70 text-slate-500')}>
@@ -117,7 +118,7 @@ export default function RangeGuardPanel({
                   <div className="shrink-0 text-right">
                     {u.eligible ? (
                       <Button size="sm" disabled={!canAssign} onClick={() => onAssignUnit(u.id)} className="h-8.5 rounded-xl bg-[#2563eb] text-xs font-semibold text-white hover:bg-[#1d4ed8]">
-                        {!['pending', 'declined'].includes(selectedBooking?.status) ? 'Confirmed' : 'Assign'}
+                        {!['pending', 'declined', 'timed_out'].includes(selectedBooking?.status) ? 'Confirmed' : 'Assign'}
                       </Button>
                     ) : canFallback ? (
                       <Button size="sm" variant="outline" onClick={() => onRequestOverride(u)} className="h-8.5 rounded-xl border-amber-300 text-xs font-semibold text-amber-800 hover:bg-amber-50">
@@ -139,6 +140,7 @@ export default function RangeGuardPanel({
       <CorridorFleetMap
         fleet={fleet}
         chargingStations={chargingStations}
+        bookings={bookings}
         title="Live Fleet Map"
         description="Real-time EV units & charging hubs across Valencia and Malaybalay"
         rightTag="Sayre Hwy"

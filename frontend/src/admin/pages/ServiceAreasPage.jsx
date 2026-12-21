@@ -48,7 +48,7 @@ export default function ServiceAreasPage() {
           <CardTitle className="flex items-center gap-2">
             <MapPin size={17} className="text-[#2563eb]" /> Service Coverage &amp; Fare Tariffs
           </CardTitle>
-          <CardDescription>Adjust Valencia City and Malaybalay City flagdown &amp; per-kilometer rates, then click Save Rates to apply.</CardDescription>
+          <CardDescription>Valencia &amp; Malaybalay are active pilot corridors; Maramag, Don Carlos, and Quezon remain pending authority approval.</CardDescription>
         </CardHeader>
         <CardContent className="pt-4">
           <Table>

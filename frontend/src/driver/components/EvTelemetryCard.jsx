@@ -89,7 +89,7 @@ export default function EvTelemetryCard({
             ) : (
               <button
                 type="button"
-                disabled={Boolean(vehicle.tripId)}
+                disabled={Boolean(vehicle.tripId || vehicle.status === 'maintenance')}
                 onClick={onOpenCharging}
                 className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-[#2563eb] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1d4ed8] disabled:opacity-40 cursor-pointer"
               >

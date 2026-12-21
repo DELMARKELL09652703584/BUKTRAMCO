@@ -80,6 +80,22 @@ async function safeSelect(queryPromise) {
   return res;
 }
 
+async function safeFutureTableSelect(queryPromise) {
+  const res = await queryPromise;
+  if (res?.error && isMissingTableError(res.error)) return { data: [] };
+  if (res?.error) throw new Error(`Supabase query failed: ${res.error.message}`);
+  return res;
+}
+
+async function safeFutureTableUpsert(sb, table, rows, options) {
+  if (!rows || (Array.isArray(rows) && rows.length === 0)) return;
+  try {
+    await upsertRows(sb, table, rows, options);
+  } catch (err) {
+    if (!isMissingTableError(err)) throw err;
+  }
+}
+
 async function safeOptionalUpsert(sb, table, rows, options) {
   if (!rows || (Array.isArray(rows) && rows.length === 0)) return;
   try {
@@ -140,7 +156,7 @@ export async function readState() {
     payments, remittances, sessions, downtime, discounts, gpsLogs,
     feedback, notifications, auditLogs, governance,
     supportTicketsRes, refundsRes, chargingExpensesRes, complianceRes, licenseRes, savedPlacesRes,
-    bookingCardsRes, savedCardsRes,
+    bookingCardsRes, savedCardsRes, driverComplianceRes,
   ] = await Promise.all([
     sb.from('organizations').select('*').order('id'),
     sb.from('app_users').select('*').order('id'),
@@ -172,6 +188,7 @@ export async function readState() {
     safeSelect(sb.from('passenger_saved_places').select('*').order('created_at', { ascending: false })),
     safeSelect(sb.from('booking_payment_cards').select('*')),
     safeSelect(sb.from('passenger_saved_cards').select('*').order('created_at', { ascending: false })),
+    safeFutureTableSelect(sb.from('driver_compliance').select('*')),
   ]);
 
   const errors = [
@@ -194,6 +211,7 @@ export async function readState() {
   const vehicleRows = vehicles.data || [];
   const vehicleMap = new Map(vehicleRows.map(v => [v.id, v]));
   const complianceMap = new Map((complianceRes?.data || []).map(c => [c.vehicle_id, c]));
+  const driverComplianceMap = new Map((driverComplianceRes?.data || []).map(c => [c.driver_id, c]));
   const bookingCardMap = new Map((bookingCardsRes?.data || []).map(c => [c.booking_id, c]));
 
   return {
@@ -219,11 +237,17 @@ export async function readState() {
     })),
     drivers: (drivers.data || []).map(d => {
       const assignedVehicle = vehicleMap.get(d.assigned_vehicle_id);
+      const comp = driverComplianceMap.get(d.id);
       return {
         id: d.id,
         organizationId: d.organization_id,
         name: d.full_name,
         licenseNo: d.license_no,
+        licenseExpiry: comp?.license_expiry || '',
+        accreditationNo: comp?.accreditation_no || `BKM-ACC-${String(d.id).replace('DRV-', '')}`,
+        accreditationExpiry: comp?.accreditation_expiry || '',
+        suspended: Boolean(comp?.suspended ?? d.status === 'suspended'),
+        suspensionReason: comp?.suspension_reason || null,
         phoneMasked: d.phone_masked,
         unit: d.assigned_vehicle_id,
         online: d.is_online,
@@ -297,6 +321,8 @@ export async function readState() {
       const assignedVehicle = vehicleMap.get(b.assigned_vehicle_id);
       const cardMeta = bookingCardMap.get(b.id);
       const resolvedPayment = cardMeta?.card_brand === 'GCash' ? 'GCash' : b.payment_method;
+      const latestHistory = (statusHistory.data || []).find(h => h.booking_id === b.id);
+      const isTimedOutFallback = b.status === 'declined' && latestHistory?.to_status === 'timed_out';
       return {
         id: b.id, organization_id: undefined,
         organizationId: b.organization_id, passengerUserId: b.passenger_user_id,
@@ -304,13 +330,15 @@ export async function readState() {
         pickup: b.pickup_label, dropoff: b.dropoff_label, serviceAreaId: b.service_area_id,
         fare: b.final_fare_php ?? b.estimated_fare_php, meterFare: b.meter_fare_php,
         discount: b.authorized_discount_php, discountReason: b.discount_reason || 'None',
-        status: b.status, stage: b.stage, channel: b.channel, payment: resolvedPayment,
+        status: isTimedOutFallback ? 'timed_out' : b.status,
+        stage: isTimedOutFallback ? 'timed_out' : b.stage,
+        channel: b.channel, payment: resolvedPayment,
         cardBrand: cardMeta?.card_brand || null,
         cardLast4: cardMeta?.card_last4 || null,
         requestedAt: new Date(b.requested_at).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),
         requestedAtIso: b.requested_at, scheduledAtIso: b.scheduled_at, isScheduled: Boolean(b.is_scheduled),
         selectedDriverId: b.selected_driver_id || null,
-        driverResponse: b.driver_response || 'pending',
+        driverResponse: isTimedOutFallback ? 'timed_out' : (b.driver_response || 'pending'),
         driverRespondedAtIso: b.driver_responded_at || null,
         assignmentMode: b.assignment_mode || 'passenger_selected',
         matchedAtIso: b.matched_at, acceptedAtIso: b.accepted_at,
@@ -434,7 +462,13 @@ export function updateState(mutator) {
     const result = await mutator(state);
     if (result?.error || result?.deduplicated) return result;
     if (isSupabaseConfigured()) {
-      await syncToSupabase(changedRecords(original, state));
+      const changes = changedRecords(original, state);
+      if (changes.ledger.length === 1 && (result?.payment || result?.tx)) {
+        await commitRidePayment(changes);
+      } else if (!result?.checkoutUrl) {
+        // Checkout creation has its own conditional database claim.
+        await syncToSupabase(changes);
+      }
     } else {
       await persistLocalState(state);
     }
@@ -520,6 +554,73 @@ export function changedRecords(previous, current) {
     }
   }
   return changed;
+}
+
+function historyRow(h) {
+  return {
+    id: h.id, organization_id: h.organizationId || 'ORG-001', booking_id: h.bookingId,
+    from_status: h.fromStatus || null, to_status: h.toStatus,
+    changed_by_user_id: h.changedByUserId || null, changed_by_role: h.changedByRole,
+    note: h.note || null, changed_at: h.changedAt || new Date().toISOString(),
+  };
+}
+
+function paymentRow(p) {
+  return {
+    id: p.id, organization_id: p.organizationId || 'ORG-001', booking_id: p.trip,
+    driver_id: p.driverId || null, driver_name: p.driver,
+    meter_fare_php: Math.round(Number(p.meterFare ?? p.amount ?? 0)),
+    authorized_discount_php: Math.round(Number(p.discount || 0)),
+    amount_php: Math.round(Number(p.amount ?? 0)), method: p.method,
+    payment_phase: p.paymentPhase || 'phase1_manual',
+    receipt_reference: p.receiptRef || null, driver_receipt_verified: Boolean(p.driverReceiptVerified),
+    status: p.status, verified_by: p.verifiedBy || null, verified_at: p.verifiedAt || null,
+    ...(p.integritySig ? { integrity_sig: p.integritySig } : {}),
+    ...(p.checkoutId ? { checkout_id: p.checkoutId, checkout_url_enc: p.checkoutUrlEnc } : {}),
+  };
+}
+
+function notificationRow(n) {
+  return {
+    id: String(n.id), organization_id: n.organizationId || 'ORG-001', type: n.type,
+    target_role: n.targetRole || 'all', target_user_id: n.targetUserId || null,
+    message: n.text, is_read: Boolean(n.read), read_by: n.readBy || [], created_at: n.createdAt || new Date().toISOString(),
+  };
+}
+
+function auditRow(a) {
+  return {
+    id: a.id, organization_id: a.organizationId || 'ORG-001', actor_user_id: a.actorUserId || null,
+    actor_name: a.actorName, actor_role: a.actorRole, action: a.action,
+    entity_type: a.entityType, entity_id: a.entityId || null, details_json: a.details || {},
+    created_at: a.createdAt || new Date().toISOString(),
+  };
+}
+
+// Complete a trip or verify an existing payment through one PostgreSQL transaction.
+export async function commitRidePayment(changes, db = getSupabaseAdmin()) {
+  const [payment] = changes.ledger;
+  const [booking] = changes.bookings;
+  const [unit] = changes.fleet;
+  const [transition] = changes.bookingStatusHistory;
+  const { error } = await db.rpc('commit_ride_payment', {
+    fare: paymentRow(payment),
+    ride: booking ? {
+      id: booking.id, payment: booking.payment, discountReason: booking.discountReason,
+      completedAtIso: booking.completedAtIso, offlineBuffered: Boolean(booking.offlineBuffered),
+      cardBrand: booking.cardBrand, cardLast4: booking.cardLast4,
+    } : null,
+    vehicle: unit ? { id: unit.id, status: unit.status, battery: unit.battery, rangeKm: unit.rangeKm } : null,
+    transition: transition ? historyRow(transition) : null,
+    audit_entry: auditRow(changes.auditLogs[0]),
+    notice: notificationRow(changes.notifications[0]),
+  });
+  if (error) {
+    const conflict = ['23505', '23514', 'P0002'].includes(error.code);
+    const problem = new Error(conflict ? 'Ride or receipt changed. Refresh the trip before retrying.' : 'Payment could not be recorded.');
+    problem.status = conflict ? 409 : 503;
+    throw problem;
+  }
 }
 
 /** Persist rows in parent-first foreign key order. */
@@ -623,8 +724,40 @@ export async function syncToSupabase(state, sb = getSupabaseAdmin()) {
   }));
 
   // Stage 4: Operational parents (bookings, remittances, sessions, downtime, GPS logs)
+  async function upsertBookingsCompat() {
+    try {
+      await upsertRows(sb, 'bookings', bookingRows);
+    } catch (err) {
+      if (!/bookings_status_check|bookings_stage_check|bookings_driver_response_check|check constraint/i.test(String(err.message || ''))) throw err;
+      const fallbackRows = bookingRows.map(r => ({
+        ...r,
+        status: r.status === 'timed_out' ? 'declined' : r.status,
+        stage: r.stage === 'timed_out' ? 'declined' : r.stage,
+        driver_response: r.driver_response === 'timed_out' ? 'declined' : r.driver_response,
+      }));
+      await upsertRows(sb, 'bookings', fallbackRows);
+    }
+  }
+
+  async function upsertResponsesCompat() {
+    const rows = (state.bookingResponses || []).map(r => ({
+      id: r.id, organization_id: r.organizationId || 'ORG-001', booking_id: r.bookingId,
+      driver_id: r.driverId, response: r.response, reason: r.reason || null,
+      responded_at: r.respondedAt || new Date().toISOString(),
+    }));
+    try {
+      await upsertRows(sb, 'booking_responses', rows);
+    } catch (err) {
+      if (!/booking_responses_response_check|check constraint/i.test(String(err.message || ''))) throw err;
+      await upsertRows(sb, 'booking_responses', rows.map(r => ({
+        ...r,
+        response: r.response === 'timed_out' ? 'declined' : r.response,
+      })));
+    }
+  }
+
   await Promise.all([
-    upsertRows(sb, 'bookings', bookingRows),
+    upsertBookingsCompat(),
     upsertRows(sb, 'remittances', (state.remittances || []).map(r => ({
       id: r.id, organization_id: r.organizationId || 'ORG-001', driver_id: r.driverId,
       driver_name: r.driverName, shift_date: r.shiftDate, cash_collected_php: r.cashCollectedPhp,
@@ -673,41 +806,12 @@ export async function syncToSupabase(state, sb = getSupabaseAdmin()) {
       assigned_by_user_id: a.assignedByUserId || null, assigned_by_role: a.assignedByRole,
       created_at: a.createdAt || new Date().toISOString(),
     }))),
-    upsertRows(sb, 'booking_responses', (state.bookingResponses || []).map(r => ({
-      id: r.id, organization_id: r.organizationId || 'ORG-001', booking_id: r.bookingId,
-      driver_id: r.driverId, response: r.response, reason: r.reason || null,
-      responded_at: r.respondedAt || new Date().toISOString(),
-    }))),
-    upsertRows(sb, 'booking_status_history', (state.bookingStatusHistory || []).slice(0, 100).map(h => ({
-      id: h.id, organization_id: h.organizationId || 'ORG-001', booking_id: h.bookingId,
-      from_status: h.fromStatus || null, to_status: h.toStatus,
-      changed_by_user_id: h.changedByUserId || null, changed_by_role: h.changedByRole,
-      note: h.note || null, changed_at: h.changedAt || new Date().toISOString(),
-    }))),
-    upsertRows(sb, 'payments', (state.ledger || []).map(p => ({
-      id: p.id, organization_id: p.organizationId || 'ORG-001', booking_id: p.trip,
-      driver_id: p.driverId || null, driver_name: p.driver,
-      meter_fare_php: Math.round(Number(p.meterFare ?? p.amount ?? 0)),
-      authorized_discount_php: Math.round(Number(p.discount || 0)),
-      amount_php: Math.round(Number(p.amount ?? 0)), method: p.method,
-      payment_phase: p.paymentPhase || 'phase1_manual',
-      receipt_reference: p.receiptRef || null, driver_receipt_verified: Boolean(p.driverReceiptVerified),
-      status: p.status, verified_by: p.verifiedBy || null, verified_at: p.verifiedAt || null,
-      ...(p.integritySig ? { integrity_sig: p.integritySig } : {}),
-      ...(p.checkoutId ? { checkout_id: p.checkoutId, checkout_url_enc: p.checkoutUrlEnc } : {}),
-    }))),
+    upsertResponsesCompat(),
+    upsertRows(sb, 'booking_status_history', (state.bookingStatusHistory || []).slice(0, 100).map(historyRow)),
+    upsertRows(sb, 'payments', (state.ledger || []).map(paymentRow)),
     upsertRows(sb, 'trip_feedback', feedbackRows, { onConflict: 'booking_id' }),
-    upsertRows(sb, 'notifications', (state.notifications || []).slice(0, 40).map(n => ({
-      id: String(n.id), organization_id: n.organizationId || 'ORG-001', type: n.type,
-      target_role: n.targetRole || 'all', target_user_id: n.targetUserId || null,
-      message: n.text, is_read: Boolean(n.read), read_by: n.readBy || [], created_at: n.createdAt || new Date().toISOString(),
-    }))),
-    upsertRows(sb, 'audit_logs', (state.auditLogs || []).slice(0, 40).map(a => ({
-      id: a.id, organization_id: a.organizationId || 'ORG-001', actor_user_id: a.actorUserId || null,
-      actor_name: a.actorName, actor_role: a.actorRole, action: a.action,
-      entity_type: a.entityType, entity_id: a.entityId || null, details_json: a.details || {},
-      created_at: a.createdAt || new Date().toISOString(),
-    }))),
+    upsertRows(sb, 'notifications', (state.notifications || []).slice(0, 40).map(notificationRow)),
+    upsertRows(sb, 'audit_logs', (state.auditLogs || []).slice(0, 40).map(auditRow)),
   ]);
 
   await Promise.all([
@@ -731,6 +835,16 @@ export async function syncToSupabase(state, sb = getSupabaseAdmin()) {
       reference_no: e.referenceNo || null, notes: e.notes || null, recorded_by: e.recordedBy,
       created_at: e.createdAt || new Date().toISOString(),
     }))),
+    safeFutureTableUpsert(sb, 'driver_compliance', (state.drivers || []).map(d => ({
+      driver_id: d.id,
+      organization_id: d.organizationId || 'ORG-001',
+      accreditation_no: d.accreditationNo || null,
+      license_expiry: d.licenseExpiry || null,
+      accreditation_expiry: d.accreditationExpiry || null,
+      suspended: Boolean(d.suspended || d.status === 'suspended'),
+      suspension_reason: d.suspensionReason || null,
+      updated_at: new Date().toISOString(),
+    })), { onConflict: 'driver_id' }),
     safeOptionalUpsert(sb, 'vehicle_compliance', (state.fleet || []).map(v => ({
       vehicle_id: v.id,
       organization_id: v.organizationId || 'ORG-001',

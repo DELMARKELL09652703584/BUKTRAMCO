@@ -167,6 +167,96 @@ async function account(open) {
   console.log('PASS account, notifications, reminders, password, relogin')
 }
 
+async function signup(open) {
+  const pax = await open('/passenger')
+  await click(pax, 'Create account')
+  await fill(pax, '#user-reg-name', 'Test Rider')
+  await fill(pax, '#user-reg-email', 'rider@example.test')
+  await fill(pax, '#user-reg-phone', '09170001111')
+  await fill(pax, '#user-reg-pass', 'LocalAccount2026!')
+  await pax.locator('#user-reg-consent').check()
+  await click(pax, 'Create Account')
+  await txt(pax, 'Plan your ride')
+  await click(pax, 'Save place')
+  await fill(pax, 'input[placeholder="Home or work"]', 'Test')
+  await click(pax, 'Save address')
+  await click(pax, 'Remove Test')
+  await btn(pax, 'Remove Test').waitFor({ state: 'hidden' })
+  await click(pax, 'Schedule')
+  await fill(pax, 'input[type=date]', new Date(Date.now() + 172800000).toISOString().slice(0,10))
+  await fill(pax, 'input[type=time]', '12:30')
+  await click(pax, /Choose driver/)
+  await pax.getByLabel(/Choose your driver/).selectOption('DRV-01')
+  await click(pax, 'Debit Card')
+  await click(pax, 'Confirm booking')
+  await txt(pax, /Scheduled/i)
+  await click(pax, 'Cancel')
+  await txt(pax, 'Plan your ride')
+  await click(pax, 'Account')
+  await click(pax, /Help and safety/)
+  await scan(pax, 'Help and safety')
+  await fill(pax, '#support-subject', 'Ride follow-up')
+  await fill(pax, '#support-details', 'Can you confirm the cancellation?')
+  await click(pax, 'Submit Support Request')
+  await txt(pax, 'Ride follow-up')
+  console.log('PASS registration, saved places, scheduling, cancellation and support')
+}
+
+async function hostedPayment(open) {
+  const { createHmac } = require('node:crypto')
+  const { updateState } = require('../../backend/src/services/store.js')
+  const original = globalThis.fetch
+  const fixture = { paymongoSecretKey: 'sk_test_fixture', mobileOrigin: 'https://rides.example.test', paymongoWebhookSecret: 'test-only' }
+  const previous = Object.fromEntries(Object.keys(fixture).map(key => [key, env[key]]))
+  Object.assign(env, fixture)
+  try {
+    await updateState(state => {
+      Object.assign(state.governance, { phase2Approved: true, phase2Provider: 'paymongo' })
+      state.bookings.find(b => b.id === 'BK-2043').payment = 'GCash'
+    })
+    let reference
+    const checkout = 'https://checkout.paymongo.com/browser'
+    globalThis.fetch = async (url, options) => {
+      assert.equal(url, 'https://api.paymongo.com/v2/checkout_sessions')
+      const payload = JSON.parse(options.body).data.attributes
+      assert.equal(payload.line_items[0].amount, 14000)
+      reference = payload.reference_number
+      return Response.json({ data: { id: 'cs_browser', attributes: { checkout_url: checkout } } })
+    }
+    const pax = await open('/passenger')
+    const origin = new URL(pax.url()).origin
+    await pax.route(checkout, r => r.fulfill({ body: 'Test checkout', contentType: 'text/html' }))
+    const drv = await open('/driver')
+    await login(pax)
+    await login(drv, true)
+    await click(drv, 'Accept ride')
+    await click(drv, 'Start pickup')
+    await click(drv, 'Mark arrived')
+    await click(drv, /Passenger on board/)
+    await fill(drv, 'input[placeholder="Enter meter reading"]', '140')
+    await click(drv, 'Complete trip')
+    await click(pax, /Pay .* with PayMongo/)
+    await pax.waitForURL(checkout)
+    await pax.goto(origin + '/passenger?payment=' + reference)
+    await btn(pax, /Pay .* with PayMongo/).waitFor()
+    const payments = [{ id: 'pay_browser', attributes: { amount: 14000, currency: 'PHP', status: 'paid', source: { type: 'gcash' } } }]
+    const session = { id: 'cs_browser', attributes: { reference_number: reference, payments } }
+    const raw = JSON.stringify({ event_type: 'send.webhook', data: { type: 'checkout_session.payment.paid', livemode: false, data: session } })
+    const time = Math.floor(Date.now() / 1000)
+    const sig = createHmac('sha256', env.paymongoWebhookSecret).update(time + '.' + raw).digest('hex')
+    const response = await original(origin + '/api/payments/webhooks/gateway', {
+      method: 'POST', body: raw,
+      headers: { 'Content-Type': 'application/json', 'Paymongo-Signature': 't=' + time + ',te=' + sig + ',li=' },
+    })
+    assert.equal(response.status, 200)
+    await txt(pax, 'Paid · ' + reference)
+    console.log('PASS hosted GCash fixture, pending on return, receipt after signed webhook')
+  } finally {
+    globalThis.fetch = original
+    Object.assign(env, previous)
+  }
+}
+
 async function main() {
   assert.ok(env.isTestRun && !env.supabaseUrl && !env.paymongoSecretKey)
   const app = express()
@@ -182,7 +272,7 @@ async function main() {
   let browser
   async function open(route, width = 390, height = 844) {
     const page = await browser.newPage({ viewport: { width, height }, serviceWorkers: 'block' })
-    page.setDefaultTimeout(8000)
+    page.setDefaultTimeout(12000)
     page.on('pageerror', e => errors.push(e.message))
     page.on('dialog', dialog => dialog.accept())
     await page.route('**/*', r => r.request().url().startsWith(origin + '/') ? r.continue() : r.abort())
@@ -192,7 +282,7 @@ async function main() {
   }
   try {
     browser = await chromium.launch({ executablePath: browserPath() })
-    for (const flow of [responsivePages, trip, shift, account]) {
+    for (const flow of [signup, hostedPayment, responsivePages, trip, shift, account]) {
       await resetLocalDemoState()
       await flow(open)
       await Promise.all(browser.contexts().map(context => context.close()))

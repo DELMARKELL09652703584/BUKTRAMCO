@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { env } from '../config/env.js';
 import { getSupabaseAdmin } from '../config/supabase.js';
-import { decryptSensitiveValue, encryptSensitiveValue, signTransactionIntegrity } from './paymentCrypto.js';
+import { decryptSensitiveValue, encryptSensitiveValue, signTransactionIntegrity, transactionMatches } from './paymentCrypto.js';
 
 export const onlineMethods = ['Debit Card', 'Credit Card', 'GCash'];
 
@@ -78,12 +78,12 @@ export function verifySettlement(body, state) {
   const details = session?.attributes;
   const tx = state.ledger.find(item => item.checkoutId && item.checkoutId === session?.id);
   const booking = tx && state.bookings.find(b => b.id === tx.trip && b.organizationId === tx.organizationId);
-  const paid = details?.payments?.find?.(p => p.attributes?.status === 'paid');
+  const paid = Array.isArray(details?.payments) && details.payments.find(p => p?.attributes?.status === 'paid');
   const attrs = paid?.attributes;
   const live = env.paymongoSecretKey.startsWith('sk_live_');
   const expectedMethod = booking?.payment === 'GCash' ? 'gcash' : 'card';
   if (!tx || !booking || booking.status !== 'completed' || tx.paymentPhase !== 'phase2_gateway'
-      || details.reference_number !== tx.id || !/^pay_[\w-]+$/.test(paid?.id || '')
+      || !transactionMatches(tx) || tx.method !== booking.payment || details?.reference_number !== tx.id || !/^pay_[\w-]+$/.test(paid?.id || '')
       || attrs.amount !== tx.amount * 100 || attrs.currency !== 'PHP' || attrs.source?.type !== expectedMethod
       || (event.livemode ?? attrs.livemode) !== live || (attrs.livemode != null && attrs.livemode !== live)
       || tx.amount !== booking.fare || !onlineMethods.includes(booking.payment)) {

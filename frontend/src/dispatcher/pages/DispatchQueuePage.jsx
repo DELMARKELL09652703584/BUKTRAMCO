@@ -15,6 +15,7 @@ export default function DispatchQueuePage({
   selectedBooking,
   onSelectBooking,
   onAutoMatch,
+  onExpireOffer,
   onCancelBooking,
   policyDraft,
   requiredRangeKm,
@@ -22,6 +23,7 @@ export default function DispatchQueuePage({
   manualDispatchFallback,
   fleet,
   chargingStations,
+  bookings,
   onPolicyUpdate,
   onAssignUnit,
   onRequestOverride,
@@ -38,6 +40,7 @@ export default function DispatchQueuePage({
         selectedBooking={selectedBooking}
         onSelectBooking={onSelectBooking}
         onAutoMatch={onAutoMatch}
+        onExpireOffer={onExpireOffer}
         onCancelBooking={onCancelBooking}
       />
 
@@ -49,6 +52,7 @@ export default function DispatchQueuePage({
         manualDispatchFallback={manualDispatchFallback}
         fleet={fleet}
         chargingStations={chargingStations}
+        bookings={bookings}
         onPolicyUpdate={onPolicyUpdate}
         onAutoMatch={onAutoMatch}
         onAssignUnit={onAssignUnit}

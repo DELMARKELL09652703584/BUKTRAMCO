@@ -832,3 +832,104 @@ test('Passenger Cash & Major Card Payments (Debit Card & Credit Card) Booking, S
   const overRefund = await api(`/api/payments/${txId}/refund`, { method: 'POST', token: finToken, body: { amountPhp: 100, reason: 'Exceeds remaining 75' } });
   assert.equal(overRefund.status, 422);
 });
+
+test('Master Proposal compliance: offer timeout/reassignment, driver accreditation & suspension session revocation, and strict RBAC guards', async () => {
+  await resetLocalDemoState();
+  const paxAuth = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'alex.santos@passenger.ph', password: 'buktramco2026' },
+  });
+  const paxToken = paxAuth.data.token;
+  const dspAuth = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'dispatch@buktramco.ph', password: 'buktramco2026' },
+  });
+  const dspToken = dspAuth.data.token;
+  const omAuth = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'management@buktramco.ph', password: 'buktramco2026' },
+  });
+  const omToken = omAuth.data.token;
+  const fmAuth = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'fleet@buktramco.ph', password: 'buktramco2026' },
+  });
+  const fmToken = fmAuth.data.token;
+
+  // 1. Strict RBAC: Fleet Officer cannot cancel bookings (View Only on Bookings); Passenger cannot reset demo state
+  assert.equal((await api('/api/bookings/BK-2043/cancel', {
+    method: 'POST',
+    token: fmToken,
+    body: { reason: 'FM should not cancel bookings' },
+  })).status, 403);
+  assert.equal((await api('/api/admin/reset-demo', { method: 'POST', token: paxToken })).status, 403);
+
+  // 2. Offer timeout -> releases offer as timed_out -> Dispatch reassigns -> isReassigned: true
+  const reqRes = await api('/api/bookings', {
+    method: 'POST',
+    token: paxToken,
+    body: { pickup: 'Valencia City Plaza', dropoff: 'Aglayan', payment: 'Cash', selectedDriverId: 'DRV-02' },
+  });
+  assert.equal(reqRes.status, 201);
+  assert.ok(reqRes.data.booking.offerExpiresAtIso);
+  const bookingId = reqRes.data.booking.id;
+
+  const timedOutRes = await api(`/api/bookings/${bookingId}/timeout`, {
+    method: 'POST',
+    token: dspToken,
+  });
+  assert.equal(timedOutRes.status, 200);
+  assert.equal(timedOutRes.data.booking.status, 'timed_out');
+  assert.equal(timedOutRes.data.booking.driverResponse, 'timed_out');
+
+  const reassignedRes = await api(`/api/bookings/${bookingId}/assign`, {
+    method: 'POST',
+    token: dspToken,
+    body: { unitId: 'EV-01' },
+  });
+  assert.equal(reassignedRes.status, 200);
+  assert.equal(reassignedRes.data.booking.status, 'pending');
+  assert.equal(reassignedRes.data.booking.isReassigned, true);
+
+  // 3. Driver accreditation update & suspension immediately revokes active JWT session
+  const drvAuth = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'jessa.lim@buktramco.ph', password: 'buktramco2026' },
+  });
+  assert.equal(drvAuth.status, 200);
+  const drvToken = drvAuth.data.token;
+
+  const docRes = await api('/api/drivers/DRV-02', {
+    method: 'PATCH',
+    token: omToken,
+    body: { accreditationNo: 'BKM-ACC-002X', accreditationExpiry: '2028-09-30', licenseExpiry: '2029-01-15' },
+  });
+  assert.equal(docRes.status, 200);
+  assert.equal(docRes.data.driver.accreditationNo, 'BKM-ACC-002X');
+
+  const suspendRes = await api('/api/drivers/DRV-02', {
+    method: 'PATCH',
+    token: omToken,
+    body: { suspended: true, suspensionReason: 'Document verification hold' },
+  });
+  assert.equal(suspendRes.status, 200);
+  assert.equal(suspendRes.data.driver.status, 'suspended');
+  assert.equal(suspendRes.data.driver.online, false);
+
+  // Existing JWT must immediately fail with 401
+  assert.equal((await api('/api/bootstrap', { token: drvToken })).status, 401);
+
+  // Reactivating restores access cleanly
+  const reactivateRes = await api('/api/drivers/DRV-02', {
+    method: 'PATCH',
+    token: omToken,
+    body: { suspended: false },
+  });
+  assert.equal(reactivateRes.status, 200);
+  assert.equal(reactivateRes.data.driver.suspended, false);
+  const reLoginDrv = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'jessa.lim@buktramco.ph', password: 'buktramco2026' },
+  });
+  assert.equal(reLoginDrv.status, 200);
+});

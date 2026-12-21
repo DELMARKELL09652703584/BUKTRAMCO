@@ -147,7 +147,7 @@ router.post('/users', requireAuth, async (req, res, next) => {
       const digits = String(phone).replace(/\D/g, '').slice(-4) || '0000';
       const user = {
         id: `USR-${Date.now().toString(36).toUpperCase().slice(-5)}`,
-        organizationId: organizationId || req.user.organizationId,
+        organizationId: req.user.role === 'super_admin' ? (organizationId || req.user.organizationId) : req.user.organizationId,
         fullName: fullName.trim(),
         email: normalized,
         phoneMasked: phone.includes('*') ? phone : `+63 917 *** ${digits}`,
@@ -439,7 +439,7 @@ router.patch('/licensing', requireAuth, requirePermission('system.config.manage'
   }
 });
 
-router.post('/reset-demo', requireAuth, async (_req, res, next) => {
+router.post('/reset-demo', requireAuth, requirePermission('system.config.manage'), async (_req, res, next) => {
   try {
     if (isSupabaseConfigured()) {
       return res.status(400).json({ error: 'Reset demo is disabled while connected directly to Supabase.' });

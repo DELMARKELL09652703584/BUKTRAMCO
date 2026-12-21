@@ -1,9 +1,9 @@
-import { checkoutEnabled, openCheckout, validSignature, verifySettlement } from '../services/paymongo.js';
+import { checkoutEnabled, onlineMethods, openCheckout, validSignature, verifySettlement } from '../services/paymongo.js';
 import { broadcastEvent } from '../services/wsHub.js';
 import { Router } from 'express';
 import { env } from '../config/env.js';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
-import { cleanText, findProhibitedPaymentSecrets, signTransactionIntegrity } from '../services/paymentCrypto.js';
+import { cleanText, findProhibitedPaymentSecrets, signTransactionIntegrity, transactionMatches } from '../services/paymentCrypto.js';
 import { pushAudit, pushNotification, readState, updateState } from '../services/store.js';
 
 const router = Router();
@@ -42,6 +42,7 @@ router.post('/:id/refund', requireAuth, requirePermission('payments.reconcile.ow
     const result = await updateState(s => {
       const tx = s.ledger.find(item => item.id === req.params.id && item.organizationId === req.user.organizationId);
       if (!tx) return { status: 404, error: 'Payment entry not found.' };
+      if (!transactionMatches(tx)) return { status: 409, error: 'Payment record requires review.' };
       if (tx.status !== 'reconciled') return { status: 409, error: 'Only settled transactions can be refunded.' };
       if (!s.refunds) s.refunds = [];
       const priorRefunded = s.refunds
@@ -123,10 +124,15 @@ router.post('/:id/reconcile', requireAuth, requirePermission('payments.reconcile
     const result = await updateState(s => {
       const tx = s.ledger.find(item => item.id === req.params.id && item.organizationId === req.user.organizationId);
       if (!tx) return { status: 404, error: 'Payment entry not found.' };
+      if (!transactionMatches(tx)) return { status: 409, error: 'Payment record requires review.' };
       if (tx.status === 'reconciled') {
         return { status: 409, error: `Transaction ${tx.id} is already verified and reconciled.` };
       }
       if (tx.paymentPhase === 'phase2_gateway') return { status: 409, error: 'Awaiting provider verification.' };
+      if (tx.status !== 'pending-verify' || !/^[a-z0-9-]{4,64}$/i.test(tx.receiptRef || safeRef)
+          || (safeRef && !/^[a-z0-9-]{4,64}$/i.test(safeRef))) {
+        return { status: 409, error: 'Check the settlement status and merchant receipt reference.' };
+      }
       if (tx.driverReceiptVerified !== true) return { status: 409, error: 'Missing receipt verification.' };
       tx.status = 'reconciled';
       tx.verifiedAt = new Date().toISOString();
@@ -134,7 +140,7 @@ router.post('/:id/reconcile', requireAuth, requirePermission('payments.reconcile
       if (safeRef && !tx.receiptRef) tx.receiptRef = safeRef;
       tx.verifiedBy = req.user.fullName;
       tx.integritySig = signTransactionIntegrity(tx);
-      pushAudit(s, req.user, 'payment.reconcile', 'payment', tx.id, { trip: tx.trip, amount: tx.amount, receiptRef: tx.receiptRef });
+      pushAudit(s, req.user, 'payment.reconcile', 'payment', tx.id, { trip: tx.trip, amount: tx.amount, receiptRef: tx.receiptRef, verificationRef: safeRef || null });
       pushNotification(s, 'success', `Payment ${tx.id} (${tx.trip}) verified and reconciled by Finance.`, tx.organizationId, 'finance');
       return { payment: tx };
     });
@@ -155,7 +161,8 @@ router.post('/:id/checkout', requireAuth, async (req, res) => {
     const ride = tx && state.bookings.find(b => b.id === tx.trip && b.passengerUserId === req.user.id && b.organizationId === tx.organizationId);
     if (!ride) return { status: 404, error: 'Payment not found.' };
     if (!checkoutEnabled(state.governance)) return { status: 503, error: 'Online checkout is unavailable.' };
-    if (ride.status !== 'completed' || tx.status !== 'pending-verify' || tx.amount !== ride.fare
+    if (!onlineMethods.includes(ride.payment) || tx.method !== ride.payment || !transactionMatches(tx)
+        || ride.status !== 'completed' || tx.status !== 'pending-verify' || tx.amount !== ride.fare
         || !Number.isSafeInteger(tx.amount) || tx.amount < 1 || tx.paymentPhase !== 'phase2_gateway') {
       return { status: 409, error: 'This trip has no outstanding online fare.' };
     }

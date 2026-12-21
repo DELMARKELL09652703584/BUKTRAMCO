@@ -50,7 +50,7 @@ function defaultTabForRole(role, visibleIds) {
 export default function AdminApp({ initialTab = null }) {
   const {
     currentUser, strictAuthMode, adminProfile, setAdminProfile, stats, activity, fleet, drivers, bookings,
-    ledger, remittances, supportTickets, chargingStations, pilotMetrics, organizations, auditLogs,
+    ledger, remittances, supportTickets, chargingStations, chargingSessions, downtimeRecords, pilotMetrics, organizations, auditLogs,
     createOrganization, pushToast,
   } = useApp();
 
@@ -183,7 +183,7 @@ export default function AdminApp({ initialTab = null }) {
             onNavigate={setTab}
           />
         )}
-        {activeTab === 'map' && <CorridorFleetMap fleet={fleet} chargingStations={chargingStations} tall />}
+        {activeTab === 'map' && <CorridorFleetMap fleet={fleet} chargingStations={chargingStations} bookings={bookings} tall />}
         {activeTab === 'analytics' && (
           <AnalyticsReportsPage
             role={role}
@@ -191,6 +191,9 @@ export default function AdminApp({ initialTab = null }) {
             drivers={drivers}
             bookings={bookings}
             ledger={ledger}
+            chargingSessions={chargingSessions}
+            downtimeRecords={downtimeRecords}
+            supportTickets={supportTickets}
             canViewPayments={canViewPayments}
             pilotMetrics={pilotMetrics}
           />

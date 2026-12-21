@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Clock, KeyRound, ShieldAlert, UserPlus, Users, Wifi } from 'lucide-react';
+import { Ban, CheckCircle2, Clock, FileCheck2, KeyRound, ShieldAlert, UserPlus, Users, Wifi } from 'lucide-react';
 import { AddDriverModal, DriverAccountModal } from '@/admin/components/AdminModals.jsx';
 import { AdminEmptyState, AdminSearchInput, AdminSelect } from '@/admin/components/AdminPrimitives.jsx';
 import { useApp } from '@/app/context.jsx';
@@ -16,9 +16,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
 import { peso } from '@/lib/utils.js';
 
+function getDriverExpiryState(dateStr) {
+  if (!dateStr) return { label: 'Not set', variant: 'outline' };
+  const days = Math.ceil((new Date(dateStr).getTime() - Date.now()) / 86400000);
+  if (Number.isNaN(days)) return { label: dateStr, variant: 'outline' };
+  if (days < 0) return { label: `Expired (${dateStr})`, variant: 'destructive' };
+  if (days <= 30) return { label: `Due (${dateStr})`, variant: 'warning' };
+  return { label: dateStr, variant: 'success' };
+}
+
 /**
  * Cooperative Driver Roster management page with summary KPI strip,
- * Driver App credential provisioning, shift scheduling, EV unit assignment, and status toggles.
+ * Driver App credential provisioning, accreditation/expiry, shift scheduling, EV unit assignment, and suspension.
  */
 export default function DriversPage() {
   const { currentUser, adminProfile, drivers, users, fleet, createDriver, provisionDriverAccount, updateDriver, updateDriverAvailability } = useApp();
@@ -38,6 +47,10 @@ export default function DriversPage() {
   const [shiftDriver, setShiftDriver] = React.useState(null);
   const [shiftFrom, setShiftFrom] = React.useState('05:00');
   const [shiftUntil, setShiftUntil] = React.useState('22:00');
+  const [compDriver, setCompDriver] = React.useState(null);
+  const [accredNo, setAccredNo] = React.useState('');
+  const [accredExp, setAccredExp] = React.useState('');
+  const [licExp, setLicExp] = React.useState('');
   const [query, setQuery] = React.useState('');
 
   const driverAccountMap = React.useMemo(() => {
@@ -99,6 +112,24 @@ export default function DriversPage() {
     setShiftUntil(driver.availableUntil || '22:00');
   }
 
+  function openComplianceModal(driver) {
+    setCompDriver(driver);
+    setAccredNo(driver.accreditationNo || `BKM-ACC-${String(driver.id).replace('DRV-', '')}`);
+    setAccredExp(driver.accreditationExpiry || '');
+    setLicExp(driver.licenseExpiry || '');
+  }
+
+  async function handleSaveCompliance(e) {
+    e.preventDefault();
+    if (!compDriver) return;
+    await updateDriver(compDriver.id, {
+      accreditationNo: accredNo,
+      accreditationExpiry: accredExp,
+      licenseExpiry: licExp,
+    });
+    setCompDriver(null);
+  }
+
   async function handleSaveShift(e) {
     e.preventDefault();
     if (!shiftDriver) return;
@@ -153,7 +184,9 @@ export default function DriversPage() {
               <TableBody>
                 {filteredDrivers.map(d => {
                   const linkedUser = driverAccountMap.get(d.id);
-                  const accountSuspended = linkedUser && linkedUser.isActive === false;
+                  const accountSuspended = Boolean(d.suspended || d.status === 'suspended' || (linkedUser && linkedUser.isActive === false));
+                  const accBadge = getDriverExpiryState(d.accreditationExpiry);
+                  const licBadge = getDriverExpiryState(d.licenseExpiry);
                   return (
                     <TableRow key={d.id}>
                       <TableCell>
@@ -171,7 +204,33 @@ export default function DriversPage() {
                                 {accountSuspended ? 'Suspended' : (d.badgeLabel || 'Accredited')}
                               </Badge>
                             </div>
-                            <div className="text-[11px] font-medium text-slate-500">{d.id} · {d.licenseNo}</div>
+                            <div className="text-[11px] font-medium text-slate-500">
+                              {d.id} · {d.licenseNo} · Acc: {d.accreditationNo || `BKM-ACC-${String(d.id).replace('DRV-', '')}`}
+                            </div>
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              <Badge variant={licBadge.variant} className="px-1.5 py-0 text-[9.5px]">LIC {licBadge.label}</Badge>
+                              <Badge variant={accBadge.variant} className="px-1.5 py-0 text-[9.5px]">ACC {accBadge.label}</Badge>
+                            </div>
+                            {canManageDrivers && (
+                              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => openComplianceModal(d)}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10.5px] font-semibold text-[#2563eb] transition hover:bg-[#eff6ff] cursor-pointer"
+                                >
+                                  <FileCheck2 size={10} /> Docs &amp; Expiry
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => updateDriver(d.id, { suspended: !accountSuspended })}
+                                  className={accountSuspended
+                                    ? 'inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700 hover:bg-emerald-100 cursor-pointer'
+                                    : 'inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10.5px] font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer'}
+                                >
+                                  <Ban size={10} /> {accountSuspended ? 'Reactivate' : 'Suspend'}
+                                </button>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </TableCell>
@@ -300,6 +359,39 @@ export default function DriversPage() {
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="outline" onClick={() => setShiftDriver(null)}>Cancel</Button>
                 <Button type="submit">Save Shift Schedule</Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={Boolean(compDriver)} onOpenChange={open => { if (!open) setCompDriver(null); }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <FileCheck2 size={17} className="text-[#2563eb]" /> Driver Accreditation &amp; Expiry · {compDriver?.name}
+              </DialogTitle>
+              <DialogDescription>
+                Update cooperative accreditation number, LTO license expiry, and renewal dates for {compDriver?.id}.
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleSaveCompliance} className="space-y-3 text-xs">
+              <div>
+                <Label>Cooperative Accreditation No.</Label>
+                <Input value={accredNo} onChange={e => setAccredNo(e.target.value)} required className="mt-1 h-9.5 text-xs font-bold" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>LTO License Expiry</Label>
+                  <Input type="date" value={licExp} onChange={e => setLicExp(e.target.value)} className="mt-1 h-9.5 text-xs" />
+                </div>
+                <div>
+                  <Label>Accreditation Expiry</Label>
+                  <Input type="date" value={accredExp} onChange={e => setAccredExp(e.target.value)} className="mt-1 h-9.5 text-xs" />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={() => setCompDriver(null)}>Cancel</Button>
+                <Button type="submit">Save Document Records</Button>
               </div>
             </form>
           </DialogContent>

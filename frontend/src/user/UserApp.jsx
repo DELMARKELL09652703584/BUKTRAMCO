@@ -375,7 +375,10 @@ export default function UserApp() {
             preferredPayment={payment}
             setPreferredPayment={setPayment}
             onOpenQrModal={() => setQrModalOpen(true)}
-            onUseForBooking={() => setTab('home')}
+            onUseForBooking={() => {
+              pushToast(payment + ' selected for your next ride.');
+              setTab('home');
+            }}
           />
         )}
 

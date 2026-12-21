@@ -28,7 +28,7 @@ export default function BookingsPage() {
     const matchStatus = statusFilter === 'all'
       || (statusFilter === 'group_confirmed' && ['accepted', 'confirmed'].includes(b.status))
       || (statusFilter === 'group_active' && ['driver-en-route', 'arrived', 'in-progress'].includes(b.status))
-      || (statusFilter === 'group_closed' && ['declined', 'cancelled'].includes(b.status))
+      || (statusFilter === 'group_closed' && ['declined', 'timed_out', 'cancelled'].includes(b.status))
       || b.status === statusFilter;
     const matchText = `${b.id} ${b.passenger} ${b.pickup} ${b.dropoff} ${b.driver || ''} ${b.unit || ''}`
       .toLowerCase()
@@ -39,7 +39,7 @@ export default function BookingsPage() {
   const pendingCount = bookings.filter(b => b.status === 'pending').length;
   const confirmedCount = bookings.filter(b => ['accepted', 'confirmed'].includes(b.status)).length;
   const activeCount = bookings.filter(b => ['driver-en-route', 'arrived', 'in-progress'].includes(b.status)).length;
-  const declinedCancelledCount = bookings.filter(b => ['declined', 'cancelled'].includes(b.status)).length;
+  const declinedCancelledCount = bookings.filter(b => ['declined', 'timed_out', 'cancelled'].includes(b.status)).length;
 
   const inspectedHistory = inspectBooking
     ? bookingStatusHistory.filter(h => h.bookingId === inspectBooking.id)
@@ -82,9 +82,9 @@ export default function BookingsPage() {
         />
         <PortalStatCard
           icon={XCircle}
-          label="Declined / Cancelled"
+          label="Declined / Timed Out / Cancelled"
           value={declinedCancelledCount}
-          note="Closed without trip"
+          note="Closed or returned to queue"
           tone="rose"
           active={statusFilter === 'group_closed'}
           onClick={() => toggleGroupFilter('group_closed')}
@@ -109,7 +109,8 @@ export default function BookingsPage() {
               <option value="group_confirmed">Accepted / Confirmed</option>
               <option value="group_active">En Route / In Progress</option>
               <option value="completed">Completed</option>
-              <option value="group_closed">Declined / Cancelled</option>
+              <option value="timed_out">Timed Out</option>
+              <option value="group_closed">Declined / Timed Out / Cancelled</option>
             </AdminSelect>
             <AdminSelect aria-label="Filter by channel" value={channelFilter} onChange={e => setChannelFilter(e.target.value)}>
               <option value="all">All channels</option>
@@ -160,7 +161,10 @@ export default function BookingsPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-col items-start gap-1">
-                        <StatusBadge status={b.status} />
+                        <div className="flex flex-wrap items-center gap-1">
+                          <StatusBadge status={b.status} />
+                          {b.isReassigned && <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">Reassigned</span>}
+                        </div>
                         <span className="text-[11px] font-medium text-[#64748b]">
                           Driver: {b.driverResponse || 'pending'}
                         </span>
@@ -180,12 +184,12 @@ export default function BookingsPage() {
                         <Button size="sm" variant="outline" onClick={() => setInspectBooking(b)} className="h-8 rounded-lg px-2.5 text-xs font-bold">
                           Timeline
                         </Button>
-                        {canDispatch && ['pending', 'declined'].includes(b.status) && (
+                        {canDispatch && ['pending', 'declined', 'timed_out'].includes(b.status) && (
                           <Button size="sm" variant="secondary" onClick={() => autoMatchBooking(b.id)} title="Auto-match best EV" className="h-8 rounded-lg px-2.5 text-xs font-bold">
                             <Sparkles size={12} /> Match
                           </Button>
                         )}
-                        {canDispatch && ['pending', 'accepted', 'confirmed', 'declined'].includes(b.status) && (
+                        {canDispatch && ['pending', 'accepted', 'confirmed', 'declined', 'timed_out'].includes(b.status) && (
                           <Button size="sm" variant="ghost" onClick={() => cancelBooking(b.id, 'Cancelled by admin')} title="Cancel booking" className="h-8 rounded-lg px-2 text-rose-700 hover:bg-rose-50">
                             <XCircle size={14} />
                           </Button>

@@ -65,6 +65,9 @@ export default function TripReceiptCard({
           <span>Final fare</span>
           <span className="tabular-nums">{peso(trip.fare)}</span>
         </div>
+        <p className="border-t border-slate-200/80 pt-2 text-[11px] leading-snug text-slate-500">
+          Digital trip summary only — does not replace any legally required official invoice or receipt.
+        </p>
       </div>
 
       <div className="rounded-xl border border-[#e2e8f0] p-3">
