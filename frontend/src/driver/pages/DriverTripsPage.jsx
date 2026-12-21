@@ -45,7 +45,7 @@ export default function DriverTripsPage({
   return (
     <section className="ev-wide">
       <div className="ev-title"><h1>{activeRide ? 'Current trip' : 'My shift'}</h1>
-        <p>{activeDriver?.name || 'Driver'} · {driverOnline ? 'Online' : 'Offline'} · {pendingRequests.length} pending requests</p>
+        <p>{activeDriver?.name || 'Driver'} · {driverOnline ? 'Online' : 'Offline'} · {pendingRequests.length} pending request{pendingRequests.length === 1 ? '' : 's'}</p>
       </div>
       <div className="ev-grid">
         <div className="ev-stack">
@@ -115,7 +115,7 @@ export default function DriverTripsPage({
           </div>
           <div className="min-w-0">
             <div className="text-xs font-bold text-[#103e37]">Street Hail</div>
-            <div className="truncate text-[11px] text-[#506c66]">Log walk-in ride</div>
+            <div className="text-[11px] text-[#506c66]">Walk-in ride</div>
           </div>
         </button>
 
@@ -130,7 +130,7 @@ export default function DriverTripsPage({
           </div>
           <div className="min-w-0">
             <div className="text-xs font-bold text-[#103e37]">Downtime</div>
-            <div className="truncate text-[11px] text-[#506c66]">{vehicle?.status === 'maintenance' ? 'On hold' : 'Log hold / check'}</div>
+            <div className="text-[11px] text-[#506c66]">{vehicle?.status === 'maintenance' ? 'On hold' : 'Log a hold'}</div>
           </div>
         </button>
       </div>

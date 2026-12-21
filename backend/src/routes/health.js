@@ -15,6 +15,7 @@ router.get('/', (_req, res) => {
   res.json({
     ok: true,
     service: 'buktramco-ev-taxi-api',
+    release: process.env.RENDER_GIT_COMMIT?.slice(0, 7) || null,
     storageMode: getStorageMode(),
     postgisReady: true,
     ws: getWebSocketStats(),

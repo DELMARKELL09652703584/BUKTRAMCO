@@ -88,6 +88,7 @@ export default function ActiveRideTracker({
           <h3 className="mt-0.5 text-[15px] font-bold text-[#0b1f3a]">
             {trackingHeadline(currentStatus)}
           </h3>
+          {trip.pickupEtaMin > 0 && <p className="ev-hint mt-1">Estimated pickup in {trip.pickupEtaMin} min · Last known location</p>}
         </div>
         <StatusBadge status={currentStatus} className="shrink-0 px-2.5 py-0.5 text-[10.5px] font-semibold" />
       </div>
@@ -108,11 +109,12 @@ export default function ActiveRideTracker({
               : `Previous driver declined: ${trip.declineReason || 'Unavailable'}`}
           </div>
           {eligibleAlternatives.length > 0 ? (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Select
+                aria-label="Choose a replacement driver"
                 value={fallbackDriverId || eligibleAlternatives[0].id}
                 onChange={e => setFallbackDriverId(e.target.value)}
-                className="h-9 flex-1 bg-white text-xs font-semibold"
+                className="h-10 min-w-0 flex-[1_1_190px] bg-white text-xs font-semibold"
               >
                 {eligibleAlternatives.map(d => (
                   <option key={d.id} value={d.id}>{d.name} ({d.unit} · {d.battery}%)</option>
@@ -124,7 +126,7 @@ export default function ActiveRideTracker({
                 onClick={() => onSelectDriver(trip.id, fallbackDriverId || eligibleAlternatives[0].id)}
                 className="h-9 shrink-0 rounded-xl bg-[#2563eb] text-xs font-bold"
               >
-                Re-assign
+                Request driver
               </Button>
             </div>
           ) : (
@@ -139,11 +141,13 @@ export default function ActiveRideTracker({
 
       <CorridorMap
         interactive={false}
+        pickupName={trip.pickup}
+        dropoffName={trip.dropoff}
         pickupPin={pickupPin}
         dropoffPin={dropoffPin}
         assignedUnit={assignedUnit}
         distanceKm={trip.distanceKm}
-        overlayBanner={assignedUnit ? `${assignedUnit.id} Last location` : 'Assigned Route'}
+        overlayBanner={assignedUnit ? `${assignedUnit.id} Last location` : 'Route preview'}
         heightClass="h-[170px]"
       />
 

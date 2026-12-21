@@ -46,6 +46,7 @@ export default function BookingForm({
             {driverCards.map(d => <option key={d.id} value={d.id} disabled={!d.eligible}>{d.name} · {d.eligible ? d.vehicleModel + ' • ' + d.plate : 'Unavailable'}</option>)}
           </select>
         </label>
+        {!scheduled && effectiveSelectedDriver?.etaMin > 0 && <p className="ev-hint">Estimated pickup in {effectiveSelectedDriver.etaMin} min</p>}
         <PaymentChoices value={payment} onChange={setPayment} onGuide={onOpenQrModal}/>
         <label className="ev-field">Discount
           <select value={discountNote} onChange={e => setDiscountNote(e.target.value)}>
@@ -86,7 +87,7 @@ export default function BookingForm({
       {!ready || outsidePilot || invalidTime ? <p role="alert" className="ev-warning">{invalidTime ? 'Choose a future pickup time.' : outsidePilot ? 'Choose a stop in Valencia or Malaybalay for the pilot.' : 'Choose two different stops.'}</p> :
         quoteError || isOffline ? <div role="alert" className="ev-warning">{isOffline ? 'Connect to the internet to check availability.' : <>{quoteError} <button type="button" className="ev-link" onClick={onRetryQuote}>Try again</button></>}</div> :
         <div className="ev-row bg-emerald-50 rounded-xl p-4" role="status"><div><strong>Estimated fare</strong>
-          <small className="ev-hint">{estDistanceKm ? `${estDistanceKm} km · ~${Math.max(4, Math.round(estDistanceKm * 2.2))} min ETA · Meter range ${peso(fareEstimate)}–${peso(fareEstimate + 15)}` : 'Checking your route…'}</small></div>
+          <small className="ev-hint">{estDistanceKm ? `${estDistanceKm} km · ~${Math.max(4, Math.round(estDistanceKm * 2.2))} min ride · Meter range ${peso(fareEstimate)}–${peso(fareEstimate + 15)}` : 'Checking your route…'}</small></div>
           <strong className="text-2xl">{fareEstimate ? peso(fareEstimate) : '—'}</strong></div>}
       {ready && !eligibleDriversCount && fareEstimate && <p className="ev-warning">No driver available for this route and time. Try a later pickup.</p>}
       <button className="ev-primary" type="submit" disabled={!valid || submitting || saving}>{submitting ? 'Sending request…' : review ? 'Confirm booking' : 'Choose driver & payment'}<ArrowRight size={18}/></button>

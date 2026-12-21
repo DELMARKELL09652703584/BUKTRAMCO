@@ -21,10 +21,10 @@ export default function IncomingRequestCard({
         <div className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#2563eb]" />
           <span className="text-xs font-bold text-[#0b1f3a]">
-            New Ride Request · {request.id}
+            New Ride Request <span className="block font-medium text-slate-600">{request.id}</span>
           </span>
         </div>
-        <StatusBadge status="pending" className="px-2.5 py-0.5 text-[10px] font-semibold" />
+        <StatusBadge status="pending" className="shrink-0 whitespace-nowrap px-2.5 py-0.5 text-[10px] font-semibold" />
       </div>
 
       <div className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-slate-50/75 p-3">
@@ -35,7 +35,7 @@ export default function IncomingRequestCard({
             {request.isScheduled ? 'Scheduled booking' : 'Immediate pickup'}
           </div>
         </div>
-        <div className="shrink-0 text-right">
+        <div className="max-w-[42%] shrink-0 text-right">
           <div className="text-lg font-extrabold text-[#2563eb] tabular-nums">{peso(request.fare)}</div>
           <div className="text-[10.5px] font-semibold text-slate-500 tabular-nums">
             {request.distanceKm} km · {request.payment}
@@ -52,7 +52,7 @@ export default function IncomingRequestCard({
 
       {request.offerExpiresAtIso && (
         <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-1.5 text-[11.5px] font-semibold text-amber-900">
-          Response deadline: {new Date(request.offerExpiresAtIso).toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit' })} PHT
+          Respond by {new Date(request.offerExpiresAtIso).toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit' })} PHT
         </div>
       )}
 
@@ -60,7 +60,7 @@ export default function IncomingRequestCard({
 
       {!driverOnline && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">
-          Tap &ldquo;Go Online&rdquo; at the top right to accept this booking.
+          Go online to accept this booking.
         </p>
       )}
 

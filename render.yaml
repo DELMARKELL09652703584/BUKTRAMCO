@@ -30,6 +30,8 @@ services:
         sync: false
       - key: REQUIRE_REGISTRATION_OTP
         value: 'false'
+      - key: CORS_ORIGIN
+        value: https://buktramco-admin.onrender.com,https://buktramco-dispatch.onrender.com,https://buktramco-user-driver.onrender.com
       - key: MOBILE_ORIGIN
         value: https://buktramco-user-driver.onrender.com
       - key: PAYMONGO_SECRET_KEY

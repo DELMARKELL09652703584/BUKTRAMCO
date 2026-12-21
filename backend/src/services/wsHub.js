@@ -1,5 +1,7 @@
 import { WebSocketServer } from 'ws';
 import jwt from 'jsonwebtoken';
+import { readAccount } from './store.js';
+import { sessionIsCurrent } from './session.js';
 import { env, originAllowed } from '../config/env.js';
 
 let wss = null;
@@ -8,7 +10,8 @@ const clients = new Set();
 export function initWebSocketHub(server) {
   wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 
-  wss.on('connection', (ws, req) => {
+  wss.on('connection', async (ws, req) => {
+    ws.on('error', () => ws.terminate());
     if (!originAllowed(req.headers.origin)) return ws.close(1008, 'Origin not permitted');
     if (env.nodeEnv === 'production' && !req.socket.encrypted && req.headers['x-forwarded-proto'] !== 'https') {
       return ws.close(1008, 'Secure connection required');
@@ -19,6 +22,9 @@ export function initWebSocketHub(server) {
       const token = req.headers['sec-websocket-protocol']?.split(',')[1]?.trim() || (env.nodeEnv !== 'production' && url.searchParams.get('token'));
       if (token) {
         const decoded = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] });
+        const account = await readAccount(decoded.sub);
+        if (!sessionIsCurrent(account, decoded)) return ws.close(1008, 'Sign in required');
+        ws.sessionClaims = decoded;
         clientMeta = {
           userId: decoded.sub, driverId: decoded.driverId, expires: decoded.exp,
           role: decoded.role,
@@ -30,6 +36,7 @@ export function initWebSocketHub(server) {
       // The authorization check below rejects invalid and missing sessions.
     }
 
+    if (ws.readyState !== 1) return;
     if (!clientMeta.userId) return ws.close(1008, 'Sign in required');
     ws.clientMeta = clientMeta;
     clients.add(ws);
@@ -51,12 +58,22 @@ export function initWebSocketHub(server) {
       }
     });
 
+    const expiry = setTimeout(() => ws.close(1008, 'Session expired'), clientMeta.expires * 1000 - Date.now());
     ws.on('close', () => {
+      clearTimeout(expiry);
       clients.delete(ws);
     });
   });
 
   return wss;
+}
+
+export function closeRevokedSessions(users) {
+  if (!clients.size) return;
+  const byId = new Map(users.map(user => [user.id, user]));
+  for (const ws of clients) {
+    if (!sessionIsCurrent(byId.get(ws.clientMeta.userId), ws.sessionClaims)) ws.close(1008, 'Session changed');
+  }
 }
 
 export function broadcastEvent(event, payload = {}) {

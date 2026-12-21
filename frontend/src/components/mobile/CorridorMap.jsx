@@ -163,8 +163,8 @@ function useCorridorMapInstance(mapElRef, {
       fitKeyRef.current = fitKey;
       map.fitBounds(fitPoints, {
         animate: false,
-        paddingTopLeft: fullScreen ? [44, 56] : [28, 48],
-        paddingBottomRight: fullScreen ? [44, 56] : [28, 44],
+        paddingTopLeft: fullScreen ? [68, 56] : [44, 48],
+        paddingBottomRight: fullScreen ? [68, 56] : [44, 44],
         maxZoom: 14,
       });
     }
@@ -205,20 +205,26 @@ function FullScreenCorridorOverlay({
     onLandmarkClick,
   });
 
-  useEffect(() => {
-    function handleKeyDown(e) {
-      if (e.key === 'Escape') onClose();
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  const dialogRef = useRef(null);
+  React.useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
 
   const content = (
-    <div
+    <dialog
+      ref={dialogRef}
+      onCancel={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Full screen corridor map"
-      className="fixed inset-0 z-[999] flex flex-col bg-slate-100"
+      className="fixed inset-0 z-[999] m-0 h-dvh w-full max-h-none max-w-none flex flex-col border-0 bg-slate-100 p-0"
     >
       {/* Top Floating Bar */}
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3.5 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] shadow-xs backdrop-blur-md">
@@ -232,7 +238,7 @@ function FullScreenCorridorOverlay({
               return (
                 <button
                   type="button"
-                  key={mode.id}
+                  key={mode.id} aria-pressed={active}
                   onClick={() => onPinTargetChange?.(mode.id)}
                   className={cn(
                     'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer',
@@ -312,7 +318,7 @@ function FullScreenCorridorOverlay({
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 
   if (typeof document === 'undefined') return content;
@@ -378,7 +384,7 @@ export default function CorridorMap({
                 onClick={() => setFullScreen(true)}
                 title="Expand map full screen"
                 aria-label="Expand map full screen"
-                className="inline-flex h-7 items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 text-[10.5px] font-semibold text-[#0b1f3a] transition hover:bg-slate-100 cursor-pointer"
+                className="inline-flex h-9 items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 text-[10.5px] font-semibold text-[#0b1f3a] transition hover:bg-slate-100 cursor-pointer"
               >
                 <Maximize2 size={11} className="text-[#2563eb]" />
                 <span>Full</span>
@@ -401,7 +407,7 @@ export default function CorridorMap({
                   return (
                     <button
                       type="button"
-                      key={mode.id}
+                      key={mode.id} aria-pressed={active}
                       onClick={() => onPinTargetChange?.(mode.id)}
                       className={cn(
                         'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer',
@@ -420,10 +426,10 @@ export default function CorridorMap({
                 onClick={() => setFullScreen(true)}
                 title="Expand map full screen"
                 aria-label="Expand map full screen"
-                className="pointer-events-auto inline-flex h-7.5 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-white/95 px-2.5 text-[11px] font-semibold text-[#0b1f3a] shadow-sm backdrop-blur-sm transition hover:bg-white active:scale-95 cursor-pointer"
+                className="pointer-events-auto inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-white/95 px-2.5 text-[11px] font-semibold text-[#0b1f3a] shadow-sm backdrop-blur-sm transition hover:bg-white active:scale-95 cursor-pointer"
               >
                 <Maximize2 size={11} className="text-[#2563eb]" />
-                <span>Full screen</span>
+                <span className="max-[420px]:hidden">Full screen</span>
               </button>
             </div>
           )}
@@ -443,7 +449,7 @@ export default function CorridorMap({
               className="absolute right-2.5 top-2.5 z-[400] inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#0b1f3a] shadow-md backdrop-blur-sm transition hover:bg-white active:scale-95 cursor-pointer"
             >
               <Maximize2 size={11} className="text-[#2563eb]" />
-              <span>Full screen</span>
+              <span className="max-[420px]:hidden">Full screen</span>
             </button>
           )}
 

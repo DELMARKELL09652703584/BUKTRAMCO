@@ -9,7 +9,7 @@ export default function UserHomePage({ firstName, showTracking, showReceipt, can
   const { ledger, bookings } = useApp();
   const due = ledger.filter(t => t.status === 'pending-verify' && t.paymentPhase === 'phase2_gateway');
   return <section className="ev-wide">
-    <div className="ev-row ev-title">
+    <div className="ev-row ev-title ev-ride-title">
       <div><h1>{trip ? showReceipt ? 'Trip summary' : 'Your ride' : 'Hi, ' + firstName}</h1>
         <p>{trip ? trip.pickup + ' → ' + trip.dropoff : 'Where are you headed?'}</p></div>
       <button type="button" className="ev-secondary text-rose-800" onClick={onOpenSafety}><ShieldCheck size={18}/>Safety</button>

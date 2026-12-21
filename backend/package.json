@@ -18,5 +18,8 @@
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
   }
 }

@@ -270,3 +270,14 @@ export function validateAndNormalizePayment({
     gcashPhoneMasked: null,
   };
 }
+
+export function presentSavedCard(card) {
+  if (!card) return card;
+  const { id, userId, cardType, cardBrand, cardLast4, isDefault } = card;
+  const masked = '•••• ' + cardLast4;
+  // Old generated labels could contain a name or expiration date.
+  const generated = /••••|\b\d{2}\/\d{2}\b/.test(card.label || '');
+  const label = !generated && card.label ? card.label : cardBrand + ' ' + masked;
+  return { id, userId, cardType, cardBrand, cardLast4, isDefault: Boolean(isDefault), label,
+    gcashPhoneMasked: cardType === 'GCash' ? masked : null };
+}

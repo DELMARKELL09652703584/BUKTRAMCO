@@ -45,10 +45,19 @@ export const env = {
   backendRoot,
 };
 
+// Existing standalone services do not automatically pick up Blueprint env changes.
+const renderPortals = new Set([
+  'https://buktramco-admin.onrender.com',
+  'https://buktramco-dispatch.onrender.com',
+  'https://buktramco-user-driver.onrender.com',
+]);
+
 export function originAllowed(origin) {
   if (!origin) return true;
   const origins = env.corsOrigin.split(',').map(s => s.trim()).filter(Boolean);
   if (env.nodeEnv === 'production' && !origin.startsWith('https://')) return false;
+  if (env.nodeEnv === 'production' && process.env.RENDER_EXTERNAL_HOSTNAME === 'buktramco-api.onrender.com'
+      && renderPortals.has(origin)) return true;
   return origins.includes(origin) || origin === env.mobileOrigin
     || (env.nodeEnv !== 'production' && origins.includes('*'));
 }

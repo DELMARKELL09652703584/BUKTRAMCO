@@ -81,7 +81,7 @@ export default function UserApp() {
   const showReceipt = activePassengerTrip?.status === 'completed';
   const showTracking = Boolean(activePassengerTrip && !showReceipt);
   const assignedUnit = ['confirmed','accepted','driver-en-route','arrived','in-progress'].includes(activePassengerTrip?.status)
-    ? fleet.find(v => v.id === activePassengerTrip.unit) : null;
+    ? fleet.find(v => v.id === activePassengerTrip.unit && v.plate) : null;
   const passengerPayments = ledger.filter(tx => passengerTrips.some(b => b.id === tx.trip));
   const routePickup = activePassengerTrip?.pickup || pickup;
   const routeDropoff = activePassengerTrip?.dropoff || dropoff;

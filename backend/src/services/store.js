@@ -5,6 +5,7 @@ import path from 'node:path';
 import { env } from '../config/env.js';
 import { getSupabaseAdmin, isSupabaseConfigured } from '../config/supabase.js';
 import { createSeedState } from '../data/seedState.js';
+import { closeRevokedSessions } from './wsHub.js';
 import { dispatchNotification, notifyAfterSave } from './notificationService.js';
 
 const DATA_DIR = path.join(env.backendRoot, 'data');
@@ -71,6 +72,15 @@ function isMissingTableError(err) {
     || /could not find the table|does not exist|schema cache/i.test(err.message || '');
 }
 
+// During a rolling schema upgrade, let accounts sign in on the pre-009 schema.
+// Never treat a network failure or an access error as an absent table.
+export async function readDriverCompliance(db) {
+  const result = await db.from('driver_compliance').select('*');
+  if (['PGRST205', '42P01'].includes(result.error?.code)) return { data: [], unavailable: true };
+  if (result.error) throw new Error('Could not read driver compliance.');
+  return result;
+}
+
 async function safeSelect(queryPromise) {
   const res = await queryPromise;
   if (res?.error && (env.nodeEnv === 'production' || !isMissingTableError(res.error))) throw new Error('Could not read the required Supabase table.');
@@ -78,22 +88,6 @@ async function safeSelect(queryPromise) {
     return { data: [] };
   }
   return res;
-}
-
-async function safeFutureTableSelect(queryPromise) {
-  const res = await queryPromise;
-  if (res?.error && isMissingTableError(res.error)) return { data: [] };
-  if (res?.error) throw new Error(`Supabase query failed: ${res.error.message}`);
-  return res;
-}
-
-async function safeFutureTableUpsert(sb, table, rows, options) {
-  if (!rows || (Array.isArray(rows) && rows.length === 0)) return;
-  try {
-    await upsertRows(sb, table, rows, options);
-  } catch (err) {
-    if (!isMissingTableError(err)) throw err;
-  }
 }
 
 async function safeOptionalUpsert(sb, table, rows, options) {
@@ -139,6 +133,22 @@ export async function clearSupabaseAuditLogs() {
   if (error) {
     throw new Error(`Supabase audit log clear failed: ${error.message}`);
   }
+}
+
+function accountFromRow(u) {
+  return {
+    id: u.id, organizationId: u.organization_id, fullName: u.full_name, email: u.email,
+    phoneMasked: u.phone_masked, role: u.role, driverId: u.driver_id,
+    passwordHash: u.password_hash, ra10173ConsentAt: u.ra10173_consent_at, isActive: u.is_active,
+  };
+}
+
+export async function readAccount(userId) {
+  const db = getSupabaseAdmin();
+  if (!db) return (await ensureLocalState()).users.find(user => user.id === userId);
+  const { data, error } = await db.from('app_users').select('*').eq('id', userId).maybeSingle();
+  if (error) throw new Error('Account lookup unavailable.');
+  return data ? accountFromRow(data) : null;
 }
 
 /**
@@ -188,7 +198,7 @@ export async function readState() {
     safeSelect(sb.from('passenger_saved_places').select('*').order('created_at', { ascending: false })),
     safeSelect(sb.from('booking_payment_cards').select('*')),
     safeSelect(sb.from('passenger_saved_cards').select('*').order('created_at', { ascending: false })),
-    safeFutureTableSelect(sb.from('driver_compliance').select('*')),
+    readDriverCompliance(sb),
   ]);
 
   const errors = [
@@ -215,15 +225,12 @@ export async function readState() {
   const bookingCardMap = new Map((bookingCardsRes?.data || []).map(c => [c.booking_id, c]));
 
   return {
+    driverComplianceAvailable: !driverComplianceRes.unavailable,
     organizations: (orgs.data || []).map(o => ({
       id: o.id, name: o.name, region: o.region, units: o.unit_count, members: o.member_count,
       status: o.pilot_status, scope: o.scope_label,
     })),
-    users: (users.data || []).map(u => ({
-      id: u.id, organizationId: u.organization_id, fullName: u.full_name, email: u.email,
-      phoneMasked: u.phone_masked, role: u.role, driverId: u.driver_id,
-      passwordHash: u.password_hash, ra10173ConsentAt: u.ra10173_consent_at, isActive: u.is_active,
-    })),
+    users: (users.data || []).map(accountFromRow),
     serviceAreas: (areas.data || []).map(a => ({
       id: a.id, organizationId: a.organization_id, name: a.name, municipality: a.municipality,
       authorityStatus: a.authority_status, authorityNote: a.authority_note,
@@ -472,6 +479,7 @@ export function updateState(mutator) {
     } else {
       await persistLocalState(state);
     }
+    if (!isDeepStrictEqual(original.users, state.users)) closeRevokedSessions(state.users);
     for (const n of state.notifications) {
       if (!previous.has(n.id)) notifyAfterSave(n);
     }
@@ -516,6 +524,7 @@ export async function restoreBackupSnapshot(snapshot) {
   } else {
     await persistLocalState(snapshot.data);
   }
+  closeRevokedSessions(snapshot.data.users || []);
   return snapshot.data;
 }
 
@@ -553,6 +562,17 @@ export function changedRecords(previous, current) {
       changed[key] = values;
     }
   }
+  if (previous.driverComplianceAvailable === false) {
+    changed.driverComplianceAvailable = false;
+    const existing = new Map(previous.drivers.map(driver => [driver.id, driver]));
+    for (const driver of changed.drivers) {
+      const prior = existing.get(driver.id);
+      const fields = ['accreditationNo', 'licenseExpiry', 'accreditationExpiry', 'suspended', 'suspensionReason'];
+      if (!prior || fields.some(field => driver[field] !== prior[field])) {
+        throw Object.assign(new Error('Driver compliance changes require the database upgrade.'), { status: 503 });
+      }
+    }
+  }
   return changed;
 }
 
@@ -588,6 +608,17 @@ function notificationRow(n) {
   };
 }
 
+async function upsertNotifications(db, notices) {
+  if (!notices.length) return;
+  const rows = notices.map(notificationRow);
+  if (!rows.some(row => row.read_by.length)) {
+    // New messages can rely on the column default. This also preserves existing
+    // read receipts when an older deployment updates an unrelated field.
+    return upsertRows(db, 'notifications', rows.map(({ read_by: _readBy, ...row }) => row));
+  }
+  return upsertRows(db, 'notifications', rows);
+}
+
 function auditRow(a) {
   return {
     id: a.id, organization_id: a.organizationId || 'ORG-001', actor_user_id: a.actorUserId || null,
@@ -616,6 +647,9 @@ export async function commitRidePayment(changes, db = getSupabaseAdmin()) {
     notice: notificationRow(changes.notifications[0]),
   });
   if (error) {
+    if (error.code === 'PGRST202') {
+      throw Object.assign(new Error('Settlement unavailable. Contact dispatch before collecting a payment.'), { status: 503 });
+    }
     const conflict = ['23505', '23514', 'P0002'].includes(error.code);
     const problem = new Error(conflict ? 'Ride or receipt changed. Refresh the trip before retrying.' : 'Payment could not be recorded.');
     problem.status = conflict ? 409 : 503;
@@ -810,7 +844,7 @@ export async function syncToSupabase(state, sb = getSupabaseAdmin()) {
     upsertRows(sb, 'booking_status_history', (state.bookingStatusHistory || []).slice(0, 100).map(historyRow)),
     upsertRows(sb, 'payments', (state.ledger || []).map(paymentRow)),
     upsertRows(sb, 'trip_feedback', feedbackRows, { onConflict: 'booking_id' }),
-    upsertRows(sb, 'notifications', (state.notifications || []).slice(0, 40).map(notificationRow)),
+    upsertNotifications(sb, (state.notifications || []).slice(0, 40)),
     upsertRows(sb, 'audit_logs', (state.auditLogs || []).slice(0, 40).map(auditRow)),
   ]);
 
@@ -835,7 +869,7 @@ export async function syncToSupabase(state, sb = getSupabaseAdmin()) {
       reference_no: e.referenceNo || null, notes: e.notes || null, recorded_by: e.recordedBy,
       created_at: e.createdAt || new Date().toISOString(),
     }))),
-    safeFutureTableUpsert(sb, 'driver_compliance', (state.drivers || []).map(d => ({
+    state.driverComplianceAvailable !== false && safeOptionalUpsert(sb, 'driver_compliance', (state.drivers || []).map(d => ({
       driver_id: d.id,
       organization_id: d.organizationId || 'ORG-001',
       accreditation_no: d.accreditationNo || null,

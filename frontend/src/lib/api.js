@@ -11,6 +11,7 @@ export function getStoredToken() {
 
 export function setStoredToken(token) {
   try {
+    if (token !== getStoredToken()) sessionStorage.removeItem(OFFLINE_QUEUE_KEY);
     if (token) sessionStorage.setItem(TOKEN_KEY, token);
     else sessionStorage.removeItem(TOKEN_KEY);
   } catch {
@@ -18,98 +19,59 @@ export function setStoredToken(token) {
   }
 }
 
-// Authenticated offline buffer seal so buffered GPS/stage payloads are never written in plain JSON.
-function offlineKeySeed() {
-  const token = getStoredToken();
-  const payload = token.split('.')[1];
-  if (!payload) return null;
-  try {
-    const { sub } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-    if (!sub) return null;
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'buktramco';
-    return { sub, secret: `buktramco-buf:${sub}:${origin}:${token.slice(-12)}` };
-  } catch {
-    return null;
-  }
+// Offline data is scoped to the current tab and signed-in session. Web Crypto
+// authenticates the buffer. The server still checks every replayed action.
+let queueTask = Promise.resolve();
+const encoder = new TextEncoder();
+
+async function sessionKey(token) {
+  const digest = await crypto.subtle.digest('SHA-256', encoder.encode('buktramco-offline-v2:' + token));
+  return crypto.subtle.importKey('raw', digest, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
-function bufferMaskTag(str, secret) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i += 1) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  for (let i = 0; i < secret.length; i += 1) {
-    h ^= secret.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return (h >>> 0).toString(16).padStart(8, '0');
+async function readQueue(token) {
+  const raw = sessionStorage.getItem(OFFLINE_QUEUE_KEY);
+  if (!token || !raw) return [];
+  const { iv, data } = JSON.parse(raw);
+  const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+  const clear = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: Uint8Array.from(iv) }, await sessionKey(token), bytes);
+  const items = JSON.parse(new TextDecoder().decode(clear));
+  if (!Array.isArray(items)) throw new Error('Invalid offline data.');
+  return items;
 }
 
-function sealOfflineBuffer(items, secret) {
-  const json = JSON.stringify(items);
-  const bytes = new TextEncoder().encode(json);
-  const keyBytes = new TextEncoder().encode(secret);
-  const cipher = new Uint8Array(bytes.length);
-  for (let i = 0; i < bytes.length; i += 1) {
-    cipher[i] = bytes[i] ^ keyBytes[i % keyBytes.length] ^ ((i * 31) & 0xff);
-  }
-  let bin = '';
-  for (const b of cipher) bin += String.fromCharCode(b);
-  const encoded = btoa(bin);
-  const tag = bufferMaskTag(encoded, secret);
-  return `enc:local:v1:${tag}:${encoded}`;
+async function encodeQueue(items, token) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await sessionKey(token), encoder.encode(JSON.stringify(items)));
+  let binary = '';
+  for (const byte of new Uint8Array(cipher)) binary += String.fromCharCode(byte);
+  return JSON.stringify({ iv: [...iv], data: btoa(binary) });
 }
 
-function openOfflineBuffer(raw, secret) {
-  if (!raw) return [];
-  if (raw.startsWith('enc:local:v1:')) {
-    const parts = raw.split(':');
-    const tag = parts[3];
-    const encoded = parts.slice(4).join(':');
-    if (!encoded || bufferMaskTag(encoded, secret) !== tag) return [];
-    const bin = atob(encoded);
-    const keyBytes = new TextEncoder().encode(secret);
-    const plain = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i += 1) {
-      plain[i] = bin.charCodeAt(i) ^ keyBytes[i % keyBytes.length] ^ ((i * 31) & 0xff);
+// Serialize reads and edits so a late sync never erases newer offline actions.
+export function accessOfflineQueue(edit, token = getStoredToken(), replacement = token) {
+  const operation = queueTask.then(async () => {
+    if (!token || token !== getStoredToken()) {
+      if (edit || replacement !== token) throw new Error('Session changed. Sign in again.');
+      return [];
     }
-    return JSON.parse(new TextDecoder().decode(plain));
-  }
-  return JSON.parse(raw);
-}
-
-export function getOfflineQueue() {
-  try {
-    const seed = offlineKeySeed();
-    if (!seed) return [];
-    const raw = sessionStorage.getItem(`${OFFLINE_QUEUE_KEY}:${seed.sub}`);
-    return raw ? openOfflineBuffer(raw, seed.secret) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveOfflineQueue(items) {
-  try {
-    const seed = offlineKeySeed();
-    if (!seed) return;
-    const key = `${OFFLINE_QUEUE_KEY}:${seed.sub}`;
-    if (!items || !items.length) {
-      sessionStorage.removeItem(key);
-      return;
-    }
-    sessionStorage.setItem(key, sealOfflineBuffer(items, seed.secret));
-  } catch {
-    // ignore storage errors
-  }
+    const items = await readQueue(token);
+    const next = edit ? edit(items) : items;
+    if (next.length > 250) throw new Error('Offline queue full. Reconnect to sync first.');
+    const write = edit || replacement !== token;
+    const data = write && next.length ? await encodeQueue(next, replacement) : null;
+    if (token !== getStoredToken()) throw new Error('Session changed. Sign in again.');
+    if (replacement !== token) setStoredToken(replacement);
+    if (write && data) sessionStorage.setItem(OFFLINE_QUEUE_KEY, data);
+    else if (write) sessionStorage.removeItem(OFFLINE_QUEUE_KEY);
+    return next;
+  });
+  queueTask = operation.catch(() => {});
+  return operation;
 }
 
 export function enqueueOfflineAction(action) {
-  const queue = getOfflineQueue();
-  const next = [...queue, { ...action, queuedAt: new Date().toISOString() }];
-  saveOfflineQueue(next);
-  return next;
+  return accessOfflineQueue(queue => [...queue, { ...action, queuedAt: new Date().toISOString() }]);
 }
 
 export function getApiBaseUrl() {

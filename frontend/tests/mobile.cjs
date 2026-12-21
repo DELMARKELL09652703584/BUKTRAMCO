@@ -49,6 +49,19 @@ async function responsivePages(open) {
   const driver = await open('/driver')
   await scan(passenger, 'Passenger login')
   await scan(driver, 'Driver login')
+  for (const [page, fail] of [[passenger, true], [driver, false]]) {
+    await page.evaluate(failure => {
+      const event = new Event('beforeinstallprompt', { cancelable: true })
+      event.prompt = async () => {
+        if (failure) throw new Error('Unavailable')
+        return { outcome: 'accepted' }
+      }
+      window.dispatchEvent(event)
+    }, fail)
+    await click(page, 'Install')
+    if (fail) await txt(page, /Install prompt unavailable/)
+    await btn(page, 'Install').waitFor({ state: 'hidden' })
+  }
   await login(passenger)
   await login(driver, true)
   for (const [page, menu] of [[passenger, ['Home','Trips','Payments','Account']], [driver, ['Drive','Schedule','Earnings','Profile']]]) {
@@ -93,7 +106,7 @@ async function trip(open) {
   await txt(pax,/declined/i)
   await click(pax,'Cancel')
   await txt(pax,'Plan your ride')
-  console.log('Cash, feedback, new GCash request, decline and cancellation complete')
+  console.log('PASS cash, feedback, new GCash request, decline and cancellation complete')
 }
 
 async function shift(open) {
@@ -102,10 +115,18 @@ async function shift(open) {
   await click(drv,'Decline')
   await click(drv,'Confirm Decline')
   await txt(drv,'Ready for requests')
+  await drv.context().setOffline(true)
   await click(drv,'Level')
   await fill(drv,'input[name=battery]','63')
   await click(drv,'Save battery level')
   await txt(drv,'63%')
+  const encrypted = await drv.evaluate(() => sessionStorage.getItem('buktramco_offline_queue'))
+  assert.ok(encrypted && !encrypted.includes('battery') && !encrypted.includes('EV-01'))
+  const replay = drv.waitForResponse(r => r.url().endsWith('/api/dispatch/sync-offline') && r.status() === 200)
+  await drv.context().setOffline(false)
+  const { syncedCount } = await (await replay).json()
+  assert.equal(syncedCount, 1)
+  await drv.waitForFunction(() => !sessionStorage.getItem('buktramco_offline_queue'))
   await click(drv,'Log Charge')
   await click(drv,'Start Charging')
   await click(drv,'Stop Charge')
@@ -124,7 +145,7 @@ async function shift(open) {
   await fill(drv,'#remit-ref','QA-DEPOSIT-1')
   await click(drv,'Submit Remittance to Finance')
   await txt(drv,/QA-DEPOSIT-1/)
-  console.log('PASS driver battery, charging and street hail')
+  console.log('PASS driver offline battery sync, charging, street hail and remittance')
 }
 
 async function account(open) {
@@ -177,6 +198,12 @@ async function signup(open) {
   await pax.locator('#user-reg-consent').check()
   await click(pax, 'Create Account')
   await txt(pax, 'Plan your ride')
+  await click(pax, 'Expand map full screen')
+  const map = pax.getByRole('dialog', { name: 'Full screen corridor map' })
+  await map.waitFor()
+  await map.getByRole('button', { name: 'Pickup', exact: true }).click()
+  await pax.keyboard.press('Escape')
+  await map.waitFor({ state: 'hidden' })
   await click(pax, 'Save place')
   await fill(pax, 'input[placeholder="Home or work"]', 'Test')
   await click(pax, 'Save address')
@@ -235,6 +262,10 @@ async function hostedPayment(open) {
     await click(drv, /Passenger on board/)
     await fill(drv, 'input[placeholder="Enter meter reading"]', '140')
     await click(drv, 'Complete trip')
+    await click(drv, /^Earnings/)
+    const qrTotal = drv.getByText('QR / GCash', { exact: true }).locator('..')
+    const totalValue = async () => Number((await qrTotal.innerText()).replace(/[^0-9.]/g, ''))
+    const before = await totalValue()
     await click(pax, /Pay .* with PayMongo/)
     await pax.waitForURL(checkout)
     await pax.goto(origin + '/passenger?payment=' + reference)
@@ -250,7 +281,9 @@ async function hostedPayment(open) {
     })
     assert.equal(response.status, 200)
     await txt(pax, 'Paid · ' + reference)
-    console.log('PASS hosted GCash fixture, pending on return, receipt after signed webhook')
+    await qrTotal.getByText(new RegExp(String(before + 140))).waitFor()
+    assert.equal(await totalValue(), before + 140)
+    console.log('PASS hosted GCash fixture, pending on return, receipt and driver totals after signed webhook')
   } finally {
     globalThis.fetch = original
     Object.assign(env, previous)

@@ -6,6 +6,8 @@ import { peso, MAJOR_CARD_NETWORKS, DEBIT_CARD_NETWORKS, isCardPaymentMethod } f
 
 export default function UserPaymentsPage({ passengerPayments, preferredPayment, setPreferredPayment, onOpenQrModal, onUseForBooking }) {
   const { savedCards, saveCard, deleteSavedCard, refreshBootstrap, pushToast } = useApp();
+  const query = new URLSearchParams(window.location.search);
+  const returned = passengerPayments.find(item => item.id === query.get('payment') && item.paymentPhase === 'phase2_gateway');
   const [busy, setBusy] = useState(false);
   const [digits, setDigits] = useState('');
   const [network, setNetwork] = useState('Visa');
@@ -27,6 +29,14 @@ export default function UserPaymentsPage({ passengerPayments, preferredPayment, 
   }
   return <section className="ev-wide">
     <div className="ev-title"><h1>Payments</h1><p>Choose how to pay and check your receipts.</p></div>
+    {returned && <div className="ev-panel ev-stack mb-4" aria-live="polite">
+      <div className="ev-row"><h2>Ride {returned.trip}</h2><strong>{peso(returned.amount)}</strong></div>
+      {returned.status === 'pending-verify' && <p>{query.has('cancelled')
+        ? 'Checkout closed. Refresh your payment status before trying again.'
+        : 'Waiting for PayMongo to confirm your payment. If you already paid, check the status before trying again.'}</p>}
+      <PaymentStatus transaction={returned}/>
+      {returned.status === 'pending-verify' && <button type="button" className="ev-secondary" onClick={refresh} disabled={busy}>{busy ? 'Checking…' : 'Check status'}</button>}
+    </div>}
     <div className="ev-grid">
       <div className="ev-panel ev-stack">
         <PaymentChoices value={preferredPayment} onChange={method => { setNetwork('Visa'); setDigits(''); setPreferredPayment(method); }} onGuide={onOpenQrModal}/>
@@ -50,12 +60,12 @@ export default function UserPaymentsPage({ passengerPayments, preferredPayment, 
       <div className="ev-panel">
         <div className="ev-row"><h2>Transactions</h2><button type="button" className="ev-icon" aria-label="Refresh payment status" disabled={busy} onClick={refresh}><RefreshCw size={17}/></button></div>
         <p className="ev-hint">{peso(settled)} paid across completed rides</p>
-        {new URLSearchParams(window.location.search).has('payment') && <p className="ev-warning mt-3" role="status">Check the payment status below. Your receipt updates after PayMongo confirms the charge.</p>}
         {!passengerPayments.length && <p className="my-6">Your first receipt will appear here.</p>}
         {passengerPayments.map(tx => <article key={tx.id} className="ev-item"><div>
           <div className="ev-row"><strong>{tx.method}</strong><strong>{peso(tx.amount)}</strong></div>
           <small>{tx.trip} · {tx.time}</small>
-          <div className="mt-2 text-sm"><PaymentStatus transaction={tx}/></div>
+          <div className="mt-2 text-sm">{tx === returned && tx.status === 'pending-verify'
+            ? 'Awaiting confirmation' : <PaymentStatus transaction={tx}/>}</div>
         </div></article>)}
       </div>
     </div>

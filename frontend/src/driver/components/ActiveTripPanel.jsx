@@ -40,6 +40,8 @@ export default function ActiveTripPanel({
   const { integrations, isOffline } = useApp();
   const hosted = integrations.hostedCheckout && activeRide.channel === 'app' && ['Debit Card','Credit Card','GCash'].includes(activeRide.payment);
   const destination = activeRide.status === 'in-progress' ? activeRide.dropoff : activeRide.pickup;
+  const gps = destination?.match(/^GPS\s*\((-?\d+\.\d+),\s*(-?\d+\.\d+)\)$/i);
+  const navigationTarget = gps ? gps[1] + ',' + gps[2] : destination + ', Bukidnon, Philippines';
   const numericFare = Number(fareInput);
   const validFare = Number.isSafeInteger(numericFare) && numericFare > 0 && numericFare <= 50000 && netSettlementPhp > 0;
   return (
@@ -60,6 +62,8 @@ export default function ActiveTripPanel({
 
       <CorridorMap
         interactive={false}
+        pickupName={activeRide.pickup}
+        dropoffName={activeRide.dropoff}
         pickupPin={pickupPin}
         dropoffPin={dropoffPin}
         assignedUnit={vehicle}
@@ -84,7 +88,7 @@ export default function ActiveTripPanel({
               </div>
             </div>
           </div>
-          <a href={'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(destination + ', Bukidnon, Philippines')} target="_blank" rel="noreferrer" className="ev-secondary" aria-label="Open directions"><Navigation size={16}/></a>
+          <a href={'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(navigationTarget)} target="_blank" rel="noreferrer" className="ev-secondary" aria-label="Open directions"><Navigation size={16}/></a>
         </div>
 
         <RouteTimeline pickup={activeRide.pickup} dropoff={activeRide.dropoff} compact className="bg-transparent p-0" />

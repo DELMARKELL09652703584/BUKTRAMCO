@@ -7,28 +7,11 @@ import { requireAuth, sanitizeUser, signAuthToken } from '../middleware/auth.js'
 import { getIntegrationStatus, hasEmailOtpProvider, hasOtpProvider, sendVerificationCode } from '../services/otpDelivery.js';
 import {
   cleanText,
-  decryptSensitiveValue,
-  encryptSensitiveValue,
+  presentSavedCard,
   findProhibitedPaymentSecrets,
   validateAndNormalizePayment,
 } from '../services/paymentCrypto.js';
 import { pushAudit, readState, removeOptionalSavedCard, removeOptionalSavedPlace, updateState } from '../services/store.js';
-
-function presentSavedCard(c) {
-  if (!c) return c;
-  return {
-    id: c.id,
-    userId: c.userId,
-    cardType: c.cardType,
-    cardBrand: c.cardBrand,
-    cardLast4: c.cardLast4,
-    cardholderName: decryptSensitiveValue(c.cardholderNameEnc) ?? c.cardholderName ?? null,
-    cardExpiry: decryptSensitiveValue(c.cardExpiryEnc) ?? c.cardExpiry ?? null,
-    gcashPhoneMasked: decryptSensitiveValue(c.gcashPhoneEnc) ?? c.gcashPhoneMasked ?? null,
-    label: c.label,
-    isDefault: Boolean(c.isDefault),
-  };
-}
 
 const router = Router();
 const passwordResets = new Map();
@@ -509,6 +492,9 @@ router.post('/saved-cards', async (req, res, next) => {
     }
 
     const isGcash = cardType === 'GCash';
+    if ((!isGcash || !gcashNumber) && !/^\d{4}$/.test(String(cardLast4))) {
+      return res.status(400).json({ error: 'Enter exactly the last four digits.' });
+    }
     const rawDigits = String(isGcash ? (gcashNumber || cardLast4) : cardLast4).replace(/\D/g, '');
     const normalized = validateAndNormalizePayment({
       payment: cardType,
@@ -533,9 +519,6 @@ router.post('/saved-cards', async (req, res, next) => {
 
     const cleanBrand = normalized.cardBrand;
     const digits = normalized.cardLast4;
-    const holder = normalized.cardholderName;
-    const exp = normalized.cardExpiry;
-    const maskedGcash = normalized.gcashPhoneMasked;
     const safeLabel = cleanText(label || '', 60);
 
     const result = await updateState(s => {
@@ -549,24 +532,16 @@ router.post('/saved-cards', async (req, res, next) => {
       );
       if (existing) {
         if (safeLabel) existing.label = safeLabel;
-        if (holder) existing.cardholderNameEnc = encryptSensitiveValue(holder);
-        if (exp) existing.cardExpiryEnc = encryptSensitiveValue(exp);
-        if (maskedGcash) existing.gcashPhoneEnc = encryptSensitiveValue(maskedGcash);
         existing.isDefault = Boolean(isDefault || existing.isDefault);
         return { savedCard: presentSavedCard(existing) };
       }
-      const defaultLabel = isGcash
-        ? `GCash ${maskedGcash}${holder ? ` (${holder})` : ''}`
-        : `${cleanBrand} •••• ${digits}${exp ? ` · ${exp}` : ''}`;
+      const defaultLabel = cleanBrand + ' •••• ' + digits;
       const savedCard = {
         id: `CRD-${Date.now().toString(36).toUpperCase().slice(-5)}`,
         userId: req.user.id,
         cardType,
         cardBrand: cleanBrand,
         cardLast4: digits,
-        cardholderNameEnc: encryptSensitiveValue(holder),
-        cardExpiryEnc: encryptSensitiveValue(exp),
-        gcashPhoneEnc: encryptSensitiveValue(maskedGcash),
         label: safeLabel || defaultLabel,
         isDefault: Boolean(isDefault || userCards.length === 0),
       };

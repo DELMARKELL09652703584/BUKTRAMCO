@@ -5,7 +5,8 @@ import { ROLE_PERMISSIONS } from '../config/permissions.js';
 import { requireAuth } from '../middleware/auth.js';
 import { cacheStats } from '../services/cacheService.js';
 import { getIntegrationStatus } from '../services/otpDelivery.js';
-import { decryptSensitiveValue } from '../services/paymentCrypto.js';
+import { haversineKm, resolveCoordinates } from '../services/geoService.js';
+import { presentSavedCard } from '../services/paymentCrypto.js';
 import { computePilotMetrics } from '../services/pilotMetrics.js';
 import { getStorageMode } from '../services/store.js';
 import { getWebSocketStats } from '../services/wsHub.js';
@@ -29,19 +30,6 @@ router.get('/', requireAuth, async (req, res, next) => {
         gcashPhoneMasked: null,
       };
     };
-
-    const presentCard = c => ({
-      id: c.id,
-      userId: c.userId,
-      cardType: c.cardType,
-      cardBrand: c.cardBrand,
-      cardLast4: c.cardLast4,
-      cardholderName: decryptSensitiveValue(c.cardholderNameEnc) ?? c.cardholderName ?? null,
-      cardExpiry: decryptSensitiveValue(c.cardExpiryEnc) ?? c.cardExpiry ?? null,
-      gcashPhoneMasked: decryptSensitiveValue(c.gcashPhoneEnc) ?? c.gcashPhoneMasked ?? null,
-      label: c.label,
-      isDefault: Boolean(c.isDefault),
-    });
 
     const orgBookings = state.bookings
       .filter(b => b.organizationId === organizationId)
@@ -155,7 +143,22 @@ router.get('/', requireAuth, async (req, res, next) => {
 
     const scopedNotifications = state.notifications.filter(n => visibleTo(n, req.user))
       .map(n => notificationFor(n, req.user));
-    const tracked = new Set(scopedBookings.filter(b => ['confirmed', 'driver-en-route', 'arrived', 'in-progress'].includes(b.status)).map(b => b.unit));
+    const tracked = new Set();
+    if (role === 'passenger') {
+      for (const ride of scopedBookings) {
+        if (!['accepted', 'confirmed', 'driver-en-route', 'arrived', 'in-progress'].includes(ride.status)) continue;
+        // Confirming a future ride does not grant access to the driver's current route.
+        if (ride.isScheduled && ['accepted', 'confirmed'].includes(ride.status)) continue;
+        const unit = orgFleet.find(v => v.id === ride.unit && v.driverId === ride.driverId && v.tripId === ride.id);
+        if (!unit) continue;
+        tracked.add(unit.id);
+        if (['arrived', 'in-progress'].includes(ride.status) || !unit.currentLat || !unit.currentLng) continue;
+        const pickup = resolveCoordinates(ride.pickup);
+        const km = haversineKm(unit.currentLat, unit.currentLng, pickup.lat, pickup.lng);
+        // Use the same approximate minutes per kilometre as the driver selection quote.
+        ride.pickupEtaMin = Math.max(2, Math.round(km * 2.4));
+      }
+    }
 
     const isMobile = role === 'driver' || role === 'passenger';
     const activeFleet = orgFleet.filter(v => v.status !== 'offline').length;
@@ -225,7 +228,7 @@ router.get('/', requireAuth, async (req, res, next) => {
         ? (state.savedPlaces || []).filter(p => p.userId === userId)
         : [],
       savedCards: role === 'passenger'
-        ? (state.savedCards || []).filter(c => c.userId === userId).map(presentCard)
+        ? (state.savedCards || []).filter(c => c.userId === userId).map(presentSavedCard)
         : [],
       licensing: ['super_admin', 'cooperative_admin'].includes(role) ? (state.licensing || null) : null,
       rangePolicy: state.rangePolicy,

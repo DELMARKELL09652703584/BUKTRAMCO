@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import http from 'node:http';
+import { once } from 'node:events';
+import WebSocket from 'ws';
+import { initWebSocketHub } from '../src/services/wsHub.js';
 import test from 'node:test';
 import { createApp } from '../src/app.js';
-import { env } from '../src/config/env.js';
-import { changedRecords, commitRidePayment, readState, resetLocalDemoState, syncToSupabase, updateState } from '../src/services/store.js';
+import { env, originAllowed } from '../src/config/env.js';
+import { changedRecords, commitRidePayment, readDriverCompliance, readState, resetLocalDemoState, syncToSupabase, updateState } from '../src/services/store.js';
 
 const localFetch = globalThis.fetch;
 let server, origin, passenger, driver;
@@ -30,6 +33,7 @@ test.before(async () => {
   env.paymongoSecretKey = 'sk_test_fixture';
   env.paymongoWebhookSecret = 'server-only-test-fixture';
   server = http.createServer(createApp());
+  initWebSocketHub(server);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   origin = 'http://127.0.0.1:' + server.address().port;
 });
@@ -165,11 +169,12 @@ test('Sensitive payment data is rejected and payment reminders only retain the l
   for (const extra of [{ cvv: '123' }, { gcashPin: '1234' }, { cardNumber: 'invalid' }, { label: '4111 1111 1111 1111' }, { nested: { cvc: 123 } }]) {
     assert.equal((await request(url, passenger, { ...reminder, ...extra })).status, 400);
   }
-  const result = await request(url, passenger, reminder);
+  assert.equal((await request(url, passenger, { ...reminder, cardLast4: '123456' })).status, 400);
+  const result = await request(url, passenger, { ...reminder, accountName: 'Wallet Name' });
   assert.ok(result.status === 200 || result.status === 201);
   const cards = (await request(url, passenger)).data.savedCards;
   assert.ok(cards.some(c => c.cardType === 'GCash' && c.cardLast4 === '4321'));
-  assert.doesNotMatch(JSON.stringify(cards), /gcashPhoneEnc|cardholderNameEnc|cardExpiryEnc/);
+  assert.doesNotMatch(JSON.stringify(cards), /gcashPhoneEnc|cardholderNameEnc|cardExpiryEnc|Wallet Name/);
 });
 
 test('Vehicle, offline sync and charging operations respect assignments and active trips', async () => {
@@ -250,4 +255,80 @@ test('Cash settlement maps to a single server RPC and reports stale updates', as
   } };
   await commitRidePayment(changes, db);
   await assert.rejects(commitRidePayment(changes, { rpc: async () => ({ error: { code: '23505' } }) }), { status: 409 });
+});
+
+test('WebSocket sessions close after a password change and require the replacement token', { timeout: 6000 }, async t => {
+  function connect(token) {
+    const socket = new WebSocket(origin.replace('http:', 'ws:') + '/ws', ['buktramco', token]);
+    t.after(() => socket.terminate());
+    return socket;
+  }
+  const active = connect(passenger);
+  await once(active, 'message');
+  const closed = once(active, 'close');
+  const changed = await request('/api/auth/change-password', passenger, {
+    currentPassword: 'buktramco2026', newPassword: 'SessionReplacementTest2026!',
+  });
+  assert.equal(changed.status, 200);
+  assert.equal((await closed)[0], 1008);
+  assert.equal((await once(connect(passenger), 'close'))[0], 1008);
+  const [welcome] = await once(connect(changed.data.token), 'message');
+  assert.equal(JSON.parse(welcome.toString()).event, 'ws.connected');
+});
+
+test('A scheduled passenger sees pickup estimates and precise GPS only during their own pickup', async () => {
+  await updateState(state => {
+    const ride = state.bookings.find(item => item.id === 'BK-2043');
+    Object.assign(ride, { isScheduled: true, status: 'confirmed', unit: 'EV-01', driverId: 'DRV-01' });
+    const car = state.fleet.find(v => v.id === ride.unit);
+    Object.assign(car, { tripId: null, currentLat: 7.9, currentLng: 125.1, status: 'available' });
+  });
+  const before = (await request('/api/bootstrap', passenger)).data;
+  assert.equal(before.fleet.find(v => v.id === 'EV-01')?.currentLat, undefined);
+  assert.equal(before.bookings.find(b => b.id === 'BK-2043').pickupEtaMin, undefined);
+  await updateState(state => {
+    state.bookings.find(item => item.id === 'BK-2043').status = 'driver-en-route';
+    state.fleet.find(v => v.id === 'EV-01').tripId = 'BK-2043';
+  });
+  const during = (await request('/api/bootstrap', passenger)).data;
+  assert.equal(during.fleet.find(v => v.id === 'EV-01').currentLat, 7.9);
+  assert.ok(during.bookings.find(b => b.id === 'BK-2043').pickupEtaMin > 0);
+});
+
+test('Render allows only the configured portal origins and rejects insecure requests', () => {
+  const prior = { nodeEnv: env.nodeEnv, corsOrigin: env.corsOrigin };
+  const host = process.env.RENDER_EXTERNAL_HOSTNAME;
+  try {
+    Object.assign(env, { nodeEnv: 'production', corsOrigin: '' });
+    process.env.RENDER_EXTERNAL_HOSTNAME = 'buktramco-api.onrender.com';
+    for (const site of ['admin', 'dispatch', 'user-driver']) {
+      assert.ok(originAllowed('https://buktramco-' + site + '.onrender.com'));
+    }
+    assert.equal(originAllowed('http://buktramco-admin.onrender.com'), false);
+    assert.equal(originAllowed('https://buktramco-admin.onrender.com.example.test'), false);
+    process.env.RENDER_EXTERNAL_HOSTNAME = 'other.onrender.com';
+    assert.equal(originAllowed('https://buktramco-admin.onrender.com'), false);
+  } finally {
+    Object.assign(env, prior);
+    if (host === undefined) delete process.env.RENDER_EXTERNAL_HOSTNAME;
+    else process.env.RENDER_EXTERNAL_HOSTNAME = host;
+  }
+});
+
+test('A pending compliance migration permits sign-in and unrelated writes without losing compliance edits', async () => {
+  const db = code => ({ from: () => ({ select: async () => ({ error: { code } }) }) });
+  assert.equal((await readDriverCompliance(db('PGRST205'))).unavailable, true);
+  await assert.rejects(readDriverCompliance(db('42501')));
+  const before = { ...await readState(), driverComplianceAvailable: false };
+  const after = structuredClone(before);
+  after.notifications.unshift({ id: 'new-notice', type: 'info', text: 'Trip update' });
+  const writes = new Map();
+  await syncToSupabase(changedRecords(before, after), { from: table => ({ upsert: rows => {
+    writes.set(table, rows);
+    return { error: null };
+  } }) });
+  assert.ok(!('read_by' in writes.get('notifications')[0]));
+  assert.equal(writes.has('driver_compliance'), false);
+  after.drivers[0].licenseExpiry = '2032-01-01';
+  assert.throws(() => changedRecords(before, after), { status: 503 });
 });

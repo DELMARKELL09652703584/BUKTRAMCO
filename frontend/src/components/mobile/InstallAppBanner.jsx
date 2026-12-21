@@ -23,6 +23,8 @@ function detectMobileInstallEnv() {
 export default function InstallAppBanner({ appLabel = 'BUKTRAMCO App' }) {
   const [env] = React.useState(detectMobileInstallEnv);
   const [deferredPrompt, setDeferredPrompt] = React.useState(null);
+  const [installError, setInstallError] = React.useState(false);
+  const [installing, setInstalling] = React.useState(false);
   const [installed, setInstalled] = React.useState(env.standalone);
 
   React.useEffect(() => {
@@ -30,6 +32,7 @@ export default function InstallAppBanner({ appLabel = 'BUKTRAMCO App' }) {
 
     function handleBeforeInstallPrompt(event) {
       event.preventDefault();
+      setInstallError(false);
       setDeferredPrompt(event);
     }
 
@@ -49,23 +52,31 @@ export default function InstallAppBanner({ appLabel = 'BUKTRAMCO App' }) {
   if (installed) return null;
 
   async function handleInstallClick() {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
+    if (!deferredPrompt || installing) return;
+    setInstalling(true);
     try {
-      const choice = await deferredPrompt.userChoice;
+      const result = await deferredPrompt.prompt();
+      const choice = result ?? await deferredPrompt.userChoice;
       if (choice?.outcome === 'accepted') {
         setInstalled(true);
       }
+    } catch {
+      setInstallError(true);
     } finally {
+      setInstalling(false);
       setDeferredPrompt(null);
     }
   }
 
+  if (installError) {
+    return <p className="ev-warning" role="alert">Install prompt unavailable. Open the browser menu and choose Install app or Add to Home Screen.</p>;
+  }
+
   if (deferredPrompt) {
     return (
-      <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-blue-200 bg-[#eff6ff] p-3 text-xs shadow-xs">
+      <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-[#effaf5] p-3 text-xs shadow-xs">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2563eb] text-white">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#087359] text-white">
             <Smartphone size={15} />
           </div>
           <div className="min-w-0">
@@ -73,9 +84,9 @@ export default function InstallAppBanner({ appLabel = 'BUKTRAMCO App' }) {
             <div className="truncate text-[10.5px] text-[#475569]">Add to Home Screen for full-screen use</div>
           </div>
         </div>
-        <Button type="button" size="sm" onClick={handleInstallClick} className="h-8 shrink-0 gap-1 rounded-xl px-3 text-[11px] font-bold">
+        <Button type="button" size="sm" disabled={installing} onClick={handleInstallClick} className="h-10 shrink-0 gap-1 rounded-xl px-3 text-[11px] font-bold">
           <Download size={12} />
-          <span>Install</span>
+          <span>{installing ? 'Opening…' : 'Install'}</span>
         </Button>
       </div>
     );
@@ -98,7 +109,7 @@ export default function InstallAppBanner({ appLabel = 'BUKTRAMCO App' }) {
   if (env.isIos) {
     return (
       <div className="flex items-start gap-2.5 rounded-2xl border border-slate-200/80 bg-white p-3.5 text-[11px] text-slate-600 shadow-xs">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e4f5ec] text-[#087359]">
           <Share size={15} />
         </div>
         <div>
@@ -114,7 +125,7 @@ export default function InstallAppBanner({ appLabel = 'BUKTRAMCO App' }) {
   if (env.isAndroid) {
     return (
       <div className="flex items-start gap-2.5 rounded-2xl border border-slate-200/80 bg-white p-3.5 text-[11px] text-slate-600 shadow-xs">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e4f5ec] text-[#087359]">
           <Smartphone size={15} />
         </div>
         <div>

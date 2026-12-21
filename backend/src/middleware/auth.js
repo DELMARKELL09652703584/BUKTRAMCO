@@ -1,12 +1,8 @@
-import crypto from 'node:crypto';
-import { readState } from '../services/store.js';
+import { sessionIsCurrent, sessionVersion } from '../services/session.js';
+import { readAccount, readState } from '../services/store.js';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { roleHasPermission } from '../config/permissions.js';
-
-function sessionVersion(user) {
-  return crypto.createHmac('sha256', env.jwtSecret).update(user.passwordHash || '').digest('hex');
-}
 
 export function signAuthToken(user) {
   return jwt.sign(
@@ -50,10 +46,10 @@ export async function requireAuth(req, res, next) {
   } catch {
     return res.status(401).json({ error: 'Session expired. Sign in again.' });
   }
-  const state = await readState();
-  const user = state.users.find(u => u.id === payload.sub && u.isActive !== false);
-  if (!user || payload.version !== sessionVersion(user) || user.role !== payload.role
-      || user.organizationId !== payload.organizationId || (user.role === 'driver' && !user.driverId)) {
+  // Bootstrap needs the whole snapshot. Other requests only need the signed-in account here.
+  const state = req.baseUrl === '/api/bootstrap' ? await readState() : null;
+  const user = state ? state.users.find(u => u.id === payload.sub) : await readAccount(payload.sub);
+  if (!sessionIsCurrent(user, payload)) {
     return res.status(401).json({ error: 'Your account has changed. Sign in again.' });
   }
   req.user = sanitizeUser(user);

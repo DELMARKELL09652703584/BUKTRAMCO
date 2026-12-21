@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  apiRequest, enqueueOfflineAction, getOfflineQueue, getStoredToken, getWsBaseUrl, saveOfflineQueue, setStoredToken,
+  apiRequest, enqueueOfflineAction, accessOfflineQueue, getStoredToken, getWsBaseUrl, setStoredToken,
 } from '@/lib/api.js';
 import { workspaceForRole } from '@/app/permissions.js';
 import { isSoundAlertsEnabled, playNotificationChime, sendBrowserNotification, setSoundAlertsEnabled } from '@/lib/alerts.js';
@@ -184,7 +184,7 @@ export function AppProvider({ children }) {
 
   const [simulatedOffline, setSimulatedOffline] = useState(false);
   const [browserOffline, setBrowserOffline] = useState(() => (typeof navigator !== 'undefined' ? !navigator.onLine : false));
-  const [offlineQueue, setOfflineQueue] = useState(() => getOfflineQueue());
+  const [offlineQueue, setOfflineQueue] = useState([]);
   const [toasts, setToasts] = useState([]);
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
@@ -220,7 +220,6 @@ export function AppProvider({ children }) {
     if (data.cacheStats) setCacheStats(data.cacheStats);
     if (data.integrations) setIntegrations(data.integrations);
     if (data.user) setCurrentUser(data.user);
-    setOfflineQueue(getOfflineQueue());
     setFleet(data.fleet || []);
     setDrivers(data.drivers || []);
     setBookings(data.bookings || []);
@@ -428,9 +427,10 @@ export function AppProvider({ children }) {
         const socket = new WebSocket(wsUrl, ['buktramco', token]);
         wsRef.current = socket;
         socket.onopen = () => { setWsConnected(true); resync(); };
-        socket.onclose = () => {
+        socket.onclose = event => {
           setWsConnected(false);
           if (!closedByCleanup) {
+            if (event.code === 1008) resync();
             reconnectTimer = window.setTimeout(connectWs, 3000);
           }
         };
@@ -524,25 +524,36 @@ export function AppProvider({ children }) {
     }
   }, [pushToast]);
 
+  const syncing = useRef(null);
   const syncOfflineQueue = useCallback(async (forceOnline = false) => {
-    const queue = getOfflineQueue();
-    if (!queue.length || (isOffline && !forceOnline)) return;
+    const token = getStoredToken();
+    if (!token || syncing.current === token || (isOffline && !forceOnline)) return;
+    syncing.current = token;
     try {
-      const bookingActions = queue.filter(q => q.type === 'booking');
-      const opsActions = queue.filter(q => q.type !== 'booking');
-
-      for (const item of bookingActions) {
-        await apiRequest('/api/bookings', { method: 'POST', body: { ...item.payload, offlineBuffered: true } });
+      const queue = await accessOfflineQueue(null, token);
+      if (!queue.length) return;
+      const acknowledge = async ids => {
+        const remaining = await accessOfflineQueue(items => items.filter(item => !ids.has(item.syncId)), token);
+        if (token === getStoredToken()) setOfflineQueue(remaining);
+      };
+      for (const item of queue.filter(q => q.type === 'booking')) {
+        if (token !== getStoredToken()) return;
+        await apiRequest('/api/bookings', { token, method: 'POST', body: { ...item.payload, offlineBuffered: true } });
+        await acknowledge(new Set([item.syncId]));
       }
-      if (opsActions.length) {
-        await apiRequest('/api/dispatch/sync-offline', { method: 'POST', body: { actions: opsActions } });
+      const actions = queue.filter(q => q.type !== 'booking');
+      if (actions.length && token === getStoredToken()) {
+        const { processed } = await apiRequest('/api/dispatch/sync-offline', { token, method: 'POST', body: { actions } });
+        await acknowledge(new Set(processed.map(item => item.syncId)));
+        if (processed.length !== actions.length) throw new Error('Some changes are still waiting to sync.');
       }
-      saveOfflineQueue([]);
-      setOfflineQueue([]);
-      await refreshBootstrap();
-      pushToast(`Synced ${queue.length} offline-buffered action${queue.length === 1 ? '' : 's'} to server.`);
+      if (token !== getStoredToken()) return;
+      await refreshBootstrap(token);
+      pushToast('Offline changes synced.');
     } catch (err) {
-      pushToast(`Offline sync retry failed: ${err.message}`, 'error');
+      if (token === getStoredToken()) pushToast(`Offline sync failed. ${err.message}`, 'error');
+    } finally {
+      if (syncing.current === token) syncing.current = null;
     }
   }, [isOffline, pushToast, refreshBootstrap]);
 
@@ -559,6 +570,16 @@ export function AppProvider({ children }) {
       window.removeEventListener('offline', onOffline);
     };
   }, [syncOfflineQueue]);
+
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const token = getStoredToken();
+    accessOfflineQueue(null, token).then(queue => {
+      if (token !== getStoredToken()) return;
+      setOfflineQueue(queue);
+      if (queue.length && !isOffline) syncOfflineQueue();
+    }).catch(() => pushToast('Could not open your saved changes. Check your session.', 'error'));
+  }, [currentUser?.id, isOffline, syncOfflineQueue, pushToast]);
 
   const handleSetSimulatedOffline = useCallback((nextValue) => {
     setSimulatedOffline(nextValue);
@@ -672,11 +693,13 @@ export function AppProvider({ children }) {
   }, [pushToast]);
 
   const changePassword = useCallback(async ({ currentPassword, newPassword }) => {
+    const token = getStoredToken();
     const res = await apiRequest('/api/auth/change-password', {
+      token,
       method: 'POST',
       body: { currentPassword, newPassword },
     });
-    if (res.token) setStoredToken(res.token);
+    if (res.token) await accessOfflineQueue(null, token, res.token);
     pushToast(res?.message || 'Password updated successfully.');
     return res;
   }, [pushToast]);
@@ -726,6 +749,7 @@ export function AppProvider({ children }) {
   }, [pushToast, refreshBootstrap]);
 
   const logoutPortal = useCallback((_portalWorkspace, label) => {
+    if (offlineQueue.length && !window.confirm('Signing out removes unsent changes. Sign out anyway?')) return;
     persistPortalAuthFlag('user', false);
     persistPortalAuthFlag('driver', false);
     persistStrictAuthFlag(false);
@@ -739,15 +763,16 @@ export function AppProvider({ children }) {
     setWorkspaceState(_portalWorkspace);
     window.history.replaceState(null, '', pathForWorkspace(_portalWorkspace));
     pushToast(`Signed out of ${label} account.`);
-  }, [applyBootstrap, pushToast]);
+  }, [applyBootstrap, pushToast, offlineQueue.length]);
 
   const logoutPassenger = useCallback(() => logoutPortal('user', 'passenger'), [logoutPortal]);
   const logoutDriver = useCallback(() => logoutPortal('driver', 'driver'), [logoutPortal]);
 
   const updateProfile = useCallback(async (payload) => {
     try {
-      const res = await apiRequest('/api/auth/profile', { method: 'PATCH', body: payload });
-      setStoredToken(res.token);
+      const token = getStoredToken();
+      const res = await apiRequest('/api/auth/profile', { token, method: 'PATCH', body: payload });
+      await accessOfflineQueue(null, token, res.token);
       setCurrentUser(res.user);
       await refreshBootstrap(res.token);
       pushToast('Profile updated.');
@@ -760,13 +785,13 @@ export function AppProvider({ children }) {
 
   const createBooking = useCallback(async (payload) => {
     const syncId = `sync-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    if (isOffline) {
-      const next = enqueueOfflineAction({ syncId, type: 'booking', payload: { ...payload, clientSyncId: syncId } });
-      setOfflineQueue(next);
-      pushToast('Offline mode: booking queued locally and will auto-sync when online.');
-      return null;
-    }
     try {
+      if (isOffline) {
+        const next = await enqueueOfflineAction({ syncId, type: 'booking', payload: { ...payload, clientSyncId: syncId } });
+        setOfflineQueue(next);
+        pushToast('Offline mode: booking queued locally and will auto-sync when online.');
+        return null;
+      }
       const res = await apiRequest('/api/bookings', { method: 'POST', body: { ...payload, clientSyncId: syncId } });
       await refreshBootstrap();
       setActiveTripId(res.booking.id);
@@ -897,14 +922,14 @@ export function AppProvider({ children }) {
 
   const advanceTrip = useCallback(async (bookingId, stage, details = {}) => {
     const syncId = `sync-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    if (isOffline && (stage === 'arrived' || stage === 'in-progress')) {
-      const next = enqueueOfflineAction({ syncId, type: 'stage', bookingId, stage, timestamp: new Date().toISOString() });
-      setOfflineQueue(next);
-      setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, stage, status: stage, offlineBuffered: true } : b));
-      pushToast(`Offline buffered: ${bookingId} → ${stage} queued for sync.`);
-      return null;
-    }
     try {
+      if (isOffline && (stage === 'arrived' || stage === 'in-progress')) {
+        const next = await enqueueOfflineAction({ syncId, type: 'stage', bookingId, stage, timestamp: new Date().toISOString() });
+        setOfflineQueue(next);
+        setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, stage, status: stage, offlineBuffered: true } : b));
+        pushToast(`Offline buffered: ${bookingId} → ${stage} queued for sync.`);
+        return null;
+      }
       const res = await apiRequest(`/api/bookings/${bookingId}/stage`, {
         method: 'POST',
         body: { stage, clientSyncId: syncId, ...details },
@@ -993,16 +1018,16 @@ export function AppProvider({ children }) {
 
   const updateVehicleTelemetry = useCallback(async (vehicleId, payload) => {
     const syncId = `sync-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    if (isOffline) {
-      const next = enqueueOfflineAction({ syncId, type: 'telemetry', vehicleId, ...payload });
-      setOfflineQueue(next);
-      setFleet(prev => prev.map(v => v.id === vehicleId && payload.battery !== undefined
-        ? { ...v, battery: payload.battery, rangeKm: Math.round(payload.battery * 2.3) }
-        : v));
-      pushToast(`Offline buffered: ${vehicleId} telemetry queued.`);
-      return true;
-    }
     try {
+      if (isOffline) {
+        const next = await enqueueOfflineAction({ syncId, type: 'telemetry', vehicleId, ...payload });
+        setOfflineQueue(next);
+        setFleet(prev => prev.map(v => v.id === vehicleId && payload.battery !== undefined
+          ? { ...v, battery: payload.battery, rangeKm: Math.round(payload.battery * 2.3) }
+          : v));
+        pushToast(`Offline buffered: ${vehicleId} telemetry queued.`);
+        return true;
+      }
       await apiRequest(`/api/fleet/${vehicleId}/telemetry`, { method: 'PATCH', body: payload });
       await refreshBootstrap();
       return true;
@@ -1213,10 +1238,10 @@ export function AppProvider({ children }) {
     try {
       await apiRequest('/api/notifications/read-all', { method: 'POST' });
       await refreshBootstrap();
-    } catch {
-      // ignore
+    } catch (err) {
+      pushToast(err.message || 'Could not update notifications.', 'error');
     }
-  }, [refreshBootstrap]);
+  }, [refreshBootstrap, pushToast]);
 
   const exportBackup = useCallback(async () => {
     try {
@@ -1417,7 +1442,7 @@ export function AppProvider({ children }) {
   const resetDemo = useCallback(async () => {
     try {
       await apiRequest('/api/admin/reset-demo', { method: 'POST' });
-      saveOfflineQueue([]);
+      await accessOfflineQueue(() => []);
       setOfflineQueue([]);
       setActiveTripId(null);
       await refreshBootstrap();
