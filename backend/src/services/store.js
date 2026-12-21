@@ -568,7 +568,10 @@ export function changedRecords(previous, current) {
     for (const driver of changed.drivers) {
       const prior = existing.get(driver.id);
       const fields = ['accreditationNo', 'licenseExpiry', 'accreditationExpiry', 'suspended', 'suspensionReason'];
-      if (!prior || fields.some(field => driver[field] !== prior[field])) {
+      const changedCompliance = prior
+        ? fields.some(field => driver[field] !== prior[field])
+        : Boolean(driver.licenseExpiry || driver.accreditationExpiry || driver.suspended || driver.suspensionReason);
+      if (changedCompliance) {
         throw Object.assign(new Error('Driver compliance changes require the database upgrade.'), { status: 503 });
       }
     }

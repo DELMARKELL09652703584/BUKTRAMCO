@@ -49,14 +49,15 @@ router.post('/', requireAuth, requirePermission('drivers.manage.own'), async (re
       const id = nextDriverId(s.drivers);
       const digits = String(phone).replace(/\D/g, '').slice(-4) || '0000';
       const maskedPhone = phone.includes('*') ? phone : `+63 917 *** ${digits}`;
+      const hasComplianceTable = s.driverComplianceAvailable !== false;
       const driver = {
         id,
         organizationId: req.user.organizationId,
         name: name.trim(),
         licenseNo: licenseNo.trim().toUpperCase(),
-        licenseExpiry: String(licenseExpiry || '').trim() || '2028-06-30',
-        accreditationNo: String(accreditationNo || `BKM-ACC-${id.replace('DRV-', '')}`).trim().toUpperCase(),
-        accreditationExpiry: String(accreditationExpiry || '').trim() || '2027-12-31',
+        licenseExpiry: String(licenseExpiry || '').trim() || (hasComplianceTable ? '2028-06-30' : ''),
+        accreditationNo: String(accreditationNo || (hasComplianceTable ? `BKM-ACC-${id.replace('DRV-', '')}` : '')).trim().toUpperCase(),
+        accreditationExpiry: String(accreditationExpiry || '').trim() || (hasComplianceTable ? '2027-12-31' : ''),
         suspended: false,
         suspensionReason: null,
         phoneMasked: maskedPhone,

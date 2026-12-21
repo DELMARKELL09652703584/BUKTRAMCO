@@ -329,6 +329,11 @@ test('A pending compliance migration permits sign-in and unrelated writes withou
   } }) });
   assert.ok(!('read_by' in writes.get('notifications')[0]));
   assert.equal(writes.has('driver_compliance'), false);
+  // Creating a new driver without custom compliance fields succeeds pre-009
+  const withNewDriver = structuredClone(before);
+  withNewDriver.drivers.push({ id: 'DRV-03', name: 'New Driver', licenseNo: 'K02-24-33', unit: 'EV-01', licenseExpiry: '', accreditationExpiry: '', suspended: false, suspensionReason: null });
+  const newDriverChanges = changedRecords(before, withNewDriver);
+  assert.equal(newDriverChanges.drivers.length, 1);
   after.drivers[0].licenseExpiry = '2032-01-01';
   assert.throws(() => changedRecords(before, after), { status: 503 });
 });
