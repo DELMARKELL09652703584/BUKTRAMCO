@@ -4,7 +4,7 @@ import { Queue, Worker } from 'bullmq';
 import { loadEnv } from '../config/env';
 import { DatabaseService } from '../database/database.service';
 import { gpsTelemetryLogs } from '../database/schema';
-import { sendVerificationCode } from '../operations/services/otpDelivery.js';
+import { sendVerificationCode } from '../operations/services/otpDelivery';
 
 export interface TelemetryJobPayload {
   organizationId: string;

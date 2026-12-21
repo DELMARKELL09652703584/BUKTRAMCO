@@ -9,8 +9,8 @@ import pinoHttp from 'pino-http';
 import { AppModule } from './app.module';
 import { loadEnv, validateProductionEnv } from './config/env';
 import { mountOperationalRouters } from './operations/mount-operations';
-import { setRedisServiceBridge } from './operations/services/cacheService.js';
-import { setRealtimeGatewayBridge } from './operations/services/wsHub.js';
+import { setRedisServiceBridge } from './operations/services/cacheService';
+import { setRealtimeGatewayBridge } from './operations/services/wsHub';
 import { RealtimeGateway } from './realtime/realtime.module';
 import { RedisService } from './redis/redis.module';
 

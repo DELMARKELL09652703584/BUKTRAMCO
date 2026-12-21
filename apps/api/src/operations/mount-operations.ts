@@ -1,19 +1,19 @@
 import express from 'express';
 import type { INestApplication } from '@nestjs/common';
-import { apiRateLimiter } from './middleware/rateLimit.js';
-import healthRoutes from './routes/health.js';
-import authRoutes from './routes/auth.js';
-import bootstrapRoutes from './routes/bootstrap.js';
-import bookingsRoutes from './routes/bookings.js';
-import fleetRoutes from './routes/fleet.js';
-import driversRoutes from './routes/drivers.js';
-import chargingRoutes from './routes/charging.js';
-import dispatchRoutes from './routes/dispatch.js';
-import paymentsRoutes from './routes/payments.js';
-import remittancesRoutes from './routes/remittances.js';
-import adminRoutes from './routes/admin.js';
-import geoRoutes from './routes/geo.js';
-import supportRoutes from './routes/support.js';
+import { apiRateLimiter } from './middleware/rateLimit';
+import healthRoutes from './routes/health';
+import authRoutes from './routes/auth';
+import bootstrapRoutes from './routes/bootstrap';
+import bookingsRoutes from './routes/bookings';
+import fleetRoutes from './routes/fleet';
+import driversRoutes from './routes/drivers';
+import chargingRoutes from './routes/charging';
+import dispatchRoutes from './routes/dispatch';
+import paymentsRoutes from './routes/payments';
+import remittancesRoutes from './routes/remittances';
+import adminRoutes from './routes/admin';
+import geoRoutes from './routes/geo';
+import supportRoutes from './routes/support';
 
 /**
  * Mounts all BUKTRAMCO domain routers onto the NestJS Express adapter

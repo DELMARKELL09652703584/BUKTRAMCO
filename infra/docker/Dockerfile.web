@@ -5,7 +5,7 @@ ARG VITE_API_URL=
 
 COPY package.json package-lock.json ./
 COPY apps/web-app ./apps/web-app
-COPY apps/api/src/operations/config/permissions.js ./apps/api/src/operations/config/permissions.js
+COPY apps/api/src/operations/config/permissions.ts ./apps/api/src/operations/config/permissions.ts
 
 RUN npm ci --include=dev && VITE_API_URL="$VITE_API_URL" npm run build
 
