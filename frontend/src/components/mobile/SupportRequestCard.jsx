@@ -70,8 +70,8 @@ export default function SupportRequestCard({ relatedBookings = [], defaultOpen =
           <form onSubmit={handleSubmit} className="space-y-2.5">
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <Label className="text-[10.5px] font-bold text-[#64748b]">Topic</Label>
-                <Select
+                <Label htmlFor="support-topic" className="text-[10.5px] font-bold text-[#64748b]">Topic</Label>
+                <Select id="support-topic"
                   value={category}
                   onChange={e => setCategory(e.target.value)}
                   className="mt-1 h-9 w-full text-xs font-bold"
@@ -85,8 +85,8 @@ export default function SupportRequestCard({ relatedBookings = [], defaultOpen =
                 </Select>
               </div>
               <div>
-                <Label className="text-[10.5px] font-bold text-[#64748b]">Urgency</Label>
-                <Select
+                <Label htmlFor="support-priority" className="text-[10.5px] font-bold text-[#64748b]">Urgency</Label>
+                <Select id="support-priority"
                   value={priority}
                   onChange={e => setPriority(e.target.value)}
                   className="mt-1 h-9 w-full text-xs font-bold"
@@ -100,8 +100,8 @@ export default function SupportRequestCard({ relatedBookings = [], defaultOpen =
 
             {relatedBookings.length > 0 && (
               <div>
-                <Label className="text-[10.5px] font-bold text-[#64748b]">Trip Reference (optional)</Label>
-                <Select
+                <Label htmlFor="support-trip" className="text-[10.5px] font-bold text-[#64748b]">Trip Reference (optional)</Label>
+                <Select id="support-trip"
                   value={bookingId}
                   onChange={e => setBookingId(e.target.value)}
                   className="mt-1 h-9 w-full text-xs font-bold"
@@ -115,8 +115,8 @@ export default function SupportRequestCard({ relatedBookings = [], defaultOpen =
             )}
 
             <div>
-              <Label className="text-[10.5px] font-bold text-[#64748b]">Subject</Label>
-              <Input
+              <Label htmlFor="support-subject" className="text-[10.5px] font-bold text-[#64748b]">Subject</Label>
+              <Input id="support-subject" maxLength={140}
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
                 placeholder="Short summary of your request"
@@ -126,8 +126,8 @@ export default function SupportRequestCard({ relatedBookings = [], defaultOpen =
             </div>
 
             <div>
-              <Label className="text-[10.5px] font-bold text-[#64748b]">Details</Label>
-              <Textarea
+              <Label htmlFor="support-details" className="text-[10.5px] font-bold text-[#64748b]">Details</Label>
+              <Textarea id="support-details" maxLength={2000}
                 rows={3}
                 value={description}
                 onChange={e => setDescription(e.target.value)}

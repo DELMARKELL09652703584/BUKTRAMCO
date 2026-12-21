@@ -1,10 +1,11 @@
+import { isDeepStrictEqual } from 'node:util';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { env } from '../config/env.js';
 import { getSupabaseAdmin, isSupabaseConfigured } from '../config/supabase.js';
 import { createSeedState } from '../data/seedState.js';
-import { dispatchNotification } from './notificationService.js';
+import { dispatchNotification, notifyAfterSave } from './notificationService.js';
 
 const DATA_DIR = path.join(env.backendRoot, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
@@ -18,6 +19,7 @@ export function getStorageMode() {
 }
 
 async function ensureLocalState() {
+  if (env.isTestRun) return memoryState ??= createSeedState();
   await fs.mkdir(DATA_DIR, { recursive: true });
   const stat = await fs.stat(DB_FILE).catch(() => null);
   if (memoryState && stat && stat.mtimeMs === lastDbMtimeMs) {
@@ -30,7 +32,7 @@ async function ensureLocalState() {
       lastDbMtimeMs = stat.mtimeMs;
       return memoryState;
     } catch {
-      // Fall through to clean re-seed when file is corrupted or unreadable
+      throw new Error('Local data could not be read. Restore a backup before continuing.');
     }
   }
   memoryState = createSeedState();
@@ -41,11 +43,12 @@ async function ensureLocalState() {
 }
 
 async function persistLocalState(state) {
-  memoryState = state;
+  if (env.isTestRun) { memoryState = state; return; }
   await fs.mkdir(DATA_DIR, { recursive: true });
   const tempFile = `${DB_FILE}.tmp`;
   await fs.writeFile(tempFile, JSON.stringify(state, null, 2), 'utf8');
   await fs.rename(tempFile, DB_FILE);
+  memoryState = state;
   const stat = await fs.stat(DB_FILE).catch(() => null);
   lastDbMtimeMs = stat ? stat.mtimeMs : null;
 }
@@ -70,6 +73,7 @@ function isMissingTableError(err) {
 
 async function safeSelect(queryPromise) {
   const res = await queryPromise;
+  if (res?.error && (env.nodeEnv === 'production' || !isMissingTableError(res.error))) throw new Error('Could not read the required Supabase table.');
   if (res?.error && isMissingTableError(res.error)) {
     return { data: [] };
   }
@@ -81,7 +85,7 @@ async function safeOptionalUpsert(sb, table, rows, options) {
   try {
     await upsertRows(sb, table, rows, options);
   } catch (err) {
-    if (!isMissingTableError(err)) throw err;
+    if (env.nodeEnv === 'production' || !isMissingTableError(err)) throw err;
   }
 }
 
@@ -325,7 +329,8 @@ export async function readState() {
       driver: p.driver_name, amount: p.amount_php, meterFare: p.meter_fare_php,
       discount: p.authorized_discount_php, method: p.method, paymentPhase: p.payment_phase,
       receiptRef: p.receipt_reference, driverReceiptVerified: p.driver_receipt_verified,
-      status: p.status, verifiedBy: p.verified_by,
+      status: p.status, verifiedBy: p.verified_by, verifiedAt: p.verified_at,
+      checkoutId: p.checkout_id, checkoutUrlEnc: p.checkout_url_enc, integritySig: p.integrity_sig,
       time: new Date(p.created_at).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),
     })),
     remittances: (remittances.data || []).map(r => ({
@@ -392,7 +397,7 @@ export async function readState() {
       type: n.type,
       targetRole: n.target_role || 'all',
       targetUserId: n.target_user_id || null,
-      read: Boolean(n.is_read),
+      read: Boolean(n.is_read), readBy: n.read_by || [],
       text: n.message,
       createdAt: n.created_at,
       time: new Date(n.created_at).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),
@@ -413,7 +418,7 @@ export async function readState() {
       ra10173DpoContact: governance.data.ra10173_dpo_contact,
       updatedAt: governance.data.updated_at,
     } : seed.governance,
-    activity: seed.activity,
+    activity: [],
   };
 }
 
@@ -423,12 +428,18 @@ export async function readState() {
  */
 export function updateState(mutator) {
   const run = writeChain.then(async () => {
-    const state = structuredClone(await readState());
+    const original = await readState();
+    const state = structuredClone(original);
+    const previous = new Set(state.notifications.map(n => n.id));
     const result = await mutator(state);
+    if (result?.error || result?.deduplicated) return result;
     if (isSupabaseConfigured()) {
-      await syncToSupabase(state);
+      await syncToSupabase(changedRecords(original, state));
     } else {
       await persistLocalState(state);
+    }
+    for (const n of state.notifications) {
+      if (!previous.has(n.id)) notifyAfterSave(n);
     }
     return result;
   });
@@ -475,9 +486,8 @@ export async function restoreBackupSnapshot(snapshot) {
 }
 
 export function pushAudit(state, actor, action, entityType, entityId, details = {}) {
-  const nextNum = state.auditLogs.length + 1;
   const entry = {
-    id: `AUD-${String(nextNum).padStart(3, '0')}-${Date.now().toString(36).slice(-4)}`,
+    id: 'AUD-' + crypto.randomUUID(),
     organizationId: actor?.organizationId || 'ORG-001',
     actorUserId: actor?.id || null,
     actorName: actor?.fullName || 'System',
@@ -497,11 +507,23 @@ export function pushNotification(state, type, text, organizationId = 'ORG-001', 
   return dispatchNotification(state, { type, text, organizationId, targetRole, targetUserId });
 }
 
-/**
- * Persists full application state to Supabase Postgres in parent-first foreign-key order.
- */
-export async function syncToSupabase(state) {
-  const sb = getSupabaseAdmin();
+// A GPS ping must never rewrite a stale payment, profile or password. Deletions
+// retain their dedicated, user-scoped handlers. Backups still use the full snapshot.
+export function changedRecords(previous, current) {
+  const changed = {};
+  for (const [key, values] of Object.entries(current)) {
+    if (Array.isArray(values)) {
+      const prior = new Map((previous[key] || []).map(row => [row.id, row]));
+      changed[key] = values.filter(row => !row.id || !isDeepStrictEqual(row, prior.get(row.id)));
+    } else if (!isDeepStrictEqual(values, previous[key])) {
+      changed[key] = values;
+    }
+  }
+  return changed;
+}
+
+/** Persist rows in parent-first foreign key order. */
+export async function syncToSupabase(state, sb = getSupabaseAdmin()) {
   if (!sb) return;
 
   // Stage 1: Organizations
@@ -571,8 +593,8 @@ export async function syncToSupabase(state) {
     upsertRows(sb, 'app_users', (state.users || []).map(u => ({
       id: u.id, organization_id: u.organizationId || 'ORG-001', full_name: u.fullName,
       email: u.email, phone_masked: u.phoneMasked || null, role: u.role,
-      driver_id: u.driverId || null, password_hash: u.passwordHash || 'demo:buktramco2026',
-      ra10173_consent_at: u.ra10173ConsentAt || new Date().toISOString(), is_active: u.isActive !== false,
+      driver_id: u.driverId || null, password_hash: u.passwordHash,
+      ra10173_consent_at: u.ra10173ConsentAt || null, is_active: u.isActive !== false,
     }))),
   ]);
 
@@ -600,28 +622,9 @@ export async function syncToSupabase(state) {
     completed_at: b.completedAtIso || null,
   }));
 
-  async function upsertBookingsCompat() {
-    try {
-      await upsertRows(sb, 'bookings', bookingRows);
-    } catch (err) {
-      if (String(err.message || '').includes('006_card_payments') || String(err.message || '').includes('bookings_payment_method_check')) {
-        const hasGcash = bookingRows.some(r => r.payment_method === 'GCash');
-        if (hasGcash) {
-          await upsertRows(
-            sb,
-            'bookings',
-            bookingRows.map(r => (r.payment_method === 'GCash' ? { ...r, payment_method: 'QR Ph' } : r)),
-          );
-          return;
-        }
-      }
-      throw err;
-    }
-  }
-
   // Stage 4: Operational parents (bookings, remittances, sessions, downtime, GPS logs)
   await Promise.all([
-    upsertBookingsCompat(),
+    upsertRows(sb, 'bookings', bookingRows),
     upsertRows(sb, 'remittances', (state.remittances || []).map(r => ({
       id: r.id, organization_id: r.organizationId || 'ORG-001', driver_id: r.driverId,
       driver_name: r.driverName, shift_date: r.shiftDate, cash_collected_php: r.cashCollectedPhp,
@@ -689,13 +692,15 @@ export async function syncToSupabase(state) {
       amount_php: Math.round(Number(p.amount ?? 0)), method: p.method,
       payment_phase: p.paymentPhase || 'phase1_manual',
       receipt_reference: p.receiptRef || null, driver_receipt_verified: Boolean(p.driverReceiptVerified),
-      status: p.status, verified_by: p.verifiedBy || null,
+      status: p.status, verified_by: p.verifiedBy || null, verified_at: p.verifiedAt || null,
+      ...(p.integritySig ? { integrity_sig: p.integritySig } : {}),
+      ...(p.checkoutId ? { checkout_id: p.checkoutId, checkout_url_enc: p.checkoutUrlEnc } : {}),
     }))),
     upsertRows(sb, 'trip_feedback', feedbackRows, { onConflict: 'booking_id' }),
-    upsertRows(sb, 'notifications', (state.notifications || []).slice(0, 20).map(n => ({
+    upsertRows(sb, 'notifications', (state.notifications || []).slice(0, 40).map(n => ({
       id: String(n.id), organization_id: n.organizationId || 'ORG-001', type: n.type,
       target_role: n.targetRole || 'all', target_user_id: n.targetUserId || null,
-      message: n.text, is_read: Boolean(n.read), created_at: n.createdAt || new Date().toISOString(),
+      message: n.text, is_read: Boolean(n.read), read_by: n.readBy || [], created_at: n.createdAt || new Date().toISOString(),
     }))),
     upsertRows(sb, 'audit_logs', (state.auditLogs || []).slice(0, 40).map(a => ({
       id: a.id, organization_id: a.organizationId || 'ORG-001', actor_user_id: a.actorUserId || null,
@@ -754,11 +759,11 @@ export async function syncToSupabase(state) {
       sb,
       'booking_payment_cards',
       (state.bookings || [])
-        .filter(b => (b.payment === 'Debit Card' || b.payment === 'Credit Card' || b.payment === 'GCash') && (b.cardBrand || b.payment === 'GCash'))
+        .filter(b => (b.payment === 'Debit Card' || b.payment === 'Credit Card' || b.payment === 'GCash') && b.cardLast4 && (b.cardBrand || b.payment === 'GCash'))
         .map(b => ({
           booking_id: b.id,
           organization_id: b.organizationId || 'ORG-001',
-          payment_method: b.payment === 'GCash' ? 'Debit Card' : b.payment,
+          payment_method: b.payment,
           card_brand: b.payment === 'GCash' ? 'GCash' : b.cardBrand,
           card_last4: b.cardLast4 || null,
         })),
@@ -767,7 +772,7 @@ export async function syncToSupabase(state) {
     safeOptionalUpsert(sb, 'passenger_saved_cards', (state.savedCards || []).map(c => ({
       id: c.id,
       user_id: c.userId,
-      card_type: c.cardType === 'GCash' ? 'Debit Card' : c.cardType,
+      card_type: c.cardType,
       card_brand: c.cardType === 'GCash' ? 'GCash' : c.cardBrand,
       card_last4: c.cardLast4 || null,
       label: c.label,

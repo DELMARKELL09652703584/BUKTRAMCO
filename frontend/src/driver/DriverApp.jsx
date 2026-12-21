@@ -1,3 +1,4 @@
+import { useClock } from '@/components/mobile/useClock.js';
 import React from 'react';
 import { useApp } from '@/app/context.jsx';
 import DriverAuthPage from '@/driver/pages/DriverAuthPage.jsx';
@@ -8,7 +9,7 @@ import DriverEarningsPage from '@/driver/pages/DriverEarningsPage.jsx';
 import DriverProfilePage from '@/driver/pages/DriverProfilePage.jsx';
 import DriverSchedulePage from '@/driver/pages/DriverSchedulePage.jsx';
 import DriverTripsPage from '@/driver/pages/DriverTripsPage.jsx';
-import { findPilotLandmark, PILOT_LANDMARKS } from '@/lib/utils.js';
+import { findPilotLandmark } from '@/lib/utils.js';
 import './styles/driver.css';
 
 /**
@@ -17,65 +18,64 @@ import './styles/driver.css';
  */
 export default function DriverApp() {
   const {
-    currentUser, driverAuthenticated, strictAuthMode, isOffline, fleet, drivers, bookings, remittances, chargingStations, chargingSessions,
-    switchDriverAccount, loginWithCredentials, logoutDriver, acceptTrip, declineTrip, advanceTrip, createStreetHail,
+    currentUser, driverAuthenticated, ledger, isOffline, fleet, drivers, bookings, remittances, chargingStations, chargingSessions,
+    logoutDriver, acceptTrip, declineTrip, advanceTrip, createStreetHail,
     updateDriverAvailability, updateVehicleTelemetry, startChargingSession, completeChargingSession,
     logDowntime, submitRemittance, pushToast,
   } = useApp();
 
   const role = currentUser?.role || 'driver';
-  const canUpdateTrips = hasPermission(role, 'trips.update.assigned') || hasPermission('driver', 'trips.update.assigned');
-  const canUpdateVehicle = hasPermission(role, 'vehicle.status.update.assigned') || hasPermission('driver', 'vehicle.status.update.assigned');
-  const canUpdateAvailability = hasPermission(role, 'shift.availability.update.own') || hasPermission('driver', 'shift.availability.update.own');
-  const canReadEarnings = hasPermission(role, 'earnings.read.own') || hasPermission('driver', 'earnings.read.own');
+  const canUpdateTrips = hasPermission(role, 'trips.update.assigned');
+  const canUpdateVehicle = hasPermission(role, 'vehicle.status.update.assigned');
+  const canUpdateAvailability = hasPermission(role, 'shift.availability.update.own');
+  const canReadEarnings = hasPermission(role, 'earnings.read.own');
 
   const isSignedIn = Boolean(driverAuthenticated && currentUser && currentUser.role === 'driver');
-  const activeDriver = drivers.find(d => d.id === currentUser?.driverId) || drivers[0] || null;
+  const activeDriver = drivers.find(d => d.id === currentUser?.driverId) || null;
   const vehicle = activeDriver?.unit ? (fleet.find(u => u.id === activeDriver.unit) || null) : null;
-  const driverTrips = bookings.filter(b => b.driverId === activeDriver?.id || b.selectedDriverId === activeDriver?.id);
+  const driverTrips = bookings.filter(b => activeDriver && (b.driverId === activeDriver.id || b.selectedDriverId === activeDriver.id));
 
   const pendingRequests = driverTrips.filter(b => b.status === 'pending');
   const activeRide = driverTrips.find(b => ['driver-en-route', 'arrived', 'in-progress'].includes(b.status))
     || driverTrips.find(b => b.status === 'confirmed' && !b.isScheduled)
     || null;
   const scheduledUpcoming = driverTrips.filter(b => b.status === 'confirmed' && b.isScheduled);
-  const completedTodayTrips = driverTrips.filter(b => b.status === 'completed');
+  const day = iso => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+  const now = useClock();
+  const completedTodayTrips = driverTrips.filter(b => b.status === 'completed' && b.completedAtIso && day(b.completedAtIso) === day(now));
+  const paidTrips = completedTodayTrips.filter(b => ledger.some(tx => tx.trip === b.id && tx.status === 'reconciled'));
+  const [saving, setSaving] = React.useState(false);
+  async function runAction(fn) {
+    if (saving) return;
+    setSaving(true);
+    try { return await fn(); } finally { setSaving(false); }
+  }
 
   const [tab, setTab] = React.useState('home');
   const [historyFilter, setHistoryFilter] = React.useState('all');
   const [settlementEdits, setSettlementEdits] = React.useState({});
   const tripId = activeRide?.id || 'none';
   const activeEdits = settlementEdits[tripId] || {};
-  const fareInput = activeEdits.fareInput ?? String(activeRide?.fare || 75);
-  const discountReason = activeEdits.discountReason ?? 'None';
-  const discountInput = activeEdits.discountInput ?? '0';
+  const fareInput = activeEdits.fareInput ?? '';
+  const discountReason = activeEdits.discountReason ?? activeRide?.discountReason ?? 'None';
+  const discountInput = discountReason.includes('20%') ? String(Math.round(Number(fareInput) * 0.2)) : activeEdits.discountInput ?? '0';
   const paymentMethod = activeEdits.paymentMethod ?? (activeRide?.payment || 'Cash');
-  const defaultRefPrefix = activeRide?.payment === 'GCash'
-    ? 'GCASH'
-    : activeRide?.payment === 'Credit Card'
-      ? 'CC'
-      : activeRide?.payment === 'Debit Card'
-        ? 'DC'
-        : 'QRPH';
-  const qrReceiptRef = activeEdits.qrReceiptRef ?? (activeRide ? `${defaultRefPrefix}-${activeRide.id}` : '');
+  const qrReceiptRef = activeEdits.qrReceiptRef ?? '';
   const qrVerified = activeEdits.qrVerified ?? false;
 
   const patchSettlement = patch => setSettlementEdits(prev => ({
     ...prev,
     [tripId]: { ...(prev[tripId] || {}), ...patch },
   }));
-  const setFareInput = val => patchSettlement({ fareInput: val });
-  const setDiscountInput = val => patchSettlement({ discountInput: val });
-  const setPaymentMethod = val => patchSettlement({ paymentMethod: val });
-  const setQrReceiptRef = val => patchSettlement({ qrReceiptRef: val });
+  const setFareInput = val => patchSettlement({ fareInput: val, qrVerified: false });
+  const setDiscountInput = val => patchSettlement({ discountInput: val, qrVerified: false });
+  const setPaymentMethod = val => patchSettlement({ paymentMethod: val, qrReceiptRef: '', qrVerified: false });
+  const setQrReceiptRef = val => patchSettlement({ qrReceiptRef: val, qrVerified: false });
   const setQrVerified = val => patchSettlement({ qrVerified: val });
 
   const [declineModalTrip, setDeclineModalTrip] = React.useState(null);
   const [declineReason, setDeclineReason] = React.useState('Schedule conflict / recharging');
-  const [gpsSharing, setGpsSharing] = React.useState(true);
-  const [driverLoginOpen, setDriverLoginOpen] = React.useState(false);
-  const [drvEmail, setDrvEmail] = React.useState('marco.reyes@buktramco.ph');
-  const [drvPass, setDrvPass] = React.useState('buktramco2026');
+  const [gpsSharing, setGpsSharing] = React.useState(false);
 
   const [streetHailOpen, setStreetHailOpen] = React.useState(false);
   const [hailPickup, setHailPickup] = React.useState(vehicle?.location || 'Valencia City Plaza');
@@ -89,11 +89,11 @@ export default function DriverApp() {
   const [downtimeReason, setDowntimeReason] = React.useState('maintenance');
   const [downtimeNotes, setDowntimeNotes] = React.useState('');
 
-  const [remitCash, setRemitCash] = React.useState('340');
-  const [remitRef, setRemitRef] = React.useState('COOP-SHIFT-01');
+  const [remitCash, setRemitCash] = React.useState('');
+  const [remitRef, setRemitRef] = React.useState('');
   const [remitNotes, setRemitNotes] = React.useState('');
 
-  const currentBattery = vehicle?.battery ?? 80;
+  const currentBattery = vehicle?.battery ?? 0;
   const driverOnline = Boolean(activeDriver?.online);
   const activeCharging = chargingSessions.find(s => s.vehicleId === vehicle?.id && s.status === 'charging');
   const vehicleId = vehicle?.id || '';
@@ -116,7 +116,7 @@ export default function DriverApp() {
         lastAutoGpsRef.current = now;
         const speedKph = Number.isFinite(coords.speed) && coords.speed >= 0
           ? Math.round(coords.speed * 3.6)
-          : 25;
+          : 0;
         telemetryUpdaterRef.current(vehicleId, {
           lat: Number(coords.latitude.toFixed(6)),
           lng: Number(coords.longitude.toFixed(6)),
@@ -124,21 +124,22 @@ export default function DriverApp() {
         }).catch(() => {});
       },
       () => {
-        // Silent fallback: driver still has manual Share GPS button if browser permission is denied
+        setGpsSharing(false);
+        pushToast('Location unavailable. Enable device location to share GPS.', 'error');
       },
       { enableHighAccuracy: true, maximumAge: 6000, timeout: 10000 },
     );
 
     return () => navigator.geolocation.clearWatch(watchId);
-  }, [isSignedIn, driverOnline, gpsSharing, vehicleId, isOffline]);
+  }, [isSignedIn, driverOnline, gpsSharing, vehicleId, isOffline, pushToast]);
 
-  const cashCollectedToday = completedTodayTrips.filter(t => t.payment === 'Cash').reduce((sum, t) => sum + Number(t.fare || 0), 0);
-  const cardCollectedToday = completedTodayTrips.filter(t => ['Debit Card', 'Credit Card'].includes(t.payment)).reduce((sum, t) => sum + Number(t.fare || 0), 0);
-  const qrCollectedToday = completedTodayTrips.filter(t => ['QR Ph', 'GCash'].includes(t.payment)).reduce((sum, t) => sum + Number(t.fare || 0), 0);
-  const shiftTotalPhp = (activeDriver?.earnings || 0) + cashCollectedToday + cardCollectedToday + qrCollectedToday;
+  const cashCollectedToday = paidTrips.filter(t => t.payment === 'Cash').reduce((sum, t) => sum + Number(t.fare || 0), 0);
+  const cardCollectedToday = paidTrips.filter(t => ['Debit Card', 'Credit Card'].includes(t.payment)).reduce((sum, t) => sum + Number(t.fare || 0), 0);
+  const qrCollectedToday = paidTrips.filter(t => ['QR Ph', 'GCash'].includes(t.payment)).reduce((sum, t) => sum + Number(t.fare || 0), 0);
+  const shiftTotalPhp = cashCollectedToday + cardCollectedToday + qrCollectedToday;
 
-  const pickupPin = findPilotLandmark(activeRide?.pickup, PILOT_LANDMARKS[0]);
-  const dropoffPin = findPilotLandmark(activeRide?.dropoff, PILOT_LANDMARKS[7]);
+  const pickupPin = findPilotLandmark(activeRide?.pickup);
+  const dropoffPin = findPilotLandmark(activeRide?.dropoff);
 
   const filteredHistory = driverTrips.filter(t => {
     if (historyFilter === 'completed') return t.status === 'completed';
@@ -153,25 +154,20 @@ export default function DriverApp() {
       : reason === 'None'
         ? '0'
         : discountInput;
-    patchSettlement({ discountReason: reason, discountInput: nextDiscount });
+    patchSettlement({ discountReason: reason, discountInput: nextDiscount, qrVerified: false });
   }
 
   async function pingGpsLocation() {
     if (!vehicle) return;
-    const fallbackPing = async () => {
-      const lat = 7.9064 + (Math.random() - 0.5) * 0.04;
-      const lng = 125.0942 + (Math.random() - 0.5) * 0.03;
-      await updateVehicleTelemetry(vehicle.id, { lat, lng, speedKph: 25 });
-      pushToast(`Corridor GPS pinged for ${vehicle.id}`);
-    };
-    if (!navigator.geolocation) return fallbackPing();
+    const failed = () => pushToast('Location unavailable. Check browser permissions.', 'error');
+    if (!navigator.geolocation) return failed();
     navigator.geolocation.getCurrentPosition(
       async ({ coords }) => {
-        await updateVehicleTelemetry(vehicle.id, { lat: coords.latitude, lng: coords.longitude, speedKph: 28 });
-        pushToast(`GPS shared for ${vehicle.id}`);
+        const success = await updateVehicleTelemetry(vehicle.id, { lat: coords.latitude, lng: coords.longitude, speedKph: Math.round((coords.speed || 0) * 3.6) });
+        if (success) pushToast('GPS location shared.');
       },
-      fallbackPing,
-      { timeout: 5000 },
+      failed,
+      { timeout: 8000 },
     );
   }
 
@@ -186,31 +182,10 @@ export default function DriverApp() {
       pushToast('Discount cannot exceed the meter fare.', 'error');
       return;
     }
-    if (paymentMethod === 'QR Ph' && !qrVerified) {
-      pushToast('Verify the actual QR Ph merchant receipt before completing.', 'error');
-      return;
-    }
-    await advanceTrip(activeRide.id, 'completed', {
-      meterFare,
-      authorizedDiscount,
-      discountReason,
-      paymentMethod,
-      cardBrand: activeRide.cardBrand || null,
-      cardLast4: activeRide.cardLast4 || null,
-      gcashNumber: activeRide.gcashPhoneMasked || null,
-      qrReceiptRef,
-      driverReceiptVerified: qrVerified,
+    return advanceTrip(activeRide.id, 'completed', {
+      meterFare, authorizedDiscount, discountReason, paymentMethod,
+      qrReceiptRef, driverReceiptVerified: qrVerified,
     });
-  }
-
-  async function handleDriverLogin(e) {
-    e.preventDefault();
-    try {
-      await loginWithCredentials(drvEmail, drvPass, true);
-      setDriverLoginOpen(false);
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
   }
 
   function handleDriverLogout() {
@@ -221,7 +196,7 @@ export default function DriverApp() {
   async function confirmDecline(e) {
     e.preventDefault();
     if (!declineModalTrip) return;
-    await declineTrip(declineModalTrip.id, declineReason);
+    if (!await declineTrip(declineModalTrip.id, declineReason)) return;
     setDeclineModalTrip(null);
   }
 
@@ -250,21 +225,21 @@ export default function DriverApp() {
   async function handleLogDowntime(e) {
     e.preventDefault();
     if (!vehicle || !downtimeNotes.trim()) return;
-    await logDowntime({ vehicleId: vehicle.id, reason: downtimeReason, notes: downtimeNotes });
+    if (!await logDowntime({ vehicleId: vehicle.id, reason: downtimeReason, notes: downtimeNotes })) return;
     setDowntimeNotes('');
     setDowntimeOpen(false);
   }
 
   async function handleSubmitRemittance(e) {
     e.preventDefault();
-    await submitRemittance({
-      cashCollectedPhp: Number(remitCash) || cashCollectedToday,
+    const saved = await submitRemittance({
+      cashCollectedPhp: cashCollectedToday,
       qrCollectedPhp: qrCollectedToday,
       remittedAmountPhp: Number(remitCash) || cashCollectedToday,
       referenceNo: remitRef,
       notes: remitNotes,
     });
-    setRemitNotes('');
+    if (saved) { setRemitNotes(''); setRemitRef(''); setRemitCash(''); }
   }
 
   const netSettlementPhp = Math.max(0, (Number(fareInput) || 0) - (Number(discountInput) || 0));
@@ -290,7 +265,7 @@ export default function DriverApp() {
         scheduledCount={scheduledUpcoming.length}
         activeTab={tab}
         onTabChange={setTab}
-        onToggleAvailability={updateDriverAvailability}
+        onToggleAvailability={(id, online) => runAction(() => updateDriverAvailability(id, online))}
       >
         {tab === 'home' && (
           <DriverTripsPage
@@ -319,18 +294,18 @@ export default function DriverApp() {
             qrVerified={qrVerified}
             setQrVerified={setQrVerified}
             netSettlementPhp={netSettlementPhp}
-            strictAuthMode={strictAuthMode}
-            onSwitchDriver={switchDriverAccount}
-            onOpenLogin={() => setDriverLoginOpen(true)}
+            saving={saving}
+            shiftTotalPhp={shiftTotalPhp}
+            scheduledCount={scheduledUpcoming.length}
+            onTabChange={setTab}
             onAdjustBattery={(id, battery) => updateVehicleTelemetry(id, { battery })}
             onPingGps={pingGpsLocation}
-            onOpenCharging={() => setChargingOpen(true)}
+            onOpenCharging={() => { setStationId(chargingStations.find(s => s.status !== 'maintenance' && s.availableBays > 0)?.id || ''); setChargingOpen(true); }}
             onStopCharging={completeChargingSession}
-            onAcceptTrip={acceptTrip}
+            onAcceptTrip={id => runAction(() => acceptTrip(id))}
             onOpenDecline={setDeclineModalTrip}
-            onAdvanceStage={advanceTrip}
-            onCompleteTrip={completeTrip}
-            onNotifyPassenger={pushToast}
+            onAdvanceStage={(id, stage) => runAction(() => advanceTrip(id, stage))}
+            onCompleteTrip={() => runAction(completeTrip)}
             onOpenStreetHail={() => setStreetHailOpen(true)}
             onOpenDowntime={() => setDowntimeOpen(true)}
           />
@@ -344,10 +319,9 @@ export default function DriverApp() {
             historyFilter={historyFilter}
             setHistoryFilter={setHistoryFilter}
             activeRide={activeRide}
-            onStartScheduled={id => {
-              advanceTrip(id, 'driver-en-route');
-              setTab('home');
-            }}
+            onStartScheduled={id => runAction(async () => {
+              if (await advanceTrip(id, 'driver-en-route')) setTab('home');
+            })}
           />
         )}
 
@@ -366,7 +340,8 @@ export default function DriverApp() {
             setRemitRef={setRemitRef}
             remitNotes={remitNotes}
             setRemitNotes={setRemitNotes}
-            onSubmitRemittance={handleSubmitRemittance}
+            saving={saving}
+            onSubmitRemittance={e => { e.preventDefault(); runAction(() => handleSubmitRemittance(e)); }}
             remittances={remittances}
           />
         )}
@@ -391,14 +366,8 @@ export default function DriverApp() {
         setDeclineModalTrip={setDeclineModalTrip}
         declineReason={declineReason}
         setDeclineReason={setDeclineReason}
-        onConfirmDecline={confirmDecline}
-        driverLoginOpen={driverLoginOpen}
-        setDriverLoginOpen={setDriverLoginOpen}
-        drvEmail={drvEmail}
-        setDrvEmail={setDrvEmail}
-        drvPass={drvPass}
-        setDrvPass={setDrvPass}
-        onDriverLogin={handleDriverLogin}
+        onConfirmDecline={e => { e.preventDefault(); runAction(() => confirmDecline(e)); }}
+        saving={saving}
         streetHailOpen={streetHailOpen}
         setStreetHailOpen={setStreetHailOpen}
         hailPassenger={hailPassenger}
@@ -409,21 +378,21 @@ export default function DriverApp() {
         setHailDropoff={setHailDropoff}
         hailPayment={hailPayment}
         setHailPayment={setHailPayment}
-        onStreetHail={handleStreetHail}
+        onStreetHail={e => { e.preventDefault(); runAction(() => handleStreetHail(e)); }}
         chargingOpen={chargingOpen}
         setChargingOpen={setChargingOpen}
         vehicle={vehicle}
         chargingStations={chargingStations}
         stationId={stationId}
         setStationId={setStationId}
-        onStartCharging={handleStartCharging}
+        onStartCharging={e => { e.preventDefault(); runAction(() => handleStartCharging(e)); }}
         downtimeOpen={downtimeOpen}
         setDowntimeOpen={setDowntimeOpen}
         downtimeReason={downtimeReason}
         setDowntimeReason={setDowntimeReason}
         downtimeNotes={downtimeNotes}
         setDowntimeNotes={setDowntimeNotes}
-        onLogDowntime={handleLogDowntime}
+        onLogDowntime={e => { e.preventDefault(); runAction(() => handleLogDowntime(e)); }}
       />
     </>
   );

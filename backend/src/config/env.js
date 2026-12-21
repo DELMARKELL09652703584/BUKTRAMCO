@@ -10,8 +10,16 @@ const isTestRun = process.env.NODE_ENV === 'test'
   || process.execArgv.includes('--test');
 
 // Load root .env first, then backend/.env overrides if present
-dotenv.config({ path: path.join(repoRoot, '.env') });
-dotenv.config({ path: path.join(backendRoot, '.env'), override: true });
+if (!isTestRun) {
+  dotenv.config({ path: path.join(repoRoot, '.env') });
+  dotenv.config({ path: path.join(backendRoot, '.env'), override: true });
+}
+const production = process.env.NODE_ENV === 'production';
+if (production && (process.env.JWT_SECRET?.length < 32 || !process.env.JWT_SECRET
+    || !process.env.PAYMENT_ENCRYPTION_KEY || process.env.PAYMENT_ENCRYPTION_KEY.length < 32
+    || !process.env.SUPABASE_URL?.startsWith('https://') || !process.env.SUPABASE_SERVICE_ROLE_KEY?.trim())) {
+  throw new Error('Configure production signing and encryption keys and HTTPS Supabase storage before startup.');
+}
 
 export const env = {
   port: Number(process.env.PORT || 4000),
@@ -19,15 +27,17 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET || 'buktramco-dev-secret-change-in-production',
   paymentEncryptionKey: (process.env.PAYMENT_ENCRYPTION_KEY || '').trim(),
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176',
-  allowDemoSwitch: isTestRun ? true : process.env.ALLOW_DEMO_SWITCH === 'true',
+  allowDemoSwitch: !production && (isTestRun || process.env.ALLOW_DEMO_SWITCH === 'true'),
   supabaseUrl: isTestRun ? '' : (process.env.SUPABASE_URL || '').trim(),
   supabaseAnonKey: isTestRun ? '' : (process.env.SUPABASE_ANON_KEY || '').trim(),
   supabaseServiceRoleKey: isTestRun ? '' : (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim(),
+  mobileOrigin: (process.env.MOBILE_ORIGIN || '').trim(),
+  paymongoSecretKey: isTestRun ? '' : (process.env.PAYMONGO_SECRET_KEY || '').trim(),
   paymongoWebhookSecret: (process.env.PAYMONGO_WEBHOOK_SECRET || '').trim(),
   mayaWebhookSecret: (process.env.MAYA_WEBHOOK_SECRET || '').trim(),
-  resendApiKey: (process.env.RESEND_API_KEY || '').trim(),
+  resendApiKey: isTestRun ? '' : (process.env.RESEND_API_KEY || '').trim(),
   resendFromEmail: (process.env.RESEND_FROM_EMAIL || 'BUKTRAMCO <onboarding@resend.dev>').trim(),
-  semaphoreApiKey: (process.env.SEMAPHORE_API_KEY || '').trim(),
+  semaphoreApiKey: isTestRun ? '' : (process.env.SEMAPHORE_API_KEY || '').trim(),
   requireRegistrationOtp: process.env.REQUIRE_REGISTRATION_OTP === 'true',
   isTestRun,
   backendRoot,

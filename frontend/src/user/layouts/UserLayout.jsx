@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, Clock, CreditCard, Home, User } from 'lucide-react';
+import { Clock, CreditCard, Home, User } from 'lucide-react';
 import { hasPermission } from '@/app/permissions.js';
 import { InitialsAvatar } from '@/components/mobile/MobilePrimitives.jsx';
 import MobileShell from '@/components/mobile/MobileShell.jsx';
@@ -17,11 +17,9 @@ const BASE_TABS = [
  */
 export default function UserLayout({
   fullName,
-  unreadNotifs,
   activeTripCount,
   activeTab,
   onTabChange,
-  onOpenNotifications,
   isAuthenticated = true,
   children,
 }) {
@@ -38,28 +36,15 @@ export default function UserLayout({
     <>
       <button
         type="button"
-        aria-label="Passenger notifications"
-        onClick={onOpenNotifications}
-        className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[#0b1f3a] transition hover:bg-[#eff6ff] hover:text-[#2563eb] cursor-pointer"
-      >
-        <Bell size={16} />
-        {unreadNotifs > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white ring-2 ring-white tabular-nums">
-            {unreadNotifs}
-          </span>
-        )}
-      </button>
-      <button
-        type="button"
-        aria-label="Open passenger account"
+        title="Open passenger account"
         onClick={() => onTabChange('account')}
         className="rounded-full transition hover:scale-105 cursor-pointer"
       >
+        <span className="sr-only">Open passenger account </span>
         <InitialsAvatar
-          name={fullName || 'Alex Santos'}
-          color="#2563eb"
+          name={fullName || 'Passenger'}
+          color="#08795e"
           size="sm"
-          online
         />
       </button>
     </>
@@ -67,7 +52,7 @@ export default function UserLayout({
 
   return (
     <MobileShell
-      brandSubtitle="Passenger EV Taxi · Bukidnon"
+      brandSubtitle="Passenger · EV Taxi"
       showHeader={isAuthenticated}
       headerRight={headerRight}
       tabs={navTabs}

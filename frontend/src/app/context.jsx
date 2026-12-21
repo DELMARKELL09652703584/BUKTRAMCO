@@ -8,6 +8,8 @@ import { applyPwaUpdate, getAppBuildId, registerPwaUpdates } from '@/lib/pwaUpda
 import { getAppSurface } from '@/lib/utils.js';
 
 const AppCtx = createContext(null);
+// Keep the public hook and its single context instance together for all portals.
+// oxlint-disable-next-line react/only-export-components
 export function useApp() { return useContext(AppCtx); }
 
 const SURFACE_WORKSPACES = {
@@ -218,6 +220,7 @@ export function AppProvider({ children }) {
     if (data.cacheStats) setCacheStats(data.cacheStats);
     if (data.integrations) setIntegrations(data.integrations);
     if (data.user) setCurrentUser(data.user);
+    setOfflineQueue(getOfflineQueue());
     setFleet(data.fleet || []);
     setDrivers(data.drivers || []);
     setBookings(data.bookings || []);
@@ -251,14 +254,20 @@ export function AppProvider({ children }) {
     if (data.stats) setStats(data.stats);
   }, []);
 
+  const latestRefresh = useRef(0);
   const refreshBootstrap = useCallback(async (tokenOverride) => {
+    const requestId = ++latestRefresh.current;
+    const token = tokenOverride ?? getStoredToken();
     try {
-      const data = await apiRequest('/api/bootstrap', { token: tokenOverride });
+      const data = await apiRequest('/api/bootstrap', { token });
+      if (token !== getStoredToken() || requestId !== latestRefresh.current) return null;
       applyBootstrap(data);
       return data;
     } catch (err) {
+      if (token !== getStoredToken() || requestId !== latestRefresh.current) return null;
       if (err.status === 401) {
         setStoredToken('');
+        applyBootstrap({});
         setCurrentUser(null);
         setPassengerAuthenticated(false);
         setDriverAuthenticated(false);
@@ -321,7 +330,7 @@ export function AppProvider({ children }) {
           : hasPortalAuthFlag('dispatch');
 
         if (appSurface === 'mobile' && (!mobileAuthed || !token)) {
-          await clearToLoginGate('user');
+          await clearToLoginGate(startWs);
           return;
         }
         if (appSurface !== 'mobile' && (!webAuthed || !token)) {
@@ -401,17 +410,24 @@ export function AppProvider({ children }) {
     if (typeof window === 'undefined' || typeof WebSocket === 'undefined' || !currentUser?.id) return undefined;
     let closedByCleanup = false;
     let reconnectTimer = null;
+    let refreshTimer;
+    const resync = () => {
+      window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        if (!closedByCleanup) refreshBootstrap().catch(() => {});
+      }, 150);
+    };
 
     function connectWs() {
       if (closedByCleanup) return;
       const wsBase = getWsBaseUrl();
       if (!wsBase) return;
       const token = getStoredToken();
-      const wsUrl = `${wsBase}/ws${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+      const wsUrl = wsBase + '/ws';
       try {
-        const socket = new WebSocket(wsUrl);
+        const socket = new WebSocket(wsUrl, ['buktramco', token]);
         wsRef.current = socket;
-        socket.onopen = () => setWsConnected(true);
+        socket.onopen = () => { setWsConnected(true); resync(); };
         socket.onclose = () => {
           setWsConnected(false);
           if (!closedByCleanup) {
@@ -426,10 +442,10 @@ export function AppProvider({ children }) {
               const actor = currentUserRef.current;
               const p = msg.payload || {};
               if (actor?.role === 'driver' && (msg.event === 'booking.created' || msg.event === 'booking.driver_selected')) {
-                const isForMe = !p.selectedDriverId || p.selectedDriverId === actor.driverId || p.driverId === actor.driverId;
+                const isForMe = p.selectedDriverId === actor.driverId || p.driverId === actor.driverId;
                 if (isForMe) {
                   playNotificationChime('booking');
-                  sendBrowserNotification('New BUKTRAMCO Ride Request', `${p.pickup || 'Pickup'} -> ${p.dropoff || 'Dropoff'}`, p.id);
+                  sendBrowserNotification('New BUKTRAMCO Ride Request', 'Open Drive to review the request.', p.id);
                   pushToastRef.current?.('New ride request waiting for driver confirmation!');
                 }
               } else if ((actor?.role === 'dispatch' || actor?.role === 'operations_manager' || actor?.role === 'cooperative_admin') && msg.event === 'booking.created') {
@@ -452,7 +468,7 @@ export function AppProvider({ children }) {
                   sendBrowserNotification('BUKTRAMCO Trip Update', `Trip ${p.id || ''} is now ${p.status || 'updated'}.`, p.id);
                 }
               }
-              refreshBootstrap().catch(() => {});
+              resync();
             }
           } catch {
             // ignore non-json frames
@@ -466,6 +482,7 @@ export function AppProvider({ children }) {
     connectWs();
     return () => {
       closedByCleanup = true;
+      window.clearTimeout(refreshTimer);
       if (reconnectTimer) window.clearTimeout(reconnectTimer);
       wsRef.current?.close();
     };
@@ -609,6 +626,7 @@ export function AppProvider({ children }) {
       setWebPortalAuthenticated(true);
     }
     setWorkspaceState(effectiveWorkspace);
+    if (appSurface === 'mobile') window.history.replaceState(null, '', pathForWorkspace(effectiveWorkspace));
     const nextProfile = (appSurface === 'admin' && isAdminPreviewable && urlRole) ? urlRole : res.user.role;
     if (ROLE_PATH_MAP[nextProfile] || nextProfile === 'management') {
       setAdminProfileState(nextProfile);
@@ -617,7 +635,7 @@ export function AppProvider({ children }) {
       window.history.replaceState(null, '', ROLE_PATH_MAP[nextProfile]);
     }
     await refreshBootstrap(res.token);
-    pushToast(`Signed in as ${res.user.fullName} (${res.user.role}).`);
+    if (appSurface !== 'mobile') pushToast(`Signed in as ${res.user.fullName} (${res.user.role}).`);
     return res.user;
   }, [appSurface, pushToast, refreshBootstrap]);
 
@@ -658,6 +676,7 @@ export function AppProvider({ children }) {
       method: 'POST',
       body: { currentPassword, newPassword },
     });
+    if (res.token) setStoredToken(res.token);
     pushToast(res?.message || 'Password updated successfully.');
     return res;
   }, [pushToast]);
@@ -714,10 +733,13 @@ export function AppProvider({ children }) {
     setDriverAuthenticated(false);
     setStrictAuthMode(false);
     setStoredToken('');
+    applyBootstrap({});
+    setOfflineQueue([]);
     setCurrentUser(null);
-    setWorkspaceState('user');
+    setWorkspaceState(_portalWorkspace);
+    window.history.replaceState(null, '', pathForWorkspace(_portalWorkspace));
     pushToast(`Signed out of ${label} account.`);
-  }, [pushToast]);
+  }, [applyBootstrap, pushToast]);
 
   const logoutPassenger = useCallback(() => logoutPortal('user', 'passenger'), [logoutPortal]);
   const logoutDriver = useCallback(() => logoutPortal('driver', 'driver'), [logoutPortal]);
@@ -766,8 +788,8 @@ export function AppProvider({ children }) {
         ...(scheduledAt ? { scheduledAt } : {}),
       });
       return await apiRequest(`/api/bookings/eligible-drivers?${params.toString()}`);
-    } catch {
-      return { drivers: [] };
+    } catch (err) {
+      return { drivers: [], error: err.message || 'Could not check availability.' };
     }
   }, []);
 
@@ -877,7 +899,7 @@ export function AppProvider({ children }) {
       });
       await refreshBootstrap();
       if (stage === 'completed') {
-        pushToast(`Trip ${bookingId} settled (₱${res.booking.fare} via ${res.booking.payment}).`);
+        pushToast(`Trip ${bookingId} recorded (₱${res.booking.fare} via ${res.booking.payment}).`);
       } else {
         pushToast(`${bookingId} updated to ${stage}.`);
       }
@@ -966,13 +988,15 @@ export function AppProvider({ children }) {
         ? { ...v, battery: payload.battery, rangeKm: Math.round(payload.battery * 2.3) }
         : v));
       pushToast(`Offline buffered: ${vehicleId} telemetry queued.`);
-      return;
+      return true;
     }
     try {
       await apiRequest(`/api/fleet/${vehicleId}/telemetry`, { method: 'PATCH', body: payload });
       await refreshBootstrap();
+      return true;
     } catch (err) {
       pushToast(err.message, 'error');
+      return false;
     }
   }, [isOffline, pushToast, refreshBootstrap]);
 
@@ -1014,9 +1038,11 @@ export function AppProvider({ children }) {
     try {
       await apiRequest(`/api/charging/sessions/${sessionId}/complete`, { method: 'POST', body: payload });
       await refreshBootstrap();
-      pushToast('Charging completed; EV unit returned to available.');
+      pushToast('Charging session saved.');
+      return true;
     } catch (err) {
       pushToast(err.message, 'error');
+      return false;
     }
   }, [pushToast, refreshBootstrap]);
 
@@ -1025,6 +1051,7 @@ export function AppProvider({ children }) {
       await apiRequest('/api/charging/downtime', { method: 'POST', body: payload });
       await refreshBootstrap();
       pushToast(`Downtime recorded for ${payload.vehicleId}.`);
+      return true;
     } catch (err) {
       pushToast(err.message, 'error');
     }

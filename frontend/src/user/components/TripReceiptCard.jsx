@@ -1,3 +1,4 @@
+import { PaymentStatus } from './PaymentChoices.jsx';
 import React from 'react';
 import { CheckCircle2, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button.jsx';
@@ -27,6 +28,7 @@ function ReceiptRow({ label, value }) {
  */
 export default function TripReceiptCard({
   trip,
+  transaction,
   rating,
   setRating,
   comment,
@@ -51,6 +53,7 @@ export default function TripReceiptCard({
         <ReceiptRow label="Trip ID" value={trip.id} />
         <ReceiptRow label="Route" value={`${trip.pickup} → ${trip.dropoff}`} />
         <ReceiptRow label="Driver / EV" value={`${trip.driver || '-'} · ${trip.unit || '-'}`} />
+        <PaymentStatus transaction={transaction}/>
         <ReceiptRow label="Payment" value={formatPaymentDisplay(trip.payment, trip.cardBrand, trip.cardLast4, trip.gcashPhoneMasked)} />
         {trip.discount > 0 && (
           <>
@@ -59,7 +62,7 @@ export default function TripReceiptCard({
           </>
         )}
         <div className="user-receipt-divider flex justify-between pt-2 text-sm font-extrabold text-[#0b1f3a]">
-          <span>Total Paid</span>
+          <span>Final fare</span>
           <span className="tabular-nums">{peso(trip.fare)}</span>
         </div>
       </div>
@@ -78,7 +81,8 @@ export default function TripReceiptCard({
               type="button"
               role="radio"
               aria-label={`${i} star${i === 1 ? '' : 's'}`}
-              aria-checked={rating === i}
+              disabled={Boolean(trip.feedback)}
+              aria-checked={(trip.feedback?.rating ?? rating) === i}
               onClick={() => setRating(i)}
               className="rounded-lg p-1 transition hover:scale-110 hover:bg-amber-50 cursor-pointer"
             >
@@ -92,7 +96,7 @@ export default function TripReceiptCard({
         </div>
         {!trip.feedback ? (
           <div className="mt-2.5 space-y-2">
-            <Textarea
+            <Textarea aria-label="Ride feedback" maxLength={500}
               value={comment}
               onChange={e => setComment(e.target.value)}
               placeholder="Share feedback on comfort, cleanliness, or driver courtesy..."

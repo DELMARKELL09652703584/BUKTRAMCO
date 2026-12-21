@@ -1,4 +1,5 @@
-import crypto from 'node:crypto';
+import { checkoutEnabled, openCheckout, validSignature, verifySettlement } from '../services/paymongo.js';
+import { broadcastEvent } from '../services/wsHub.js';
 import { Router } from 'express';
 import { env } from '../config/env.js';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
@@ -12,14 +13,16 @@ router.get('/', requireAuth, requirePermission('payments.read.own'), async (req,
     const state = await readState();
     let ledger = state.ledger.filter(tx => tx.organizationId === req.user.organizationId);
     if (req.user.role === 'passenger') {
-      const ownedTrips = new Set(state.bookings.filter(b => b.passengerUserId === req.user.id || b.passenger === req.user.fullName).map(b => b.id));
+      const ownedTrips = new Set(state.bookings.filter(b => b.passengerUserId === req.user.id).map(b => b.id));
       ledger = ledger.filter(tx => ownedTrips.has(tx.trip));
     } else if (req.user.role === 'driver') {
       ledger = ledger.filter(tx => tx.driverId === req.user.driverId);
     }
     const refunds = (state.refunds || []).filter(r => r.organizationId === req.user.organizationId);
     const chargingExpenses = (state.chargingExpenses || []).filter(c => c.organizationId === req.user.organizationId);
-    res.json({ ledger, refunds, chargingExpenses });
+    const staff = !['passenger', 'driver'].includes(req.user.role);
+    res.json({ ledger: ledger.map(({ checkoutUrlEnc: _url, ...item }) => item),
+      refunds: staff ? refunds : [], chargingExpenses: staff ? chargingExpenses : [] });
   } catch (err) {
     next(err);
   }
@@ -39,6 +42,7 @@ router.post('/:id/refund', requireAuth, requirePermission('payments.reconcile.ow
     const result = await updateState(s => {
       const tx = s.ledger.find(item => item.id === req.params.id && item.organizationId === req.user.organizationId);
       if (!tx) return { status: 404, error: 'Payment entry not found.' };
+      if (tx.status !== 'reconciled') return { status: 409, error: 'Only settled transactions can be refunded.' };
       if (!s.refunds) s.refunds = [];
       const priorRefunded = s.refunds
         .filter(r => r.paymentId === tx.id)
@@ -122,88 +126,65 @@ router.post('/:id/reconcile', requireAuth, requirePermission('payments.reconcile
       if (tx.status === 'reconciled') {
         return { status: 409, error: `Transaction ${tx.id} is already verified and reconciled.` };
       }
+      if (tx.paymentPhase === 'phase2_gateway') return { status: 409, error: 'Awaiting provider verification.' };
+      if (tx.driverReceiptVerified !== true) return { status: 409, error: 'Missing receipt verification.' };
       tx.status = 'reconciled';
+      tx.verifiedAt = new Date().toISOString();
       if (tx.method.includes('QR Ph')) tx.method = 'QR Ph (verified)';
-      if (safeRef) tx.receiptRef = safeRef;
+      if (safeRef && !tx.receiptRef) tx.receiptRef = safeRef;
       tx.verifiedBy = req.user.fullName;
       tx.integritySig = signTransactionIntegrity(tx);
       pushAudit(s, req.user, 'payment.reconcile', 'payment', tx.id, { trip: tx.trip, amount: tx.amount, receiptRef: tx.receiptRef });
-      pushNotification(s, 'success', `Payment ${tx.id} (${tx.trip}) verified and reconciled by Finance.`);
+      pushNotification(s, 'success', `Payment ${tx.id} (${tx.trip}) verified and reconciled by Finance.`, tx.organizationId, 'finance');
       return { payment: tx };
     });
 
     if (result.error) return res.status(result.status).json({ error: result.error });
+    broadcastEvent('payment.updated', { organizationId: req.user.organizationId });
     return res.json(result);
   } catch (err) {
     next(err);
   }
 });
 
-function timingSafeEqualHex(aHex, bHex) {
-  const a = Buffer.from(String(aHex || '').trim(), 'utf8');
-  const b = Buffer.from(String(bHex || '').trim(), 'utf8');
-  return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-
-function verifyGatewaySignature(headers, body, secret) {
-  const payload = JSON.stringify(body || {});
-  const directSig = String(headers['x-webhook-signature'] || '');
-  if (directSig) {
-    const expected = crypto.createHmac('sha256', secret).update(payload).digest('hex');
-    return timingSafeEqualHex(directSig, expected);
-  }
-  const paymongoSig = String(headers['paymongo-signature'] || '');
-  if (paymongoSig) {
-    const parts = Object.fromEntries(paymongoSig.split(',').map(kv => kv.trim().split('=')));
-    if (parts.t && (parts.li || parts.te)) {
-      const signed = crypto.createHmac('sha256', secret).update(`${parts.t}.${payload}`).digest('hex');
-      return timingSafeEqualHex(parts.li || parts.te, signed);
+router.post('/:id/checkout', requireAuth, async (req, res) => {
+  if (req.user.role !== 'passenger') return res.status(403).json({ error: 'Passenger account required.' });
+  if (Object.keys(req.body || {}).length) return res.status(400).json({ error: 'Checkout uses the recorded fare only.' });
+  const result = await updateState(async state => {
+    const tx = state.ledger.find(t => t.id === req.params.id && t.organizationId === req.user.organizationId);
+    const ride = tx && state.bookings.find(b => b.id === tx.trip && b.passengerUserId === req.user.id && b.organizationId === tx.organizationId);
+    if (!ride) return { status: 404, error: 'Payment not found.' };
+    if (!checkoutEnabled(state.governance)) return { status: 503, error: 'Online checkout is unavailable.' };
+    if (ride.status !== 'completed' || tx.status !== 'pending-verify' || tx.amount !== ride.fare
+        || !Number.isSafeInteger(tx.amount) || tx.amount < 1 || tx.paymentPhase !== 'phase2_gateway') {
+      return { status: 409, error: 'This trip has no outstanding online fare.' };
     }
-  }
-  return false;
-}
-
-// Phase II Optional Expansion (Slide 8): PayMongo / Maya Checkout signed webhook endpoint
-router.post('/webhooks/gateway', async (req, res, next) => {
-  try {
-    const provider = String(req.headers['x-gateway-provider'] || req.body?.provider || 'paymongo').toLowerCase();
-    const secret = provider === 'maya' ? env.mayaWebhookSecret : env.paymongoWebhookSecret;
-
-    if (!secret) {
-      return res.status(503).json({
-        error: `Phase II ${provider} gateway is not enabled. Configure ${provider.toUpperCase()}_WEBHOOK_SECRET after cooperative approval.`,
-      });
+    try {
+      return { checkoutUrl: await openCheckout(tx, ride) };
+    } catch {
+      return { status: 502, error: 'Could not open checkout. Refresh your payment status before retrying.' };
     }
+  });
+  return res.status(result.status || 200).json(result);
+});
 
-    if (!verifyGatewaySignature(req.headers, req.body, secret)) {
-      return res.status(401).json({ error: 'Invalid signed webhook signature.' });
+router.post('/webhooks/gateway', async (req, res) => {
+  if (!env.paymongoWebhookSecret) return res.status(503).json({ error: 'Gateway unavailable.' });
+  if (!validSignature(req.get('paymongo-signature'), req.rawBody)) return res.sendStatus(401);
+  const result = await updateState(state => {
+    if (!checkoutEnabled(state.governance)) return { status: 403, error: 'Checkout disabled.' };
+    const settlement = verifySettlement(req.body, state);
+    if (settlement.tx) {
+      const { tx, booking } = settlement;
+      pushAudit(state, { organizationId: tx.organizationId, fullName: 'PayMongo', role: 'system' },
+        'payment.webhook_reconcile', 'payment', tx.id, { receipt: tx.receiptRef });
+      pushNotification(state, 'success', 'Payment received for ' + tx.trip, tx.organizationId, 'passenger', booking.passengerUserId);
     }
-
-    const { paymentId, tripId, eventId } = req.body || {};
-    const result = await updateState(s => {
-      if (!s.governance.phase2Approved) {
-        return { status: 403, error: 'Phase II gateway settlement is pending cooperative board approval.' };
-      }
-      const tx = s.ledger.find(item => item.id === paymentId || (tripId && item.trip === tripId));
-      if (!tx) return { status: 404, error: 'Payment transaction not found.' };
-      if (tx.gatewayEventId && eventId && tx.gatewayEventId === eventId) {
-        return { payment: tx, duplicate: true };
-      }
-      tx.status = 'reconciled';
-      tx.paymentPhase = 'phase2_gateway';
-      tx.gatewayProvider = provider;
-      tx.gatewayEventId = eventId || `EVT-${Date.now()}`;
-      tx.verifiedBy = `${provider} webhook`;
-      pushAudit(s, { id: 'WEBHOOK', fullName: `${provider} Webhook`, role: 'system', organizationId: tx.organizationId }, 'payment.webhook_reconcile', 'payment', tx.id, { provider, eventId: tx.gatewayEventId });
-      pushNotification(s, 'success', `Phase II ${provider.toUpperCase()} webhook reconciled ${tx.id} (${tx.trip}).`, tx.organizationId, 'finance');
-      return { payment: tx };
-    });
-
-    if (result.error) return res.status(result.status).json({ error: result.error });
-    return res.json({ received: true, ...result });
-  } catch (err) {
-    next(err);
-  }
+    return settlement;
+  });
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  if (result.tx) broadcastEvent('payment.updated', { booking: result.booking });
+  return res.json({ received: true, duplicate: Boolean(result.duplicate) });
 });
 
 export default router;

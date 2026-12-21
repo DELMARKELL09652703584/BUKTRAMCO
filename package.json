@@ -13,6 +13,7 @@
     "build:mobile": "vite build --config frontend/vite.config.js --mode mobile",
     "build:dispatch": "vite build --config frontend/vite.config.js --mode dispatch",
     "lint": "oxlint",
+    "test:mobile": "npm run build:mobile && node frontend/tests/mobile.cjs",
     "test:backend": "npm --prefix backend test",
     "preview": "vite preview --config frontend/vite.config.js"
   },
@@ -41,8 +42,10 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
     "concurrently": "^9.2.1",
     "oxlint": "^1.97.0",
+    "playwright-core": "^1.66.1",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.3"
   }

@@ -26,19 +26,22 @@ router.post('/', requireAuth, requirePermission('remittances.create.own'), async
     const remitted = Math.round(Number(remittedAmountPhp));
     const cash = Math.round(Number(cashCollectedPhp || 0));
     const qr = Math.round(Number(qrCollectedPhp || 0));
-    if (!Number.isFinite(remitted) || remitted <= 0 || remitted > 500000 || cash < 0 || qr < 0) {
+    if (!cleanText(referenceNo, 64) || !Number.isFinite(cash) || !Number.isFinite(qr) || !Number.isFinite(remitted) || remitted <= 0 || remitted > 500000 || cash < 0 || qr < 0) {
       return res.status(400).json({ error: 'Remitted amount must be between ₱1 and ₱500,000.' });
     }
     const result = await updateState(s => {
       const driver = s.drivers.find(d => d.id === req.user.driverId);
       if (!driver) return { status: 404, error: 'Driver profile not found.' };
+      if (s.remittances.some(r => r.organizationId === req.user.organizationId && r.referenceNo?.toLowerCase() === cleanText(referenceNo, 64).toLowerCase())) {
+        return { status: 409, error: 'This remittance reference is already recorded.' };
+      }
       const id = `REM-${101 + s.remittances.length}`;
       const record = {
         id,
         organizationId: req.user.organizationId,
         driverId: driver.id,
         driverName: driver.name,
-        shiftDate: new Date().toISOString().slice(0, 10),
+        shiftDate: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }),
         cashCollectedPhp: cash,
         qrCollectedPhp: qr,
         remittedAmountPhp: remitted,
@@ -50,7 +53,7 @@ router.post('/', requireAuth, requirePermission('remittances.create.own'), async
       };
       s.remittances.unshift(record);
       pushAudit(s, req.user, 'remittance.submit', 'remittance', id, { remittedAmountPhp: remitted, referenceNo: record.referenceNo });
-      pushNotification(s, 'info', `${driver.name} submitted shift remittance ${id} (₱${remitted}).`);
+      pushNotification(s, 'info', `${driver.name} submitted shift remittance ${id} (₱${remitted}).`, req.user.organizationId, 'finance');
       return { remittance: record };
     });
 

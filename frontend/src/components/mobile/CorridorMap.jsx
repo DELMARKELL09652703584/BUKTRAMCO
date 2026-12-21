@@ -94,7 +94,7 @@ function useCorridorMapInstance(mapElRef, {
         html: `<div style="width:24px;height:24px;border-radius:9999px;background:#ffffff;border:1.5px solid #2563eb;box-shadow:0 2px 5px rgba(0,0,0,0.22);display:flex;align-items:center;justify-content:center;font-size:12px;">🚕</div>`,
       });
       L.marker(coords, { icon })
-        .bindTooltip(`${unit.id} · ${unit.model || 'EV Taxi'}`)
+        .bindTooltip(escapeHtml(`${unit.id} · ${unit.model || 'EV Taxi'}`))
         .addTo(layerGroup);
     });
 
@@ -104,6 +104,7 @@ function useCorridorMapInstance(mapElRef, {
         const coords = toCorridorLatLng(pin);
         const isPickup = pickupName.toLowerCase().includes(pin.name.toLowerCase());
         const isDrop = dropoffName.toLowerCase().includes(pin.name.toLowerCase());
+        if (!fullScreen && !isPickup && !isDrop) return;
         const label = fullScreen ? escapeHtml(pin.name) : escapeHtml(pin.name.split(' ')[0]);
 
         const html = isPickup || isDrop
@@ -153,7 +154,7 @@ function useCorridorMapInstance(mapElRef, {
         html: `<div style="position:relative;display:inline-flex;align-items:center;gap:3px;border-radius:9999px;border:2px solid #fff;background:#0284c7;padding:2px 8px;font-size:10px;font-weight:800;color:#fff;box-shadow:0 3px 9px rgba(0,0,0,0.3);"><span style="position:absolute;inset:-5px;border-radius:9999px;border:2px solid rgba(56,189,248,0.6);animation:ping 1.5s infinite;"></span>${escapeHtml(assignedUnit.id)}</div>`,
       });
       L.marker(unitCoords, { icon: unitIcon, zIndexOffset: 700 })
-        .bindTooltip(`${assignedUnit.id} Live GPS`)
+        .bindTooltip(escapeHtml(`${assignedUnit.id} · Last location`))
         .addTo(layerGroup);
     }
 
@@ -161,6 +162,7 @@ function useCorridorMapInstance(mapElRef, {
     if (fitKeyRef.current !== fitKey) {
       fitKeyRef.current = fitKey;
       map.fitBounds(fitPoints, {
+        animate: false,
         paddingTopLeft: fullScreen ? [44, 56] : [28, 48],
         paddingBottomRight: fullScreen ? [44, 56] : [28, 44],
         maxZoom: 14,

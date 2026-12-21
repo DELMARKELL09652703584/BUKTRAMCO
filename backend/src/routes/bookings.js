@@ -1,3 +1,4 @@
+import { checkoutEnabled, onlineMethods } from '../services/paymongo.js';
 import { Router } from 'express';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
 import { roleHasPermission } from '../config/permissions.js';
@@ -23,8 +24,7 @@ const router = Router();
 function formatMethodForLedger(method, cardMeta = {}) {
   if (method === 'QR Ph') return 'QR Ph (pending)';
   if (method === 'GCash') {
-    const details = [cardMeta.gcashPhoneMasked || (cardMeta.cardLast4 ? `•••• ${cardMeta.cardLast4}` : null), cardMeta.cardholderName].filter(Boolean).join(' · ');
-    return details ? `GCash · ${details}` : 'GCash';
+    return cardMeta.cardLast4 ? 'GCash · •••• ' + cardMeta.cardLast4 : 'GCash';
   }
   if (isCardMethod(method)) {
     const details = [cardMeta.cardBrand, cardMeta.cardLast4 ? `•••• ${cardMeta.cardLast4}` : null].filter(Boolean).join(' ');
@@ -35,11 +35,11 @@ function formatMethodForLedger(method, cardMeta = {}) {
 
 function presentBookingForClient(b) {
   if (!b) return b;
-  const { cardholderNameEnc, cardExpiryEnc, gcashPhoneEnc, ...rest } = b;
+  const { cardholderNameEnc: _name, cardExpiryEnc: _exp, gcashPhoneEnc, ...rest } = b;
   return {
     ...rest,
-    cardholderName: decryptSensitiveValue(cardholderNameEnc) ?? b.cardholderName ?? null,
-    cardExpiry: decryptSensitiveValue(cardExpiryEnc) ?? b.cardExpiry ?? null,
+    cardholderName: null,
+    cardExpiry: null,
     gcashPhoneMasked: decryptSensitiveValue(gcashPhoneEnc) ?? b.gcashPhoneMasked ?? null,
   };
 }
@@ -47,13 +47,13 @@ function presentBookingForClient(b) {
 router.get('/', requireAuth, async (req, res, next) => {
   try {
     const state = await readState();
-    const { role, id: userId, fullName, driverId, organizationId } = req.user;
+    const { role, id: userId, driverId, organizationId } = req.user;
     if (role === 'super_admin') {
       return res.status(403).json({ error: 'Super Admin role is restricted from operational booking records.' });
     }
     let items = state.bookings.filter(b => b.organizationId === organizationId);
     if (role === 'passenger') {
-      items = items.filter(b => b.passengerUserId === userId || b.passenger === fullName);
+      items = items.filter(b => b.passengerUserId === userId);
     } else if (role === 'driver') {
       items = items.filter(b => b.driverId === driverId || b.selectedDriverId === driverId);
     }
@@ -70,6 +70,7 @@ router.get('/eligible-drivers', requireAuth, async (req, res, next) => {
     const { pickup = 'Valencia City Plaza', dropoff = 'Malaybalay Public Market', scheduledAt = '' } = req.query;
     const distanceKm = estimateDistanceKm(String(pickup), String(dropoff));
     const pickupCoords = resolveCoordinates(String(pickup));
+    if (scheduledAt && !Number.isFinite(Date.parse(scheduledAt))) return res.status(400).json({ error: 'Invalid pickup time.' });
     const scheduledAtIso = scheduledAt ? new Date(String(scheduledAt)).toISOString() : null;
 
     const drivers = state.drivers
@@ -84,7 +85,7 @@ router.get('/eligible-drivers', requireAuth, async (req, res, next) => {
           id: d.id,
           name: d.name,
           rating: d.rating,
-          badgeLabel: d.badgeLabel || 'VERIFIED DRIVER',
+          badgeLabel: d.badgeLabel || null,
           avatarColor: d.avatarColor || '#184a3a',
           online: d.online,
           availableFrom: d.availableFrom || '05:00',
@@ -95,7 +96,7 @@ router.get('/eligible-drivers', requireAuth, async (req, res, next) => {
           battery: vehicle?.battery ?? 0,
           rangeKm: vehicle?.rangeKm ?? 0,
           vehicleStatus: vehicle?.status || 'offline',
-          location: vehicle?.location || 'Depot',
+          location: vehicle?.zone || null,
           etaMin: evalResult.eligible ? Math.max(2, Math.round(distKm * 2.4)) : null,
           eligible: evalResult.eligible,
           requiredRangeKm: evalResult.requiredRangeKm,
@@ -104,7 +105,9 @@ router.get('/eligible-drivers', requireAuth, async (req, res, next) => {
       })
       .sort((a, b) => Number(b.eligible) - Number(a.eligible) || (a.etaMin ?? 99) - (b.etaMin ?? 99));
 
-    res.json({ distanceKm, scheduledAtIso, drivers });
+    const areas = state.serviceAreas.filter(a => a.organizationId === req.user.organizationId);
+    const area = areas.find(a => a.id === detectServiceAreaId(pickup, dropoff, areas));
+    res.json({ distanceKm, fare: estimateFarePhp(distanceKm, area), scheduledAtIso, drivers });
   } catch (err) {
     next(err);
   }
@@ -138,13 +141,14 @@ router.post('/', requireAuth, async (req, res, next) => {
       offlineBuffered = false,
     } = req.body || {};
 
+    if (!['app', 'hotline', 'street-hail'].includes(channel)) return res.status(400).json({ error: 'Invalid booking channel.' });
     const isAssisted = channel === 'hotline' || channel === 'street-hail';
     const requiredPerm = isAssisted ? 'rides.create.assisted' : 'rides.create.own';
 
     if (!roleHasPermission(req.user.role, requiredPerm) && !roleHasPermission(req.user.role, 'dispatch.manage.own')) {
       return res.status(403).json({ error: `Permission '${requiredPerm}' required.` });
     }
-    if (!pickup?.trim() || !dropoff?.trim()) {
+    if (typeof pickup !== 'string' || typeof dropoff !== 'string' || !pickup.trim() || !dropoff.trim() || pickup.length > 180 || dropoff.length > 180) {
       return res.status(400).json({ error: 'Pickup and drop-off locations are required.' });
     }
     if (pickup.trim().toLowerCase() === dropoff.trim().toLowerCase()) {
@@ -170,12 +174,14 @@ router.post('/', requireAuth, async (req, res, next) => {
       if (Number.isNaN(parsed.getTime())) {
         return res.status(400).json({ error: 'Invalid scheduled date and time.' });
       }
+      if (parsed.getTime() <= Date.now()) return res.status(400).json({ error: 'Choose a future pickup time.' });
       scheduledAtIso = parsed.toISOString();
     }
 
     const result = await updateState(s => {
       if (clientSyncId) {
         const existing = s.bookings.find(b => b.clientSyncId === clientSyncId);
+        if (existing && (existing.organizationId !== req.user.organizationId || existing.passengerUserId !== req.user.id)) return { status: 409, error: 'Booking reference unavailable.' };
         if (existing) return { booking: existing, deduplicated: true };
       }
 
@@ -214,7 +220,7 @@ router.post('/', requireAuth, async (req, res, next) => {
         id,
         organizationId: req.user.organizationId,
         passengerUserId: channel === 'app' ? req.user.id : null,
-        passenger: (passenger || req.user.fullName || 'Alex Santos').trim(),
+        passenger: isAssisted ? cleanText(passenger || req.user.fullName, 80) : req.user.fullName,
         passengerPhoneMasked: req.user.phoneMasked || '+63 917 *** 0000',
         pickup: pickup.trim(),
         dropoff: dropoff.trim(),
@@ -306,6 +312,7 @@ router.post('/', requireAuth, async (req, res, next) => {
           `New Ride Request ${id} for ${chosenDriver.name}: ${booking.pickup} → ${booking.dropoff}${scheduledAtIso ? ` (${new Date(scheduledAtIso).toLocaleString('en-PH')})` : ' (Now)'}.`,
           req.user.organizationId,
           'driver',
+          s.users.find(u => u.driverId === chosenDriver.id)?.id,
         );
       }
       pushNotification(
@@ -338,8 +345,11 @@ router.post('/street-hail', requireAuth, requirePermission('trips.street_hail.cr
       return res.status(400).json({ error: prohibitedError });
     }
     const { pickup, dropoff, payment = 'Cash', cardBrand = null, cardLast4 = null, cardholderName = null, cardExpiry = null, gcashNumber = null, gcashAccountName = null, passenger = 'Street-hail passenger', vehicleId } = req.body || {};
-    if (!pickup?.trim() || !dropoff?.trim()) {
+    if (typeof pickup !== 'string' || typeof dropoff !== 'string' || !pickup.trim() || !dropoff.trim() || pickup.length > 180 || dropoff.length > 180) {
       return res.status(400).json({ error: 'Pickup and drop-off locations are required for street hail.' });
+    }
+    if (pickup.trim().toLowerCase() === dropoff.trim().toLowerCase() || typeof passenger !== 'string' || !passenger.trim()) {
+      return res.status(400).json({ error: 'Choose different stops and a passenger label.' });
     }
     const cardMeta = validateAndNormalizePayment({
       payment,
@@ -356,9 +366,11 @@ router.post('/street-hail', requireAuth, requirePermission('trips.street_hail.cr
     }
     const result = await updateState(s => {
       const driver = s.drivers.find(d => d.id === req.user.driverId);
-      const targetUnitId = vehicleId || driver?.unit;
+      if (vehicleId && vehicleId !== driver?.unit) return { status: 403, error: 'Select your assigned vehicle.' };
+      const targetUnitId = driver?.unit;
       const unit = s.fleet.find(v => v.id === targetUnitId);
-      if (!driver || !unit) return { status: 404, error: 'Assigned driver or vehicle not found.' };
+      if (!driver || !unit || unit.driverId !== driver.id || unit.organizationId !== req.user.organizationId ||
+          driver.organizationId !== req.user.organizationId) return { status: 404, error: 'Assigned driver or vehicle not found.' };
       if (!driver.online) return { status: 400, error: 'Driver must be Online to start a street-hail trip.' };
       if (unit.status !== 'available') return { status: 409, error: `${unit.id} is currently ${unit.status} and cannot take a street hail.` };
 
@@ -492,12 +504,13 @@ router.post('/:id/assign', requireAuth, requirePermission('dispatch.manage.own')
       recordStatusTransition(s, { ...booking, status: prevStatus }, 'pending', req.user, `Dispatch assigned ${unit.id} (${booking.driver})`);
 
       pushAudit(s, req.user, 'booking.assign', 'booking', booking.id, { unitId: unit.id, driver: booking.driver });
-      pushNotification(s, 'info', `${booking.id} dispatched to ${unit.id} (${booking.driver}). Awaiting driver acceptance.`, booking.organizationId, 'driver');
+      pushNotification(s, 'info', `${booking.id} dispatched to ${unit.id} (${booking.driver}). Awaiting driver acceptance.`, booking.organizationId, 'driver', s.users.find(u => u.driverId === booking.driverId)?.id);
       return { booking, unit };
     });
 
     if (result.error) return res.status(result.status).json(result);
     broadcastEvent('booking.updated', { booking: result.booking, unit: result.unit });
+    if (result.booking) result.booking = presentBookingForClient(result.booking);
     return res.json(result);
   } catch (err) {
     next(err);
@@ -553,12 +566,13 @@ router.post('/:id/auto-match', requireAuth, requirePermission('dispatch.manage.o
 
       recordStatusTransition(s, { ...booking, status: prevStatus }, 'pending', req.user, `Auto-matched ${unit.id} (${driver.name})`);
       pushAudit(s, req.user, 'booking.auto_match', 'booking', booking.id, { unitId: unit.id, pickupDistanceKm: Math.round(best.distKm * 10) / 10 });
-      pushNotification(s, 'info', `Auto-matched ${booking.id} to ${unit.id} (${driver.name}).`, booking.organizationId, 'driver');
+      pushNotification(s, 'info', `Auto-matched ${booking.id} to ${unit.id} (${driver.name}).`, booking.organizationId, 'driver', s.users.find(u => u.driverId === booking.driverId)?.id);
       return { booking, unit, pickupDistanceKm: Math.round(best.distKm * 10) / 10 };
     });
 
     if (result.error) return res.status(result.status).json({ error: result.error });
     broadcastEvent('booking.updated', { booking: result.booking, unit: result.unit });
+    if (result.booking) result.booking = presentBookingForClient(result.booking);
     return res.json(result);
   } catch (err) {
     next(err);
@@ -573,7 +587,7 @@ router.post('/:id/select-driver', requireAuth, async (req, res, next) => {
     const result = await updateState(s => {
       const booking = s.bookings.find(b => b.id === req.params.id && b.organizationId === req.user.organizationId);
       if (!booking) return { status: 404, error: 'Booking not found.' };
-      const isOwner = req.user.role === 'passenger' && (booking.passengerUserId === req.user.id || booking.passenger === req.user.fullName);
+      const isOwner = req.user.role === 'passenger' && (booking.passengerUserId === req.user.id);
       const isStaff = roleHasPermission(req.user.role, 'dispatch.manage.own');
       if (!isOwner && !isStaff) return { status: 403, error: 'Not authorized to change driver selection.' };
       if (!['pending', 'declined'].includes(booking.status)) {
@@ -601,12 +615,13 @@ router.post('/:id/select-driver', requireAuth, async (req, res, next) => {
       booking.note = `Awaiting ${driver.name} acceptance`;
 
       recordStatusTransition(s, { ...booking, status: prevStatus }, 'pending', req.user, `Selected new driver ${driver.name} (${vehicle.id})`);
-      pushNotification(s, 'info', `New Ride Request ${booking.id} for ${driver.name}.`, booking.organizationId, 'driver');
+      pushNotification(s, 'info', `New Ride Request ${booking.id} for ${driver.name}.`, booking.organizationId, 'driver', s.users.find(u => u.driverId === booking.driverId)?.id);
       return { booking };
     });
 
     if (result.error) return res.status(result.status).json({ error: result.error });
     broadcastEvent('booking.updated', { booking: result.booking });
+    if (result.booking) result.booking = presentBookingForClient(result.booking);
     return res.json(result);
   } catch (err) {
     next(err);
@@ -628,7 +643,7 @@ router.post('/:id/accept', requireAuth, requirePermission('trips.update.assigned
       }
 
       const driver = s.drivers.find(d => d.id === targetDriverId);
-      if (driver && !driver.online) {
+      if (!driver || driver.organizationId !== req.user.organizationId || !driver.online) {
         return { status: 400, error: 'Driver must be Online to accept booking requests.' };
       }
 
@@ -644,6 +659,11 @@ router.post('/:id/accept', requireAuth, requirePermission('trips.update.assigned
 
       const unit = s.fleet.find(v => v.id === (booking.unit || driver?.unit));
       if (!unit) return { status: 404, error: 'Assigned vehicle not found.' };
+      if (unit.organizationId !== booking.organizationId || unit.driverId !== driver.id ||
+          (!booking.isScheduled && unit.tripId && unit.tripId !== booking.id) ||
+          ['offline', 'maintenance', 'charging', 'low-battery'].includes(unit.status)) {
+        return { status: 409, error: 'This EV is no longer available for pickup.' };
+      }
 
       const nowIso = new Date().toISOString();
       if (!s.bookingResponses) s.bookingResponses = [];
@@ -720,6 +740,7 @@ router.post('/:id/accept', requireAuth, requirePermission('trips.update.assigned
 
     if (result.error) return res.status(result.status).json({ error: result.error });
     broadcastEvent('booking.updated', { booking: result.booking });
+    if (result.booking) result.booking = presentBookingForClient(result.booking);
     return res.json(result);
   } catch (err) {
     next(err);
@@ -787,6 +808,7 @@ router.post('/:id/decline', requireAuth, requirePermission('trips.update.assigne
 
     if (result.error) return res.status(result.status).json({ error: result.error });
     broadcastEvent('booking.updated', { booking: result.booking });
+    if (result.booking) result.booking = presentBookingForClient(result.booking);
     return res.json(result);
   } catch (err) {
     next(err);
@@ -801,7 +823,7 @@ router.post('/:id/cancel', requireAuth, async (req, res, next) => {
       const booking = s.bookings.find(b => b.id === req.params.id && b.organizationId === req.user.organizationId);
       if (!booking) return { status: 404, error: 'Booking not found.' };
 
-      const isOwner = req.user.role === 'passenger' && (booking.passengerUserId === req.user.id || booking.passenger === req.user.fullName);
+      const isOwner = req.user.role === 'passenger' && (booking.passengerUserId === req.user.id);
       const isStaff = roleHasPermission(req.user.role, 'dispatch.manage.own') || roleHasPermission(req.user.role, 'fleet.manage.own');
       if (!isOwner && !isStaff) {
         return { status: 403, error: 'Not authorized to cancel this booking.' };
@@ -836,6 +858,7 @@ router.post('/:id/cancel', requireAuth, async (req, res, next) => {
 
     if (result.error) return res.status(result.status).json({ error: result.error });
     broadcastEvent('booking.cancelled', { booking: result.booking });
+    if (result.booking) result.booking = presentBookingForClient(result.booking);
     return res.json(result);
   } catch (err) {
     next(err);
@@ -863,7 +886,6 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
       gcashAccountName = null,
       qrReceiptRef = '',
       driverReceiptVerified = false,
-      clientSyncId,
       offlineBuffered = false,
     } = req.body || {};
 
@@ -882,6 +904,11 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
       const slot = (s.bookingSchedules || []).find(sl => sl.bookingId === booking.id);
 
       if (stage === 'driver-en-route') {
+        if (!unit || unit.organizationId !== booking.organizationId || unit.driverId !== booking.driverId ||
+            (unit.tripId && unit.tripId !== booking.id) || ['offline', 'maintenance', 'charging', 'low-battery'].includes(unit.status)) {
+          return { status: 409, error: 'Check vehicle assignment and availability before pickup.' };
+        }
+        if (s.bookings.some(b => b.id !== booking.id && b.driverId === booking.driverId && ['driver-en-route','arrived','in-progress'].includes(b.status))) return { status: 409, error: 'Complete your active trip first.' };
         if (!['confirmed', 'accepted'].includes(booking.status)) {
           return { status: 409, error: 'Booking must be confirmed before going en route.' };
         }
@@ -927,7 +954,8 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
       // Stage: completed
       if (booking.status === 'completed') {
         const existingTx = s.ledger.find(tx => tx.trip === booking.id);
-        return { booking, payment: existingTx || null, deduplicated: true };
+        const { checkoutUrlEnc: _url, ...payment } = existingTx || {};
+        return { booking: presentBookingForClient(booking), payment, deduplicated: true };
       }
       if (booking.status !== 'in-progress') {
         return { status: 409, error: 'Trip must be In Progress before completion and settlement.' };
@@ -937,11 +965,16 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
       if (!SUPPORTED_PAYMENT_METHODS.includes(finalPayment)) {
         return { status: 400, error: 'Payment method must be Cash, Debit Card, Credit Card, GCash, or QR Ph.' };
       }
-      if (finalPayment === 'QR Ph' && !driverReceiptVerified) {
-        return { status: 400, error: 'Driver must verify the actual QR Ph merchant receipt before completing settlement.' };
+      const online = booking.channel === 'app' && booking.passengerUserId && onlineMethods.includes(booking.payment) && checkoutEnabled(s.governance);
+      if (online && finalPayment !== booking.payment) return { status: 409, error: 'Use the passenger’s selected checkout method.' };
+      if (!online && driverReceiptVerified !== true) return { status: 400, error: 'Confirm receipt of payment first.' };
+      const receipt = cleanText(qrReceiptRef, 64);
+      if (!online && finalPayment !== 'Cash') {
+        if (!/^[a-z0-9-]{4,64}$/i.test(receipt)) return { status: 400, error: 'Enter a valid merchant receipt reference.' };
+        if (s.ledger.some(t => t.organizationId === booking.organizationId && t.receiptRef?.toLowerCase() === receipt.toLowerCase())) return { status: 409, error: 'This receipt was already used.' };
       }
-      const parsedFare = Number(meterFare ?? booking.fare);
-      if (!Number.isFinite(parsedFare) || parsedFare <= 0 || parsedFare > 50000) {
+      const parsedFare = typeof meterFare === 'boolean' || typeof meterFare === 'object' ? NaN : Number(meterFare);
+      if (!Number.isSafeInteger(parsedFare) || parsedFare <= 0 || parsedFare > 50000) {
         return { status: 400, error: 'Final meter fare must be between ₱1 and ₱50,000.' };
       }
       const cardMeta = validateAndNormalizePayment({
@@ -956,7 +989,12 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
       });
       if (cardMeta.error) return { status: 400, error: cardMeta.error };
 
+      if (['Senior Citizen (20%)', 'PWD (20%)', 'Student (20%)'].includes(discountReason)
+          && Number(authorizedDiscount) && Number(authorizedDiscount) !== Math.round(parsedFare * 0.2)) {
+        return { status: 400, error: 'Discount does not match the selected rate.' };
+      }
       const settled = computeSettlementAmounts(parsedFare, authorizedDiscount, cleanText(discountReason, 60));
+      if (settled.finalFare === 0) return { status: 400, error: 'Discount must be less than the fare.' };
       if (settled.error) return { status: 400, error: settled.error };
 
       recordStatusTransition(s, booking, 'completed', req.user, `Trip completed · ₱${settled.finalFare} (${finalPayment})`);
@@ -973,7 +1011,7 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
       booking.cardExpiryEnc = encryptSensitiveValue(cardMeta.cardExpiry);
       booking.gcashPhoneEnc = encryptSensitiveValue(cardMeta.gcashPhoneMasked);
       booking.completedAtIso = new Date().toISOString();
-      if (clientSyncId) booking.clientSyncId = clientSyncId;
+
       booking.offlineBuffered = booking.offlineBuffered || Boolean(offlineBuffered);
       if (slot) slot.scheduleStatus = 'completed';
 
@@ -981,17 +1019,8 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
       if (!tx) {
         const nextTx = Math.max(901, ...s.ledger.map(item => Number(String(item.id).replace('TX-', '')) || 0)) + 1;
         const isDigitalOrCard = finalPayment !== 'Cash';
-        const defaultPrefix = finalPayment === 'QR Ph'
-          ? 'QRPH'
-          : finalPayment === 'GCash'
-            ? 'GCASH'
-            : finalPayment === 'Credit Card'
-              ? 'CC'
-              : finalPayment === 'Debit Card'
-                ? 'DC'
-                : 'CASH';
-        const safeRef = cleanText(qrReceiptRef || '', 64) || `${defaultPrefix}-${booking.id}`;
-        const resolvedMethod = formatMethodForLedger(finalPayment, cardMeta);
+        const safeRef = online ? null : isDigitalOrCard ? receipt : 'CASH-' + booking.id;
+        const resolvedMethod = online ? finalPayment : formatMethodForLedger(finalPayment, cardMeta);
         tx = {
           id: `TX-${nextTx}`,
           organizationId: booking.organizationId,
@@ -1004,11 +1033,12 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
           method: resolvedMethod,
           cardBrand: cardMeta.cardBrand,
           cardLast4: cardMeta.cardLast4,
-          paymentPhase: 'phase1_manual',
+          paymentPhase: online ? 'phase2_gateway' : 'phase1_manual',
           receiptRef: safeRef,
-          driverReceiptVerified: isDigitalOrCard ? Boolean(driverReceiptVerified || isCardMethod(finalPayment) || finalPayment === 'GCash') : true,
+          driverReceiptVerified: !online && driverReceiptVerified === true,
           status: isDigitalOrCard ? 'pending-verify' : 'reconciled',
-          verifiedBy: isDigitalOrCard ? null : 'Meter settlement',
+          verifiedBy: isDigitalOrCard ? null : req.user.fullName,
+          verifiedAt: isDigitalOrCard ? null : booking.completedAtIso,
           time: new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }),
         };
         tx.integritySig = signTransactionIntegrity(tx);
@@ -1042,6 +1072,7 @@ router.post('/:id/stage', requireAuth, requirePermission('trips.update.assigned'
 
     if (result.error) return res.status(result.status).json({ error: result.error });
     broadcastEvent('booking.updated', { booking: result.booking, payment: result.payment });
+    if (result.booking) result.booking = presentBookingForClient(result.booking);
     return res.json(result);
   } catch (err) {
     next(err);
@@ -1058,15 +1089,19 @@ router.post('/:id/feedback', requireAuth, requirePermission('feedback.create.own
     const result = await updateState(s => {
       const booking = s.bookings.find(b => b.id === req.params.id && b.organizationId === req.user.organizationId);
       if (!booking) return { status: 404, error: 'Booking not found.' };
-      if (req.user.role === 'passenger' && booking.passengerUserId && booking.passengerUserId !== req.user.id && booking.passenger !== req.user.fullName) {
+      if (req.user.role === 'passenger' && booking.passengerUserId !== req.user.id) {
         return { status: 403, error: 'You can only rate your own ride.' };
       }
+      if (booking.status !== 'completed') return { status: 409, error: 'Only completed trips can be rated.' };
+      if (booking.feedback) return { status: 409, error: 'You already rated this trip.' };
+      if (comment.length > 500) return { status: 400, error: 'Keep feedback within 500 characters.' };
       booking.feedback = { rating, comment, submittedAt: new Date().toISOString() };
       pushAudit(s, req.user, 'booking.feedback', 'booking', booking.id, { rating });
       return { booking };
     });
 
     if (result.error) return res.status(result.status).json({ error: result.error });
+    if (result.booking) result.booking = presentBookingForClient(result.booking);
     return res.json(result);
   } catch (err) {
     next(err);

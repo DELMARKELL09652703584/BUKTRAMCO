@@ -5,6 +5,15 @@ import { pushAudit, pushNotification, readState, updateState } from '../services
 import { broadcastEvent } from '../services/wsHub.js';
 
 const router = Router();
+
+function canReference(state, user, id) {
+  if (!id) return true;
+  const ride = state.bookings.find(b => b.id === id && b.organizationId === user.organizationId);
+  if (!ride) return false;
+  if (user.role === 'passenger') return ride.passengerUserId === user.id;
+  if (user.role === 'driver') return ride.driverId === user.driverId;
+  return true;
+}
 const VALID_STATUSES = ['open', 'in-review', 'escalated', 'resolved', 'closed'];
 const VALID_PRIORITIES = ['low', 'normal', 'high', 'urgent'];
 
@@ -40,12 +49,14 @@ router.post('/', requireAuth, async (req, res, next) => {
       priority = 'normal',
       bookingId = null,
     } = req.body || {};
-    if (!subject?.trim() || !description?.trim()) {
+    if (typeof subject !== 'string' || typeof description !== 'string' || !subject.trim() || !description.trim()
+        || subject.length > 140 || description.length > 2000 || (bookingId && typeof bookingId !== 'string')) {
       return res.status(400).json({ error: 'Subject and description are required.' });
     }
 
     const safePriority = VALID_PRIORITIES.includes(priority) ? priority : 'normal';
     const result = await updateState(s => {
+      if (!canReference(s, req.user, bookingId)) return { status: 403, error: 'Select a trip from your account.' };
       if (!s.supportTickets) s.supportTickets = [];
       const id = `SUP-${String(s.supportTickets.length + 1).padStart(3, '0')}-${Date.now().toString(36).slice(-3).toUpperCase()}`;
       const nowIso = new Date().toISOString();
@@ -73,7 +84,9 @@ router.post('/', requireAuth, async (req, res, next) => {
       return { ticket };
     });
 
+    if (result.error) return res.status(result.status).json({ error: result.error });
     broadcastEvent('support.created', {
+      organizationId: req.user.organizationId,
       id: result.ticket.id,
       subject: result.ticket.subject,
       priority: result.ticket.priority,
@@ -128,9 +141,10 @@ router.post('/sos', requireAuth, async (req, res, next) => {
     if (!canTriggerSos) {
       return res.status(403).json({ error: `Role '${req.user.role}' cannot trigger emergency SOS alerts.` });
     }
-    const { bookingId = null, locationLabel = 'BUKTRAMCO Corridor', details = '' } = req.body || {};
+    const { bookingId: requestedId, locationLabel = 'Location unavailable', details = '' } = req.body || {};
     const result = await updateState(s => {
       if (!s.supportTickets) s.supportTickets = [];
+      const bookingId = canReference(s, req.user, requestedId) ? requestedId : null;
       const id = `SOS-${String(s.supportTickets.length + 1).padStart(3, '0')}-${Date.now().toString(36).slice(-3).toUpperCase()}`;
       const nowIso = new Date().toISOString();
       const ticket = {
@@ -163,6 +177,7 @@ router.post('/sos', requireAuth, async (req, res, next) => {
     });
 
     broadcastEvent('sos.alert', {
+      organizationId: req.user.organizationId,
       id: result.ticket.id,
       bookingId: result.ticket.bookingId,
       requesterName: req.user.fullName,

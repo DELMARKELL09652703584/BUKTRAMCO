@@ -1,8 +1,4 @@
-/* Driver Mobile App scoped styles */
-.driver-telemetry-card {
-  background: linear-gradient(135deg, #0b1f3a 0%, #123261 55%, #1d4ed8 100%);
-}
-
-.driver-request-card {
-  box-shadow: 0 6px 20px -6px rgba(37, 99, 235, 0.22);
-}
+.ev .driver-request-card { box-shadow: 0 6px 20px #1055440e; padding: clamp(16px,2vw,26px); }
+.ev .driver-telemetry-card { padding: clamp(17px,2vw,25px); background: #103e37; }
+.ev .driver-telemetry-card .text-slate-300 { color: #daede6; }
+.ev .driver-telemetry-card button { border: 1px solid #ffffff25; }

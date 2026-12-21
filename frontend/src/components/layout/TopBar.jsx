@@ -340,15 +340,15 @@ export default function TopBar() {
       <div
         aria-live="polite"
         className={cn(
-          'pointer-events-none fixed left-4 right-4 z-50 ml-auto flex w-auto max-w-[360px] flex-col gap-2',
-          isMobileSurface ? 'top-4 sm:top-6' : 'top-16',
+          'pointer-events-none fixed left-4 right-4 z-[1200] ml-auto flex w-auto max-w-[360px] flex-col gap-2',
+          isMobileSurface ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6' : 'top-16',
         )}
       >
         {toasts.map(t => (
           <div
             key={t.id}
             className={cn(
-              'pointer-events-auto rounded-xl border px-4 py-3 text-sm font-medium text-white shadow-lg',
+              'pointer-events-none rounded-xl border px-4 py-3 text-sm font-medium text-white shadow-lg',
               t.tone === 'error' ? 'border-rose-300 bg-rose-700' : 'border-slate-700 bg-slate-900',
             )}
           >

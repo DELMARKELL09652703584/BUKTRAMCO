@@ -1,3 +1,4 @@
+import { env } from '../config/env.js';
 import net from 'node:net';
 
 /**
@@ -7,7 +8,7 @@ import net from 'node:net';
 const memoryCache = new Map();
 
 function getRedisUrl() {
-  return (process.env.REDIS_URL || '').trim();
+  return env.isTestRun ? '' : (process.env.REDIS_URL || '').trim();
 }
 
 function sendRedisCommand(args) {

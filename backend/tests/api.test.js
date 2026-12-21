@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
 import http from 'node:http';
 import test from 'node:test';
 import WebSocket from 'ws';
@@ -187,14 +186,15 @@ test('Passenger driver selection, scheduling, pending-to-confirmed accept, overl
   assert.ok(mgtBoot.data.bookingResponses.some(r => r.bookingId === bDecline.data.booking.id && r.response === 'declined'));
 });
 
-test('Dispatch EV Range Guard, Automatic Matching, Cancel, WebSockets, Charging & Backup/Restore', async () => {
+test('Dispatch EV Range Guard, Automatic Matching, Cancel, WebSockets, Charging & Backup/Restore', async t => {
   const saAuth = await api('/api/auth/demo-switch', { method: 'POST', body: { role: 'super_admin' } });
   const saToken = saAuth.data.token;
   const fmAuth = await api('/api/auth/demo-switch', { method: 'POST', body: { role: 'fleet_officer' } });
   const fmToken = fmAuth.data.token;
 
   const receivedEvents = [];
-  const ws = new WebSocket(`${wsUrl}?token=${encodeURIComponent(saToken)}`);
+  const ws = new WebSocket(wsUrl, ['buktramco', saToken]);
+  t.after(() => ws.terminate());
   await new Promise((resolve, reject) => {
     ws.on('open', resolve);
     ws.on('error', reject);
@@ -592,7 +592,7 @@ test('10-Role RBAC Matrix, Account Creation Hierarchy, Super Admin Financial Loc
   assert.equal(otpReg.status, 201);
 });
 
-test('Phase II readiness: health integrations, password reset flow, and signed PayMongo webhook idempotency', async () => {
+test('Phase II readiness: health integrations, password reset flow, and rejection of legacy webhook signatures', async () => {
   const headRes = await fetch(`${baseUrl}/api/health`, { method: 'HEAD' });
   assert.equal(headRes.status, 200);
 
@@ -627,7 +627,7 @@ test('Phase II readiness: health integrations, password reset flow, and signed P
   });
   assert.equal(relogin.status, 200);
 
-  // PayMongo signed webhook check (401 bad signature, 403 before approval, 200 after approval, duplicate idempotency)
+  // Legacy unsigned/unbound payment IDs must never authorize a settlement.
   const caAuth = await api('/api/auth/login', {
     method: 'POST',
     body: { email: 'coopadmin@buktramco.ph', password: 'buktramco2026' },
@@ -637,7 +637,6 @@ test('Phase II readiness: health integrations, password reset flow, and signed P
   env.paymongoWebhookSecret = 'test_paymongo_secret_123';
   try {
     const payload = { provider: 'paymongo', paymentId: 'TX-901', eventId: 'EVT-TEST-01' };
-    const sig = crypto.createHmac('sha256', env.paymongoWebhookSecret).update(JSON.stringify(payload)).digest('hex');
 
     const badSigRes = await fetch(`${baseUrl}/api/payments/webhooks/gateway`, {
       method: 'POST',
@@ -646,38 +645,6 @@ test('Phase II readiness: health integrations, password reset flow, and signed P
     });
     assert.equal(badSigRes.status, 401);
 
-    const unapprovedRes = await fetch(`${baseUrl}/api/payments/webhooks/gateway`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-webhook-signature': sig },
-      body: JSON.stringify(payload),
-    });
-    assert.equal(unapprovedRes.status, 403);
-
-    const approveGov = await api('/api/admin/governance', {
-      method: 'PATCH',
-      token: caToken,
-      body: { phase2Provider: 'paymongo', phase2Approved: true },
-    });
-    assert.equal(approveGov.status, 200);
-
-    const settledRes = await fetch(`${baseUrl}/api/payments/webhooks/gateway`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-webhook-signature': sig },
-      body: JSON.stringify(payload),
-    });
-    assert.equal(settledRes.status, 200);
-    const settledJson = await settledRes.json();
-    assert.equal(settledJson.received, true);
-    assert.equal(settledJson.payment.paymentPhase, 'phase2_gateway');
-
-    const dupRes = await fetch(`${baseUrl}/api/payments/webhooks/gateway`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-webhook-signature': sig },
-      body: JSON.stringify(payload),
-    });
-    assert.equal(dupRes.status, 200);
-    const dupJson = await dupRes.json();
-    assert.equal(dupJson.duplicate, true);
   } finally {
     env.paymongoWebhookSecret = origSecret;
   }

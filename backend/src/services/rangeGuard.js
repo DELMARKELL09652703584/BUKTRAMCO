@@ -8,7 +8,7 @@ export function computeRequiredRangeKm(tripDistanceKm, policy) {
   const trip = Math.max(1, Math.round(Number(tripDistanceKm) || 0));
   const pickup = Math.max(0, Math.round(Number(policy?.pickupEstimateKm ?? 2)));
   const chargingAccess = Math.max(0, Math.round(Number(policy?.chargingAccessKm ?? 10)));
-  const reserve = Math.max(0, Math.round(Number(policy?.safetyReserveKm ?? 10)));
+  const reserve = Math.max(0, Math.round(Number(policy?.reserveKm ?? policy?.safetyReserveKm ?? 10)));
   return trip + pickup + chargingAccess + reserve;
 }
 

@@ -1,11 +1,12 @@
+import { lazy, Suspense } from 'react';
 import TopBar from '@/components/layout/TopBar.jsx';
 import WebPortalAuthPage from '@/components/portal/WebPortalAuthPage.jsx';
 import { AppProvider, useApp } from '@/app/context.jsx';
 import { hasPermission } from '@/app/permissions.js';
-import AdminApp from '@/admin/AdminApp.jsx';
-import DispatcherApp from '@/dispatcher/DispatcherApp.jsx';
-import DriverApp from '@/driver/DriverApp.jsx';
-import UserApp from '@/user/UserApp.jsx';
+const AdminApp = __APP_SURFACE__ !== 'admin' ? null : lazy(() => import('@/admin/AdminApp.jsx'));
+const DispatcherApp = __APP_SURFACE__ === 'mobile' ? null : lazy(() => import('@/dispatcher/DispatcherApp.jsx'));
+const DriverApp = __APP_SURFACE__ !== 'mobile' ? null : lazy(() => import('@/driver/DriverApp.jsx'));
+const UserApp = __APP_SURFACE__ !== 'mobile' ? null : lazy(() => import('@/user/UserApp.jsx'));
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert.jsx';
 import { ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils.js';
@@ -22,8 +23,8 @@ function Workspace() {
   const isMobileViewport = appSurface === 'mobile';
   const views = appSurface === 'mobile'
     ? {
-      user: <UserApp />,
-      driver: <DriverApp />,
+      user: <UserApp key={currentUser?.id || 'guest'} />,
+      driver: <DriverApp key={currentUser?.id || 'guest'} />,
     }
     : appSurface === 'dispatch'
       ? {
@@ -49,18 +50,18 @@ function Workspace() {
   return (
     <div className={cn(
       'flex flex-col bg-[#f4f7fc]',
-      isMobileViewport ? 'h-dvh overflow-hidden sm:h-auto sm:min-h-dvh sm:overflow-visible' : 'min-h-dvh',
+      isMobileViewport ? 'min-h-dvh' : 'min-h-dvh',
     )}>
       <TopBar />
       <main className={isMobileViewport ? 'flex flex-1 min-h-0 flex-col' : 'flex-1'}>
         {loading ? (
           <div className="mx-auto mt-14 max-w-md rounded-2xl border border-border bg-white p-6 text-center text-sm text-muted-foreground shadow-sm">
-            Connecting to BUKTRAMCO Mobility OS API...
+            Opening BUKTRAMCO…
           </div>
         ) : !isMobileViewport && !webPortalAuthenticated ? (
           <WebPortalAuthPage surface={appSurface} />
         ) : permitted ? (
-          views[workspace]
+          <Suspense fallback={<div role="status" className="p-8 text-center">Loading…</div>}>{views[workspace]}</Suspense>
         ) : (
           <div className="mx-auto mt-10 max-w-xl px-4">
             <Alert variant="destructive">

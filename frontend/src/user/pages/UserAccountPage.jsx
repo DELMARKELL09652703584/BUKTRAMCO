@@ -7,7 +7,7 @@ import {
   LogOut,
   MapPin,
   Phone,
-  ShieldCheck,
+  WalletCards,
   User,
   Zap,
 } from 'lucide-react';
@@ -39,8 +39,9 @@ export default function UserAccountPage({
   setEditPhone,
   onSaveProfile,
   onLogout,
+  onPayments,
 }) {
-  const { soundAlertsEnabled, supportTickets, appBuildId } = useApp();
+  const { soundAlertsEnabled, supportTickets } = useApp();
   const [view, setView] = useState('hub'); // hub | profile | security | alerts | coverage | support
   const [savingProfile, setSavingProfile] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -51,18 +52,18 @@ export default function UserAccountPage({
   }, []);
 
   const displayName = currentUser?.fullName || editName || 'Rider';
-  const displayEmail = currentUser?.email || 'passenger@buktramco.ph';
+  const displayEmail = currentUser?.email || '';
   const phoneDisplay = currentUser?.phone || currentUser?.phoneMasked || '';
   const hasPhone = Boolean(phoneDisplay);
-  const tripCount = passengerTrips.length;
-  const ticketCount = (supportTickets || []).length;
+  const tripCount = passengerTrips.filter(t => t.status === 'completed').length;
+  const ticketCount = (supportTickets || []).filter(t => !['resolved', 'closed'].includes(t.status)).length;
 
   async function handleSubmitProfile(e) {
     e.preventDefault();
     setSavingProfile(true);
     setSavedNotice(false);
     try {
-      await onSaveProfile(e);
+      if (!await onSaveProfile(e)) return;
       setSavedNotice(true);
       if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
       savedTimerRef.current = window.setTimeout(() => setSavedNotice(false), 3000);
@@ -71,18 +72,18 @@ export default function UserAccountPage({
     }
   }
 
-  // Focused Sub-Screen Header
+  React.useEffect(() => { window.scrollTo(0, 0); }, [view]);
   if (view !== 'hub') {
     const viewTitles = {
       profile: 'Personal Information',
       security: 'Password & Security',
       alerts: 'Ride Alerts & Sounds',
       coverage: 'Service Areas & Fares',
-      support: 'Help Desk & 24/7 SOS',
+      support: 'Help and safety',
     };
 
     return (
-      <section className="space-y-3.5">
+      <section className="space-y-3.5 max-w-[730px] mx-auto">
         <MobileSubHeader
           parentLabel="Account"
           title={viewTitles[view] || 'Account Settings'}
@@ -94,7 +95,7 @@ export default function UserAccountPage({
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="text-sm font-bold text-[#0b1f3a]">Contact Profile</div>
-                <div className="text-[11px] text-slate-500">Shared only with your assigned driver during rides</div>
+                <div className="text-[11px] text-slate-500">Update your display name and mobile number.</div>
               </div>
               {savedNotice && (
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
@@ -112,7 +113,7 @@ export default function UserAccountPage({
                 <div className="relative mt-1">
                   <User size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <Input
-                    id="acct-full-name"
+                    id="acct-full-name" minLength={2} maxLength={80}
                     value={editName}
                     onChange={e => setEditName(e.target.value)}
                     placeholder="Enter your full name"
@@ -183,7 +184,7 @@ export default function UserAccountPage({
               </div>
               <div>
                 <div className="text-sm font-bold text-[#0b1f3a]">Bukidnon EV Taxi Corridor</div>
-                <div className="text-[11px] text-slate-500">Approved pilot cities &amp; metered tariff</div>
+                <div className="text-[11px] text-slate-500">Service areas and meter rates</div>
               </div>
             </div>
             <div className="space-y-2">
@@ -201,146 +202,41 @@ export default function UserAccountPage({
               ))}
             </div>
             <p className="rounded-xl bg-[#eff6ff]/70 p-3 text-[11px] leading-relaxed text-slate-600">
-              Minimum metered fare is <strong className="text-[#0b1f3a]">₱55</strong>. Senior Citizen (RA 9994) and PWD (RA 10754) 20% discounts can be selected before confirming your ride.
+              Your driver records the final meter fare and verifies any applicable discounts.
             </p>
           </div>
         )}
       </section>
     );
   }
-
-  // Main Settings Hub View
-  return (
-    <section className="space-y-3.5">
-      {/* Page Title */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="text-[11px] font-medium text-slate-500">Manage profile &amp; preferences</div>
-          <h2 className="truncate font-sans text-[19px] font-bold tracking-tight text-[#0b1f3a]">
-            Account
-          </h2>
-        </div>
-        <span className="shrink-0 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10.5px] font-semibold text-slate-600 tabular-nums">
-          v{appBuildId || 'latest'}
-        </span>
-      </div>
-
-      {/* Modern Navy Rider Profile Hero Card */}
-      <div className="space-y-3 rounded-2xl bg-gradient-to-br from-[#0b1f3a] via-[#123261] to-[#1d4ed8] p-4 text-white shadow-sm">
-        <div className="flex items-center gap-3">
-          <InitialsAvatar
-            name={displayName}
-            color="#2563eb"
-            size="md"
-            online
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <span className="truncate text-[15px] font-bold leading-tight">{displayName}</span>
-              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-400/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
-                <ShieldCheck size={10} />
-                <span>Verified</span>
-              </span>
-            </div>
-            <div className="mt-0.5 truncate text-xs text-blue-100/85">
-              {displayEmail}
-            </div>
+  return <section className="ev-wide">
+    <div className="ev-title"><h1>My account</h1><p>Manage your details, payments and ride preferences.</p></div>
+    <div className="ev-grid">
+      <div className="ev-stack">
+        <div className="ev-panel">
+          <div className="ev-item">
+            <InitialsAvatar name={displayName} color="#087359" size="lg"/>
+            <div><h2>{displayName}</h2><small>{displayEmail}</small><small>{phoneDisplay || 'No mobile number added'}</small></div>
           </div>
+          <div className="ev-row py-3 border-t border-emerald-100"><span className="ev-hint">Completed rides</span><strong>{tripCount}</strong></div>
         </div>
-
-        <div className="grid grid-cols-3 gap-2 rounded-xl bg-white/10 p-2.5 text-center backdrop-blur-xs">
-          <div className="min-w-0">
-            <div className="text-[10px] font-medium text-blue-200">Trips</div>
-            <div className="truncate text-xs font-bold tabular-nums">{tripCount}</div>
-          </div>
-          <div className="min-w-0 border-x border-white/15 px-1">
-            <div className="text-[10px] font-medium text-blue-200">Mobile</div>
-            <div className="truncate text-xs font-bold">{hasPhone ? phoneDisplay : 'Not set'}</div>
-          </div>
-          <div className="min-w-0">
-            <div className="text-[10px] font-medium text-blue-200">Corridor</div>
-            <div className="truncate text-xs font-bold">Bukidnon</div>
-          </div>
+        <div className="ev-panel">
+          <h2>Account settings</h2>
+          <MobileMenuRow icon={User} title="Personal information" subtitle="Edit your name and mobile number" onClick={() => setView('profile')}/>
+          <MobileMenuRow icon={WalletCards} title="Payment methods" subtitle="Choose a method or review transactions" onClick={onPayments}/>
+          <MobileMenuRow icon={KeyRound} title="Password and security" subtitle="Change your password" onClick={() => setView('security')}/>
         </div>
       </div>
-
-      {/* Group 1: Account & Security */}
-      <div className="space-y-1.5">
-        <div className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-          Profile &amp; Security
+      <div className="ev-stack">
+        <div className="ev-panel">
+          <h2>Preferences and help</h2>
+          <MobileMenuRow icon={Bell} title="Ride alerts" subtitle="Sounds and browser notifications" badge={soundAlertsEnabled ? 'On' : 'Off'} onClick={() => setView('alerts')}/>
+          <MobileMenuRow icon={MapPin} title="Service areas and fares" subtitle="Check coverage and rates" onClick={() => setView('coverage')}/>
+          <MobileMenuRow icon={LifeBuoy} title="Help and safety" subtitle="Get assistance or follow up on a ticket" badge={ticketCount || undefined} onClick={() => setView('support')}/>
         </div>
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white divide-y divide-slate-100 shadow-2xs">
-          <MobileMenuRow
-            icon={User}
-            title="Personal Information"
-            subtitle={hasPhone ? `${displayName} · ${phoneDisplay}` : `${displayName} · Add mobile number`}
-            badge={hasPhone ? 'Complete' : 'Add'}
-            badgeTone={hasPhone ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}
-            onClick={() => setView('profile')}
-          />
-          <MobileMenuRow
-            icon={KeyRound}
-            title="Password & Security"
-            subtitle="Change your sign-in password anytime"
-            onClick={() => setView('security')}
-          />
-        </div>
+        <UpdateAppCard variant="card"/><InstallAppBanner appLabel="BUKTRAMCO EV Taxi"/>
+        <button type="button" className="ev-secondary text-rose-800" onClick={() => window.confirm('Sign out of this account?') && onLogout()}><LogOut size={17}/>Sign out</button>
       </div>
-
-      {/* Group 2: Preferences & Assistance */}
-      <div className="space-y-1.5">
-        <div className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-          Preferences &amp; Support
-        </div>
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white divide-y divide-slate-100 shadow-2xs">
-          <MobileMenuRow
-            icon={Bell}
-            title="Ride Alerts & Sounds"
-            subtitle="Booking ringtones and phone notifications"
-            badge={soundAlertsEnabled ? 'On' : 'Off'}
-            badgeTone={soundAlertsEnabled ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}
-            onClick={() => setView('alerts')}
-          />
-          <MobileMenuRow
-            icon={MapPin}
-            title="Service Areas & Fares"
-            subtitle="Valencia City & Malaybalay · ₱45 base + ₱14/km"
-            badge={`${serviceAreas.length} cities`}
-            badgeTone="bg-[#eff6ff] text-[#2563eb]"
-            onClick={() => setView('coverage')}
-          />
-          <MobileMenuRow
-            icon={LifeBuoy}
-            iconBg="bg-rose-50 text-rose-600"
-            title="Help Desk & 24/7 SOS"
-            subtitle="Complaints, lost & found, fare disputes & SOS"
-            badge={ticketCount > 0 ? `${ticketCount} open` : undefined}
-            badgeTone="bg-amber-50 text-amber-700"
-            onClick={() => setView('support')}
-          />
-        </div>
-      </div>
-
-      {/* Group 3: App Version & Install */}
-      <div className="space-y-2.5">
-        <div className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-          Application
-        </div>
-        <UpdateAppCard variant="card" />
-        <InstallAppBanner appLabel="BUKTRAMCO EV Taxi" />
-      </div>
-
-      {/* Clean Sign Out Button */}
-      {onLogout && (
-        <button
-          type="button"
-          onClick={onLogout}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50/70 text-xs font-bold text-rose-700 transition hover:bg-rose-100 active:scale-[0.99] cursor-pointer"
-        >
-          <LogOut size={15} />
-          <span>Sign Out</span>
-        </button>
-      )}
-    </section>
-  );
+    </div>
+  </section>;
 }

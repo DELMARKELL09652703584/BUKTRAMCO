@@ -49,6 +49,7 @@ export function resolveCoordinates(labelOrCoords) {
   }
   const found = BUKIDNON_LANDMARKS.find(l => text.toLowerCase().includes(l.name.toLowerCase()));
   if (found) return { lat: found.lat, lng: found.lng, mapX: found.mapX, mapY: found.mapY };
+  if (/malaybalay/i.test(text)) return { lat: 8.1510, lng: 125.1288, mapX: 44, mapY: 28 };
   return { lat: 7.9064, lng: 125.0942, mapX: 62, mapY: 48 };
 }
 

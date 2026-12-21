@@ -22,6 +22,12 @@ export function createApp() {
 
   const allowedOrigins = env.corsOrigin.split(',').map(s => s.trim()).filter(Boolean);
 
+  if (env.nodeEnv === 'production') {
+    app.set('trust proxy', 1);
+    app.use((req, res, next) => req.secure || req.path === '/api/health'
+      ? next() : res.status(400).json({ error: 'HTTPS required.' }));
+  }
+  app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.use(helmet({
     contentSecurityPolicy: false,
     referrerPolicy: { policy: 'no-referrer' },
@@ -29,13 +35,15 @@ export function createApp() {
   app.use(cors({
     origin(origin, callback) {
       if (!origin) return callback(null, true);
-      if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) return callback(null, true);
-      if (/^https:\/\/buktramco[a-z0-9-]*\.onrender\.com$/i.test(origin)) return callback(null, true);
+      if (allowedOrigins.includes(origin) || (env.nodeEnv !== 'production' && allowedOrigins.includes('*')) || origin === env.mobileOrigin) return callback(null, true);
+      if (['https://buktramco-admin.onrender.com', 'https://buktramco-user-driver.onrender.com', 'https://buktramco-dispatch.onrender.com'].includes(origin)) return callback(null, true);
       return callback(new Error(`Origin ${origin} not allowed by CORS`));
     },
     credentials: true,
   }));
-  app.use(express.json({ limit: '4mb' }));
+  app.use(express.json({ limit: '4mb', verify(req, _res, buffer) {
+    if (req.path === '/api/payments/webhooks/gateway') req.rawBody = buffer;
+  } }));
 
   app.get('/', (_req, res) => {
     res.json({
@@ -70,7 +78,7 @@ export function createApp() {
 
   app.use((err, _req, res, _next) => {
     const status = err.status || 500;
-    console.error('[BUKTRAMCO API Error]', err);
+    console.error('[BUKTRAMCO API Error]', status, err.name);
     const safeMessage = status >= 500 && env.nodeEnv === 'production'
       ? 'Internal server error.'
       : (err.message || 'Internal server error.');

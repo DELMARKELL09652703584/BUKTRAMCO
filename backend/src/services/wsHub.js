@@ -6,26 +6,27 @@ let wss = null;
 const clients = new Set();
 
 export function initWebSocketHub(server) {
-  wss = new WebSocketServer({ server, path: '/ws' });
+  wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 
   wss.on('connection', (ws, req) => {
     let clientMeta = { role: 'guest', organizationId: 'ORG-001', connectedAt: new Date().toISOString() };
     try {
       const url = new URL(req.url || '/ws', 'http://localhost');
-      const token = url.searchParams.get('token');
+      const token = req.headers['sec-websocket-protocol']?.split(',')[1]?.trim() || (env.nodeEnv !== 'production' && url.searchParams.get('token'));
       if (token) {
-        const decoded = jwt.verify(token, env.jwtSecret);
+        const decoded = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] });
         clientMeta = {
-          userId: decoded.sub,
+          userId: decoded.sub, driverId: decoded.driverId, expires: decoded.exp,
           role: decoded.role,
           organizationId: decoded.organizationId,
           connectedAt: new Date().toISOString(),
         };
       }
     } catch {
-      // Allow anonymous listener for demo health; scoped data still goes through RBAC REST
+      // The authorization check below rejects invalid and missing sessions.
     }
 
+    if (!clientMeta.userId) return ws.close(1008, 'Sign in required');
     ws.clientMeta = clientMeta;
     clients.add(ws);
 
@@ -56,15 +57,18 @@ export function initWebSocketHub(server) {
 
 export function broadcastEvent(event, payload = {}) {
   if (!wss) return;
-  const frame = JSON.stringify({
-    event,
-    payload,
-    timestamp: new Date().toISOString(),
-  });
+  const entity = payload.booking || payload.unit || payload.driver || payload;
   for (const client of clients) {
-    if (client.readyState === 1) {
-      client.send(frame);
-    }
+    const actor = client.clientMeta;
+    if (client.readyState !== 1 || actor.expires * 1000 <= Date.now()) continue;
+    if (entity.organizationId && entity.organizationId !== actor.organizationId) continue;
+    if (payload.targetUserId && payload.targetUserId !== actor.userId) continue;
+    if (payload.targetRole && !['all', actor.role].includes(payload.targetRole)) continue;
+    if (payload.booking && actor.role === 'driver' && ![entity.driverId, entity.selectedDriverId].includes(actor.driverId)) continue;
+    if (payload.booking && actor.role === 'passenger' && entity.passengerUserId !== actor.userId) continue;
+    // The REST bootstrap is authoritative. Socket messages only invalidate views.
+    const hint = payload.booking ? { id: entity.id, status: entity.status, driverId: entity.driverId } : {};
+    client.send(JSON.stringify({ event, payload: hint, timestamp: new Date().toISOString() }));
   }
 }
 

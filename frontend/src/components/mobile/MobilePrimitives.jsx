@@ -176,8 +176,8 @@ export function MobileMenuRow({
         <Icon size={17} strokeWidth={2} />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-[13px] font-bold text-[#0b1f3a]">{title}</div>
-        <div className="mt-0.5 truncate text-[11px] text-slate-500">{subtitle}</div>
+        <div className="text-[15px] font-semibold text-[#0b1f3a]">{title}</div>
+        <div className="mt-0.5 text-[11px] text-slate-500">{subtitle}</div>
       </div>
       {badge && (
         <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold', badgeTone)}>

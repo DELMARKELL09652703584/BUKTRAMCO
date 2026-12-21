@@ -29,6 +29,9 @@ export function createCorridorLeafletMap(container, {
     center,
     zoom,
     zoomControl,
+    zoomAnimation: false,
+    markerZoomAnimation: false,
+    fadeAnimation: false,
     scrollWheelZoom,
     attributionControl: true,
   });
@@ -36,7 +39,8 @@ export function createCorridorLeafletMap(container, {
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap',
     maxZoom: 19,
-  }).addTo(map);
+  }).on('tileerror', () => container.classList.add('ev-map-fallback'))
+    .on('tileload', () => container.classList.remove('ev-map-fallback')).addTo(map);
 
   if (showCorridorLine) {
     L.polyline(SAYRE_HIGHWAY_PATH, {
@@ -71,6 +75,7 @@ export function createCorridorLeafletMap(container, {
     destroy() {
       clearTimeout(timer);
       if (resizeObserver) resizeObserver.disconnect();
+      map.stop();
       map.remove();
     },
   };

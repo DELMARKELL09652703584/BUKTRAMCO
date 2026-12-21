@@ -1,4 +1,4 @@
-import { BUKIDNON_LANDMARKS } from './geoService.js';
+import { BUKIDNON_LANDMARKS, haversineKm, resolveCoordinates } from './geoService.js';
 
 export function findLandmark(label = '') {
   const normalized = String(label).trim().toLowerCase();
@@ -12,8 +12,9 @@ export function estimateDistanceKm(pickup, dropoff) {
   if (p && d) {
     return Math.max(3, Math.abs(p.kmMarker - d.kmMarker) || 3);
   }
-  const combined = (String(pickup).trim().length + String(dropoff).trim().length) % 14;
-  return Math.max(4, 4 + combined);
+  const from = resolveCoordinates(pickup);
+  const to = resolveCoordinates(dropoff);
+  return Math.max(3, Math.round(haversineKm(from.lat, from.lng, to.lat, to.lng) * 1.18));
 }
 
 export function detectServiceAreaId(pickup, dropoff, serviceAreas = []) {
@@ -31,9 +32,7 @@ export function estimateFarePhp(distanceKm, area) {
   const perKm = Number(area?.perKmPhp ?? 14);
   const minFare = Number(area?.minFarePhp ?? 55);
   const extraKm = Math.max(0, Number(distanceKm) - 1);
-  // Keep estimates clean in 5-peso increments for demo clarity
-  const raw = Math.max(minFare, baseFare + Math.round(extraKm * (perKm * 0.45)));
-  return Math.round(raw / 5) * 5;
+  return Math.round(Math.max(minFare, baseFare + extraKm * perKm));
 }
 
 export function computeSettlementAmounts(meterFare, discountInput = 0, discountReason = 'None') {

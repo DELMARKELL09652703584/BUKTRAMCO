@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { ArrowRight, Car, Lock, Mail, Navigation } from 'lucide-react';
+import { ArrowRight, Lock, Mail } from 'lucide-react';
 import { useApp } from '@/app/context.jsx';
 import ForgotPasswordPanel from '@/components/mobile/ForgotPasswordPanel.jsx';
 import InstallAppBanner from '@/components/mobile/InstallAppBanner.jsx';
-import UpdateAppCard from '@/components/mobile/UpdateAppCard.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { AuthField } from '@/user/components/AuthFields.jsx';
 
@@ -13,7 +12,7 @@ import { AuthField } from '@/user/components/AuthFields.jsx';
  * one-tap navigation back to passenger booking.
  */
 export default function DriverAuthPage() {
-  const { loginWithCredentials, setWorkspace, pushToast } = useApp();
+  const { loginWithCredentials, pushToast } = useApp();
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -36,22 +35,12 @@ export default function DriverAuthPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-[390px] flex-col justify-center py-3">
+    <div className="ev-access">
       <div className="space-y-5">
-        <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0b1f3a] text-white shadow-md shadow-slate-900/15">
-            <Car size={21} strokeWidth={2.2} />
-          </div>
-          <h1 className="mt-3 text-xl font-bold tracking-tight text-[#0b1f3a]">
-            {mode === 'forgot' ? 'Reset driver password' : 'Driver Portal'}
-          </h1>
-          <p className="mt-1 text-xs text-slate-500">
-            {mode === 'forgot'
-              ? 'Verify your registered driver email to reset access'
-              : 'Sign in with your Admin-issued BUKTRAMCO Driver account'}
-          </p>
+        <div>
+          <h1>{mode === 'forgot' ? 'Reset password' : 'Driver sign in'}</h1>
+          <p>Use the account issued by your cooperative.</p>
         </div>
-
         {errorMessage && (
           <div
             role="alert"
@@ -75,7 +64,7 @@ export default function DriverAuthPage() {
             <div className="space-y-3.5">
               <AuthField
                 id="driver-login-email"
-                label="Driver Email"
+                label="Driver email"
                 icon={Mail}
                 type="email"
                 value={email}
@@ -119,19 +108,12 @@ export default function DriverAuthPage() {
               <ArrowRight size={16} />
             </Button>
 
-            <button
-              type="button"
-              onClick={() => setWorkspace('user')}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-[#0b1f3a] transition hover:bg-slate-100 cursor-pointer"
-            >
-              <Navigation size={13} className="text-[#2563eb]" />
-              <span>Passenger? Book an EV Taxi instead</span>
-            </button>
+
           </form>
         )}
 
         <InstallAppBanner appLabel="BUKTRAMCO Driver" />
-        <UpdateAppCard variant="card" />
+
       </div>
     </div>
   );

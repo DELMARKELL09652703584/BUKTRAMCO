@@ -1,14 +1,11 @@
-import React from 'react';
-import { Banknote, CreditCard, MessageSquare, Phone, QrCode, Smartphone, WalletCards } from 'lucide-react';
+import { useApp } from '@/app/context.jsx';
+import { Navigation } from 'lucide-react';
 import CorridorMap from '@/components/mobile/CorridorMap.jsx';
 import { InitialsAvatar, RouteTimeline, TripStepper } from '@/components/mobile/MobilePrimitives.jsx';
 import SosEmergencyButton from '@/components/mobile/SosEmergencyButton.jsx';
 import { Button } from '@/components/ui/button.jsx';
-import { Input } from '@/components/ui/input.jsx';
-import { Label } from '@/components/ui/label.jsx';
-import { Select } from '@/components/ui/select.jsx';
 import StatusBadge from '@/components/ui/StatusBadge.jsx';
-import { cn, formatPaymentDisplay, isCardPaymentMethod, peso, statusLabel, USER_PAYMENT_METHODS } from '@/lib/utils.js';
+import { formatPaymentDisplay, peso, statusLabel, USER_PAYMENT_METHODS } from '@/lib/utils.js';
 
 const DRIVER_TRIP_STEPS = [
   { key: 'confirmed', label: 'Confirmed' },
@@ -18,10 +15,6 @@ const DRIVER_TRIP_STEPS = [
   { key: 'completed', label: 'Settle' },
 ];
 
-/**
- * Active ride execution panel for drivers featuring stage progression,
- * masked passenger relay controls, live corridor map, and meter settlement.
- */
 export default function ActiveTripPanel({
   activeRide,
   vehicle,
@@ -42,8 +35,13 @@ export default function ActiveTripPanel({
   netSettlementPhp,
   onAdvanceStage,
   onCompleteTrip,
-  onNotifyPassenger,
+  saving,
 }) {
+  const { integrations, isOffline } = useApp();
+  const hosted = integrations.hostedCheckout && activeRide.channel === 'app' && ['Debit Card','Credit Card','GCash'].includes(activeRide.payment);
+  const destination = activeRide.status === 'in-progress' ? activeRide.dropoff : activeRide.pickup;
+  const numericFare = Number(fareInput);
+  const validFare = Number.isSafeInteger(numericFare) && numericFare > 0 && numericFare <= 50000 && netSettlementPhp > 0;
   return (
     <div className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_4px_16px_-4px_rgba(11,31,58,0.06)]">
       <div className="flex items-start justify-between gap-2">
@@ -78,36 +76,15 @@ export default function ActiveTripPanel({
       <div className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3">
         <div className="flex items-center justify-between gap-2.5 border-b border-slate-200/70 pb-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <InitialsAvatar name={activeRide.passenger} color="#2563eb" size="sm" />
+            <InitialsAvatar name={activeRide.passenger} color="#087359" size="sm" />
             <div className="min-w-0">
               <div className="truncate text-xs font-bold text-[#0b1f3a]">{activeRide.passenger}</div>
               <div className="truncate text-[11px] text-slate-500">
-                {activeRide.passengerPhoneMasked || 'Verified Passenger'} · {formatPaymentDisplay(activeRide.payment, activeRide.cardBrand, activeRide.cardLast4, activeRide.gcashPhoneMasked)}
+                {activeRide.passengerPhoneMasked || 'Passenger'} · {formatPaymentDisplay(activeRide.payment, activeRide.cardBrand, activeRide.cardLast4, activeRide.gcashPhoneMasked)}
               </div>
             </div>
           </div>
-          <div className="flex shrink-0 gap-1.5">
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              aria-label="Call passenger"
-              onClick={() => onNotifyPassenger('Calling passenger via masked relay.')}
-              className="h-8.5 w-8.5 rounded-full bg-white"
-            >
-              <Phone size={14} />
-            </Button>
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              aria-label="Message passenger"
-              onClick={() => onNotifyPassenger('Arrival message sent to passenger.')}
-              className="h-8.5 w-8.5 rounded-full bg-white"
-            >
-              <MessageSquare size={14} />
-            </Button>
-          </div>
+          <a href={'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(destination + ', Bukidnon, Philippines')} target="_blank" rel="noreferrer" className="ev-secondary" aria-label="Open directions"><Navigation size={16}/></a>
         </div>
 
         <RouteTimeline pickup={activeRide.pickup} dropoff={activeRide.dropoff} compact className="bg-transparent p-0" />
@@ -115,171 +92,62 @@ export default function ActiveTripPanel({
 
       {/* Next Stage / Meter Settlement Controls */}
       <div>
-        {activeRide.status === 'confirmed' && (
-          <Button
+        {['confirmed','accepted'].includes(activeRide.status) && (
+          <Button disabled={saving}
             className="h-11.5 w-full rounded-xl bg-[#2563eb] text-xs font-bold text-white hover:bg-[#1d4ed8]"
             onClick={() => onAdvanceStage(activeRide.id, 'driver-en-route')}
           >
-            Start En Route to Pickup
+            Start pickup
           </Button>
         )}
         {activeRide.status === 'driver-en-route' && (
-          <Button
+          <Button disabled={saving}
             className="h-11.5 w-full rounded-xl bg-[#2563eb] text-xs font-bold text-white hover:bg-[#1d4ed8]"
             onClick={() => onAdvanceStage(activeRide.id, 'arrived')}
           >
-            Mark Arrived at Pickup
+            Mark arrived
           </Button>
         )}
         {activeRide.status === 'arrived' && (
-          <Button
+          <Button disabled={saving}
             className="h-11.5 w-full rounded-xl bg-[#2563eb] text-xs font-bold text-white hover:bg-[#1d4ed8]"
             onClick={() => onAdvanceStage(activeRide.id, 'in-progress')}
           >
-            Start Trip (Passenger On Board)
+            Passenger on board · Start trip
           </Button>
         )}
         {activeRide.status === 'in-progress' && (
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/75 p-3.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#0b1f3a]">
-                Settle Meter Fare
-              </span>
-              <span className="rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-xs font-bold text-[#2563eb] tabular-nums">
-                Net {peso(netSettlementPhp)}
-              </span>
-            </div>
-
-            <div className="space-y-2.5">
-              <div>
-                <Label className="text-[11px] font-semibold text-slate-600">Final Fare (Authorized Meter ₱)</Label>
-                <Input
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={fareInput}
-                  onChange={e => setFareInput(e.target.value)}
-                  className="mt-1 h-9.5 bg-white text-sm font-bold tabular-nums"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <Label className="text-[11px] font-semibold text-slate-600">Discount Type</Label>
-                  <Select
-                    value={discountReason}
-                    onChange={e => onDiscountReasonChange(e.target.value)}
-                    className="mt-1 h-9 w-full bg-white text-xs font-semibold text-[#0b1f3a]"
-                  >
+          <form className="ev-stack" onSubmit={e => { e.preventDefault(); if (window.confirm('Complete this ride for ' + peso(netSettlementPhp) + ' via ' + paymentMethod + '?')) onCompleteTrip(); }}>
+            <h2>Record the fare</h2>
+            <label className="ev-field">Final meter fare (₱)
+              <input type="number" min="1" max="50000" step="1" required inputMode="numeric" placeholder="Enter meter reading" value={fareInput} onChange={e => setFareInput(e.target.value)}/>
+            </label>
+            <label className="ev-field">Verified discount
+              <select value={discountReason} onChange={e => onDiscountReasonChange(e.target.value)}>
                     <option value="None">None</option>
                     <option value="Senior Citizen (20%)">Senior Citizen (20%)</option>
                     <option value="PWD (20%)">PWD (20%)</option>
                     <option value="Student (20%)">Student (20%)</option>
                     <option value="Authorized promo">Custom authorized</option>
-                  </Select>
-                </div>
-                <div>
-                  <Label className="text-[11px] font-semibold text-slate-600">Discount (₱)</Label>
-                  <Input
-                    type="number"
-                    min="0"
-                    max={Number(fareInput) || 0}
-                    value={discountInput}
-                    onChange={e => setDiscountInput(e.target.value)}
-                    className="mt-1 h-9 bg-white font-bold tabular-nums"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              {USER_PAYMENT_METHODS.map(({ id, label }) => {
-                const Icon = id === 'Cash'
-                  ? Banknote
-                  : id === 'Debit Card'
-                    ? WalletCards
-                    : id === 'Credit Card'
-                      ? CreditCard
-                      : id === 'GCash'
-                        ? Smartphone
-                        : QrCode;
-                return (
-                  <button
-                    type="button"
-                    key={id}
-                    onClick={() => setPaymentMethod(id)}
-                    className={cn(
-                      'flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition cursor-pointer',
-                      id === 'QR Ph' && 'col-span-2',
-                      paymentMethod === id
-                        ? 'border-[#2563eb] bg-[#eff6ff] text-[#2563eb] ring-1 ring-[#2563eb]'
-                        : 'border-slate-200 bg-white text-slate-600',
-                    )}
-                  >
-                    <Icon size={14} />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {paymentMethod === 'QR Ph' && (
-              <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/90 p-3 text-xs">
-                <div>
-                  <Label className="text-[11px] font-semibold text-amber-900">QR Ph Merchant Receipt Ref</Label>
-                  <Input value={qrReceiptRef} onChange={e => setQrReceiptRef(e.target.value)} className="mt-1 h-8.5 bg-white text-xs font-semibold" />
-                </div>
-                <label className="flex items-start gap-2 text-[11px] font-semibold text-amber-900 cursor-pointer">
-                  <input type="checkbox" checked={qrVerified} onChange={e => setQrVerified(e.target.checked)} className="mt-0.5 h-3.5 w-3.5 accent-[#2563eb]" />
-                  <span>I verified the actual QR Ph merchant receipt.</span>
-                </label>
-              </div>
-            )}
-
-            {paymentMethod === 'GCash' && (
-              <div className="space-y-2 rounded-xl border border-blue-200 bg-[#eff6ff]/80 p-3 text-xs">
-                <div>
-                  <Label className="text-[11px] font-semibold text-[#0b1f3a]">GCash Reference Number</Label>
-                  <Input
-                    value={qrReceiptRef}
-                    onChange={e => setQrReceiptRef(e.target.value)}
-                    placeholder={`e.g. GCASH-${activeRide.id}`}
-                    className="mt-1 h-8.5 bg-white text-xs font-semibold"
-                  />
-                </div>
-                <label className="flex items-start gap-2 text-[11px] font-semibold text-[#0b1f3a] cursor-pointer">
-                  <input type="checkbox" checked={qrVerified} onChange={e => setQrVerified(e.target.checked)} className="mt-0.5 h-3.5 w-3.5 accent-[#2563eb]" />
-                  <span>GCash payment confirmed ({formatPaymentDisplay('GCash', 'GCash', activeRide.cardLast4, activeRide.gcashPhoneMasked)}).</span>
-                </label>
-              </div>
-            )}
-
-            {isCardPaymentMethod(paymentMethod) && (
-              <div className="space-y-2 rounded-xl border border-blue-200 bg-[#eff6ff]/80 p-3 text-xs">
-                <div>
-                  <Label className="text-[11px] font-semibold text-[#0b1f3a]">
-                    {paymentMethod} Terminal Approval / Receipt Ref
-                  </Label>
-                  <Input
-                    value={qrReceiptRef}
-                    onChange={e => setQrReceiptRef(e.target.value)}
-                    placeholder={`e.g. POS-${activeRide.id}`}
-                    className="mt-1 h-8.5 bg-white text-xs font-semibold"
-                  />
-                </div>
-                <label className="flex items-start gap-2 text-[11px] font-semibold text-[#0b1f3a] cursor-pointer">
-                  <input type="checkbox" checked={qrVerified} onChange={e => setQrVerified(e.target.checked)} className="mt-0.5 h-3.5 w-3.5 accent-[#2563eb]" />
-                  <span>POS terminal approved ({formatPaymentDisplay(paymentMethod, activeRide.cardBrand, activeRide.cardLast4)}).</span>
-                </label>
-              </div>
-            )}
-
-            <Button
-              className="h-11.5 w-full rounded-xl bg-[#2563eb] text-xs font-bold text-white hover:bg-[#1d4ed8]"
-              onClick={onCompleteTrip}
-            >
-              Complete Trip &amp; Record Ledger ({peso(netSettlementPhp)})
-            </Button>
-          </div>
+              </select>
+            </label>
+            {discountReason !== 'None' && <label className="ev-field">Discount (₱)
+              <input type="number" min="0" step="1" max={Math.max(0,numericFare-1)} readOnly={discountReason.includes('20%')} value={discountInput} onChange={e => setDiscountInput(e.target.value)}/>
+            </label>}
+            <div className="ev-row"><strong>Total due</strong><strong className="text-2xl">{peso(netSettlementPhp)}</strong></div>
+            {hosted ? <p className="ev-warning">The passenger will pay via {activeRide.payment} on PayMongo after you finish. Do not collect a second payment.</p> : <>
+              <label className="ev-field">Payment received by
+                <select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value)}>{USER_PAYMENT_METHODS.map(m => <option key={m.id}>{m.id}</option>)}</select>
+              </label>
+              {paymentMethod !== 'Cash' && <label className="ev-field">Merchant receipt reference
+                <input required minLength={4} maxLength={64} autoComplete="off" placeholder="Receipt ID only" value={qrReceiptRef} onChange={e => setQrReceiptRef(e.target.value)}/>
+              </label>}
+              <label className="flex gap-3 items-center font-semibold"><input type="checkbox" className="size-5 accent-emerald-700" required checked={qrVerified} onChange={e => setQrVerified(e.target.checked)}/>
+                {paymentMethod === 'Cash' ? 'I received the cash fare' : 'I verified the merchant receipt and amount'}
+              </label>
+            </>}
+            <button className="ev-primary" type="submit" disabled={saving || !validFare || isOffline || (!hosted && !qrVerified)}>{saving ? 'Saving…' : 'Complete trip'}</button>
+          </form>
         )}
       </div>
 

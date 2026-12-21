@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
+import { broadcastEvent } from '../services/wsHub.js';
 import { pushAudit, readState, updateState } from '../services/store.js';
 
 const router = Router();
@@ -44,7 +45,8 @@ router.put('/range-policy', requireAuth, requirePermission('dispatch.manage.own'
 router.post('/sync-offline', requireAuth, async (req, res, next) => {
   try {
     const { actions = [] } = req.body || {};
-    if (!Array.isArray(actions)) {
+    if (req.user.role !== 'driver' || !req.user.driverId) return res.status(403).json({ error: 'Driver sign-in required.' });
+    if (!Array.isArray(actions) || actions.length > 250) {
       return res.status(400).json({ error: 'actions array is required.' });
     }
     const results = await updateState(s => {
@@ -53,14 +55,24 @@ router.post('/sync-offline', requireAuth, async (req, res, next) => {
         if (!action || !action.syncId) continue;
         if (action.type === 'telemetry' && action.vehicleId) {
           const unit = s.fleet.find(v => v.id === action.vehicleId);
-          if (unit && action.battery !== undefined) {
-            const pct = Math.max(5, Math.min(100, Math.round(Number(action.battery))));
+          if (!unit || unit.organizationId !== req.user.organizationId || unit.driverId !== req.user.driverId) return { status: 403, error: 'Vehicle is not assigned to you.' };
+          if (Number.isFinite(action.lat) && Number.isFinite(action.lng) && Math.abs(action.lat) <= 90 && Math.abs(action.lng) <= 180) {
+            unit.currentLat = action.lat;
+            unit.currentLng = action.lng;
+          }
+          if (Number.isFinite(action.battery)) {
+            if (!Number.isInteger(action.battery) || action.battery < 0 || action.battery > 100) return { status: 400, error: 'Invalid battery level.' };
+            const pct = action.battery;
+            if (['available','low-battery'].includes(unit.status)) unit.status = pct <= (s.rangePolicy.lowBatteryThresholdPct || 25) ? 'low-battery' : 'available';
             unit.battery = pct;
             unit.rangeKm = Math.round(pct * 2.3);
           }
           processed.push({ syncId: action.syncId, status: 'synced' });
         } else if (action.type === 'stage' && action.bookingId) {
           const booking = s.bookings.find(b => b.id === action.bookingId);
+          if (!booking || booking.organizationId !== req.user.organizationId || booking.driverId !== req.user.driverId) return { status: 403, error: 'Trip is not assigned to you.' };
+          if (!['arrived','in-progress'].includes(action.stage)) return { status: 400, error: 'Invalid offline stage.' };
+          if (action.timestamp && !Number.isFinite(Date.parse(action.timestamp))) return { status: 400, error: 'Invalid action date.' };
           if (booking) {
             booking.offlineBuffered = true;
             if (action.stage === 'arrived' && booking.status === 'driver-en-route') {
@@ -71,6 +83,8 @@ router.post('/sync-offline', requireAuth, async (req, res, next) => {
               booking.stage = 'in-progress';
               booking.status = 'in-progress';
               booking.tripStartedAtIso = action.timestamp || new Date().toISOString();
+            } else if (![action.stage, 'in-progress', 'completed'].includes(booking.status)) {
+              return { status: 409, error: 'Check the current trip status before syncing.' };
             }
           }
           processed.push({ syncId: action.syncId, status: 'synced' });
@@ -82,6 +96,8 @@ router.post('/sync-offline', requireAuth, async (req, res, next) => {
       return { syncedCount: processed.length, processed };
     });
 
+    if (results.error) return res.status(results.status).json({ error: results.error });
+    if (results.syncedCount) broadcastEvent('sync.completed', { organizationId: req.user.organizationId });
     return res.json(results);
   } catch (err) {
     next(err);

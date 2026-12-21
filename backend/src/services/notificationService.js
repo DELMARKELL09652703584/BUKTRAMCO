@@ -1,3 +1,4 @@
+import { env } from '../config/env.js';
 import { broadcastEvent } from './wsHub.js';
 
 /**
@@ -25,17 +26,32 @@ export function dispatchNotification(state, {
   state.notifications.unshift(entry);
   if (state.notifications.length > 40) state.notifications.length = 40;
 
+  return entry;
+}
+
+export function notifyAfterSave(entry) {
   broadcastEvent('notification.created', entry);
 
   // Optional external hooks (non-blocking if configured in .env)
   const smsWebhook = (process.env.SMS_WEBHOOK_URL || '').trim();
-  if (smsWebhook) {
+  if (!env.isTestRun && smsWebhook) {
     fetch(smsWebhook, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(entry),
     }).catch(() => {});
   }
+}
 
-  return entry;
+export function visibleTo(n, user) {
+  return n.organizationId === user.organizationId &&
+    (n.targetUserId ? n.targetUserId === user.id : ['all', user.role].includes(n.targetRole));
+}
+
+export function notificationFor({ readBy = [], ...entry }, user) {
+  return { ...entry, read: Boolean(entry.targetUserId && entry.read) || readBy.includes(user.id) };
+}
+
+export function markRead(entry, user) {
+  entry.readBy = [...new Set([...(entry.readBy || []), user.id])];
 }

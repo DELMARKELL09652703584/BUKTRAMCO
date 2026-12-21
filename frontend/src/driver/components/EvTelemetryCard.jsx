@@ -16,7 +16,21 @@ export default function EvTelemetryCard({
   onOpenCharging,
   onStopCharging,
 }) {
-  const [showSim, setShowSim] = React.useState(false);
+  const [editing, setEditing] = React.useState(null);
+  const [saving, setSaving] = React.useState(false);
+  async function submit(event) {
+    event.preventDefault();
+    if (saving) return;
+    const form = new FormData(event.currentTarget);
+    const battery = Number(form.get('battery'));
+    setSaving(true);
+    try {
+      const saved = editing === 'charge'
+        ? await onStopCharging(activeCharging.id, { endBatteryPct: battery, energyKwh: Number(form.get('energy')) })
+        : await onAdjustBattery(vehicle.id, battery);
+      if (saved) setEditing(null);
+    } finally { setSaving(false); }
+  }
 
   return (
     <div className="driver-telemetry-card rounded-2xl p-4 text-white shadow-sm">
@@ -40,6 +54,7 @@ export default function EvTelemetryCard({
       </div>
 
       <Progress
+        aria-label="Battery level"
         value={currentBattery}
         className="mt-3 h-2 bg-white/15"
         indicatorClassName={currentBattery <= 25 ? 'bg-rose-400' : currentBattery <= 45 ? 'bg-amber-400' : 'bg-[#60a5fa]'}
@@ -57,8 +72,8 @@ export default function EvTelemetryCard({
             </button>
             <button
               type="button"
-              onClick={() => setShowSim(v => !v)}
-              title="Simulate battery level"
+              onClick={() => setEditing(editing === 'level' ? null : 'level')}
+              title="Update battery level" aria-expanded={editing === 'level'}
               className="inline-flex items-center gap-1 rounded-xl bg-white/10 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/20 cursor-pointer"
             >
               <SlidersHorizontal size={12} /> Level
@@ -66,7 +81,7 @@ export default function EvTelemetryCard({
             {activeCharging ? (
               <button
                 type="button"
-                onClick={() => onStopCharging(activeCharging.id)}
+                onClick={() => setEditing('charge')}
                 className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-bold text-[#0b1f3a] shadow-xs transition hover:bg-amber-300 cursor-pointer"
               >
                 <BatteryCharging size={13} /> Stop Charge
@@ -83,26 +98,17 @@ export default function EvTelemetryCard({
             )}
           </div>
 
-          {showSim && (
-            <div className="flex items-center justify-between gap-2 rounded-xl bg-black/25 px-3 py-1.5 text-xs">
-              <span className="text-blue-100/85">Battery adjust:</span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => onAdjustBattery(vehicle.id, Math.max(5, currentBattery - 5))}
-                  className="rounded-lg bg-white/15 px-2.5 py-1 font-semibold hover:bg-white/25 cursor-pointer"
-                >
-                  -5%
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onAdjustBattery(vehicle.id, Math.min(100, currentBattery + 5))}
-                  className="rounded-lg bg-white/15 px-2.5 py-1 font-semibold hover:bg-white/25 cursor-pointer"
-                >
-                  +5%
-                </button>
-              </div>
-            </div>
+          {(editing === 'level' || (editing === 'charge' && activeCharging)) && (
+            <form key={editing} onSubmit={submit} className="ev-stack rounded-xl bg-white p-4 text-slate-900">
+              <label className="ev-field">Battery level (%)
+                <input type="number" inputMode="numeric" name="battery" min={editing === 'charge' ? activeCharging.startBatteryPct : 0} max="100" required/>
+              </label>
+              {editing === 'charge' && <label className="ev-field">Energy delivered (kWh)
+                <input type="number" inputMode="decimal" name="energy" min="0" step="0.01" max="500" required/>
+              </label>}
+              <button className="ev-primary" disabled={saving} type="submit">{saving ? 'Saving…' : editing === 'charge' ? 'Confirm end of charge' : 'Save battery level'}</button>
+              <button className="ev-secondary" type="button" onClick={() => setEditing(null)}>Cancel</button>
+            </form>
           )}
         </div>
       )}

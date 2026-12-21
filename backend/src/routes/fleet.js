@@ -121,6 +121,12 @@ router.patch('/:id/telemetry', requireAuth, async (req, res, next) => {
       return res.status(403).json({ error: 'Not authorized to update vehicle telemetry.' });
     }
     const { battery, location, lat, lng, speedKph = 0 } = req.body || {};
+    if (battery !== undefined && (!Number.isInteger(battery) || battery < 0 || battery > 100)) {
+      return res.status(400).json({ error: 'Enter a battery level from 0 to 100%.' });
+    }
+    if ((lat !== undefined || lng !== undefined) && (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)) {
+      return res.status(400).json({ error: 'Invalid GPS coordinates.' });
+    }
     const result = await updateState(s => {
       const unit = s.fleet.find(v => v.id === req.params.id && v.organizationId === req.user.organizationId);
       if (!unit) return { status: 404, error: 'Vehicle not found.' };
@@ -128,13 +134,13 @@ router.patch('/:id/telemetry', requireAuth, async (req, res, next) => {
         return { status: 403, error: 'Drivers can only update telemetry for their assigned EV.' };
       }
       if (battery !== undefined) {
-        const pct = Math.max(5, Math.min(100, Math.round(Number(battery))));
+        const pct = battery;
         unit.battery = pct;
         unit.rangeKm = Math.round(pct * 2.3);
         const lowPct = s.rangePolicy.lowBatteryThresholdPct || 25;
         if (unit.status === 'available' && pct <= lowPct) {
           unit.status = 'low-battery';
-          pushNotification(s, 'alert', `${unit.id} battery entered low threshold (${pct}% · ${unit.rangeKm} km).`);
+          pushNotification(s, 'alert', `${unit.id} battery entered low threshold (${pct}% · ${unit.rangeKm} km).`, unit.organizationId, 'fleet_officer');
         } else if (unit.status === 'low-battery' && pct > lowPct) {
           unit.status = 'available';
         }

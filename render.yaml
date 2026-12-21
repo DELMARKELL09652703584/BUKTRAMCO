@@ -30,6 +30,10 @@ services:
         sync: false
       - key: REQUIRE_REGISTRATION_OTP
         value: 'false'
+      - key: MOBILE_ORIGIN
+        value: https://buktramco-user-driver.onrender.com
+      - key: PAYMONGO_SECRET_KEY
+        sync: false
       - key: PAYMONGO_WEBHOOK_SECRET
         sync: false
       - key: MAYA_WEBHOOK_SECRET

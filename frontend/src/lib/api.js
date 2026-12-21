@@ -18,9 +18,18 @@ export function setStoredToken(token) {
   }
 }
 
+// The subject only partitions this browser's queue. The API checks ownership on every replay.
+function queueKey() {
+  const payload = getStoredToken().split('.')[1];
+  if (!payload) return null;
+  const { sub } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+  return sub ? OFFLINE_QUEUE_KEY + ':' + sub : null;
+}
+
 export function getOfflineQueue() {
   try {
-    const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+    const key = queueKey();
+    const raw = key && sessionStorage.getItem(key);
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
@@ -29,7 +38,8 @@ export function getOfflineQueue() {
 
 export function saveOfflineQueue(items) {
   try {
-    localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(items));
+    const key = queueKey();
+    if (key) sessionStorage.setItem(key, JSON.stringify(items));
   } catch {
     // ignore storage errors
   }
@@ -46,6 +56,7 @@ export function getApiBaseUrl() {
   const raw = (import.meta.env.VITE_API_URL || import.meta.env.VITE_API_HOST || '').trim();
   if (!raw) return '';
   const normalized = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  if (import.meta.env.PROD && !normalized.startsWith('https://')) throw new Error('HTTPS is required for the API.');
   return normalized.replace(/\/+$/, '');
 }
 
@@ -66,6 +77,7 @@ export async function apiRequest(path, { method = 'GET', token, body } = {}) {
   const target = /^https?:\/\//i.test(path) ? path : `${getApiBaseUrl()}${path}`;
   const res = await fetch(target, {
     method,
+    signal: AbortSignal.timeout(30000),
     headers: {
       'Content-Type': 'application/json',
       ...(activeToken ? { Authorization: `Bearer ${activeToken}` } : {}),

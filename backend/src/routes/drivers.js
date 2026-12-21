@@ -210,10 +210,14 @@ router.patch('/:id/availability', requireAuth, async (req, res, next) => {
     }
 
     const { online } = req.body || {};
+    if (typeof online !== 'boolean') return res.status(400).json({ error: 'Choose online or offline.' });
     const result = await updateState(s => {
       const driver = s.drivers.find(d => d.id === req.params.id && d.organizationId === req.user.organizationId);
       if (!driver) return { status: 404, error: 'Driver not found.' };
-      driver.online = Boolean(online);
+      if (!online && s.bookings.some(b => b.driverId === driver.id && (['driver-en-route', 'arrived', 'in-progress'].includes(b.status) || (b.status === 'confirmed' && !b.isScheduled)))) {
+        return { status: 409, error: 'Finish your current ride before going offline.' };
+      }
+      driver.online = online;
       driver.shiftStartedAt = driver.online ? (driver.shiftStartedAt || new Date().toISOString()) : null;
       const unit = s.fleet.find(v => v.id === driver.unit);
       if (unit && !unit.tripId && unit.status !== 'charging' && unit.status !== 'maintenance') {

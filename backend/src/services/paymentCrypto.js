@@ -31,6 +31,12 @@ const FORBIDDEN_RAW_FIELDS = new Set([
   'security_code',
   'pin',
   'mpin',
+  'cvv2',
+  'cvc2',
+  'cardpin',
+  'gcashpin',
+  'gcashmpin',
+  'cardsecuritycode',
 ]);
 
 function deriveKey(purpose) {
@@ -116,12 +122,16 @@ export function findProhibitedPaymentSecrets(body) {
   if (!body || typeof body !== 'object') return null;
 
   for (const [k, v] of Object.entries(body)) {
-    const normKey = k.toLowerCase().replace(/[-\s]/g, '');
+    const normKey = k.toLowerCase().replace(/[-_\s]/g, '');
+    if (v && typeof v === 'object') {
+      const nested = findProhibitedPaymentSecrets(v);
+      if (nested) return nested;
+    }
     if (FORBIDDEN_RAW_FIELDS.has(normKey) && String(v || '').trim().length > 0) {
       return `Field '${k}' is prohibited: full card numbers, CVV/CVC, or MPINs must never be sent to or stored by the server.`;
     }
-    if (typeof v === 'string' && !normKey.includes('token') && !normKey.includes('id')) {
-      const compactDigits = v.replace(/[\s-]/g, '');
+    if ((typeof v === 'string' || typeof v === 'number') && !['clientsyncid', 'syncid'].includes(normKey)) {
+      const compactDigits = String(v).replace(/[\s-]/g, '');
       if (/\d{13,19}/.test(compactDigits)) {
         return `Prohibited full card sequence detected in '${k}'. Transmit masked last-4 digits only.`;
       }
@@ -160,7 +170,7 @@ export function validateAndNormalizePayment({
     return { error: 'Payment method must be Cash, Debit Card, Credit Card, GCash, or QR Ph.' };
   }
 
-  if (payment === 'Cash' || payment === 'QR Ph') {
+  if (payment === 'Cash' || payment === 'QR Ph' || (!requireStrictDetails && !gcashNumber && !cardBrand && !cardLast4 && !cardholderName && !cardExpiry)) {
     return {
       payment,
       cardBrand: null,

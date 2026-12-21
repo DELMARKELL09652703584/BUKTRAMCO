@@ -43,8 +43,8 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
   async function handleResetSubmit(e) {
     e.preventDefault();
     setErrorMessage('');
-    if (newPassword.length < 6) {
-      setErrorMessage('New password must be at least 6 characters.');
+    if (newPassword.length < 8) {
+      setErrorMessage('New password must be at least 8 characters.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -175,10 +175,10 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="reset-new-pass" className="text-xs font-bold text-[#334155]">New Password (min. 6 chars)</Label>
+            <Label htmlFor="reset-new-pass" className="text-xs font-bold text-[#334155]">New Password (min. 8 chars)</Label>
             <PasswordInput
               id="reset-new-pass"
-              minLength={6}
+              minLength={8} maxLength={128}
               value={newPassword}
               onChange={e => setNewPassword(e.target.value)}
               placeholder="Enter new password"
@@ -189,7 +189,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBackToLogin, 
             <Label htmlFor="reset-confirm-pass" className="text-xs font-bold text-[#334155]">Confirm New Password</Label>
             <PasswordInput
               id="reset-confirm-pass"
-              minLength={6}
+              minLength={8} maxLength={128}
               value={confirmPassword}
               onChange={e => setConfirmPassword(e.target.value)}
               placeholder="Repeat new password"

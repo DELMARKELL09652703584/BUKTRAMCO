@@ -1,99 +1,71 @@
-import React from 'react';
-import { Navigation } from 'lucide-react';
-import UpdateAppCard from '@/components/mobile/UpdateAppCard.jsx';
-import { cn } from '@/lib/utils.js';
+import { useEffect, useState } from 'react';
+import { Bell, CarFront, UserRound, Zap } from 'lucide-react';
+import { useApp } from '@/app/context.jsx';
+import UpdateAppCard from './UpdateAppCard.jsx';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog.jsx';
+import './mobility.css';
 
-/**
- * Responsive mobile viewport container for Passenger and Driver apps.
- * Full-bleed native canvas on mobile devices and clean centered app card on wider displays.
- */
-export default function MobileShell({
-  brandSubtitle,
-  headerRight,
-  showHeader = true,
-  tabs = [],
-  activeTab,
-  onTabChange,
-  children,
-}) {
-  return (
-    <div className="mx-auto flex w-full min-h-0 flex-1 flex-col justify-start px-0 py-0 sm:min-h-[100dvh] sm:items-center sm:justify-center sm:bg-slate-100/80 sm:px-4 sm:py-6">
-      <div className="flex w-full min-h-0 flex-1 flex-col sm:flex-none sm:max-w-[440px]">
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-slate-50 sm:h-[min(820px,calc(100dvh-48px))] sm:min-h-[620px] sm:flex-none sm:rounded-3xl sm:border sm:border-slate-200/90 sm:bg-slate-50 sm:shadow-[0_24px_60px_-15px_rgba(15,23,42,0.16)]">
-          {showHeader && (
-            <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:pt-3">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-[#2563eb] text-white shadow-xs">
-                  <Navigation size={15} strokeWidth={2.2} />
-                </div>
-                <div className="min-w-0 leading-tight">
-                  <div className="text-[13.5px] font-bold tracking-tight text-[#0b1f3a]">
-                    BUKTRAMCO
-                  </div>
-                  {brandSubtitle && (
-                    <div className="truncate text-[10.5px] font-medium text-slate-500">
-                      {brandSubtitle}
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <UpdateAppCard variant="icon" />
-                {headerRight}
-              </div>
-            </header>
-          )}
+function Brand() {
+  return <div className="ev-brand"><span><Zap fill="currentColor" size={23} /></span>BUKTRAMCO</div>;
+}
 
-          <UpdateAppCard variant="banner" />
-
-          <div className="mobile-scroll flex-1 overflow-y-auto px-4 pt-3.5 pb-6">
-            {children}
-          </div>
-
-          {tabs.length > 0 && (
-            <nav
-              aria-label="Mobile navigation"
-              className="shrink-0 border-t border-slate-200/80 bg-white px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-1.5 sm:px-3 sm:pb-2"
-            >
-              <div
-                className="grid gap-1"
-                style={{ gridTemplateColumns: `repeat(${Math.max(1, tabs.length)}, minmax(0, 1fr))` }}
-              >
-                {tabs.map(item => {
-                  const Icon = item.icon;
-                  const active = activeTab === item.id;
-                  return (
-                    <button
-                      type="button"
-                      key={item.id}
-                      onClick={() => onTabChange(item.id)}
-                      className={cn(
-                        'relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/30',
-                        active ? 'text-[#2563eb]' : 'text-slate-500 hover:text-[#0b1f3a]',
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          'relative flex h-7 w-12 items-center justify-center rounded-full transition-colors',
-                          active ? 'bg-[#eff6ff] text-[#2563eb]' : 'bg-transparent',
-                        )}
-                      >
-                        <Icon size={18} strokeWidth={active ? 2.25 : 1.85} />
-                        {item.badge > 0 && (
-                          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9.5px] font-bold text-white ring-2 ring-white tabular-nums">
-                            {item.badge}
-                          </span>
-                        )}
-                      </span>
-                      <span className={cn(active && 'font-semibold')}>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </nav>
-          )}
+export default function MobileShell({ brandSubtitle, headerRight, showHeader = true, tabs = [], activeTab, onTabChange, children }) {
+  const { workspace, setWorkspace, notifications, markAllNotificationsRead, isOffline, offlineQueue, syncOfflineQueue, apiConnected, refreshBootstrap, pushToast } = useApp();
+  const driver = workspace === 'driver';
+  const [open, setOpen] = useState(false);
+  const unread = notifications.filter(n => !n.read).length;
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [activeTab, showHeader, workspace]);
+  if (!showHeader) return (
+    <div className="ev ev-auth">
+      <div className="ev-scene">
+        <Brand />
+        <div className="ev-intro">
+          <span className="ev-eyebrow">{driver ? 'Driver portal' : 'Bukidnon • EV Taxi'}</span>
+          <h2>{driver ? <>Your shift,<br/>in one place.</> : <>Your ride across<br/>Bukidnon.</>}</h2>
+          <p>{driver ? 'Manage trips, check your range and track earnings.' : 'Book an electric taxi from Valencia to Malaybalay.'}</p>
         </div>
+        <img width="800" height="540" src="/bukidnon.svg" alt="" />
+      </div>
+      <div className="ev-signin">
+        <div className="ev-switch" role="group" aria-label="Choose your app">
+          <button type="button" aria-pressed={!driver} onClick={() => setWorkspace('user')}><UserRound/>Passenger</button>
+          <button type="button" aria-pressed={driver} onClick={() => setWorkspace('driver')}><CarFront/>Driver</button>
+        </div>
+        <UpdateAppCard variant="banner" />
+        {children}
       </div>
     </div>
   );
+  return <div className="ev ev-app">
+    <header className="ev-bar"><div className="ev-wrap">
+      <div><Brand/><div className="ev-subtitle">{brandSubtitle}</div></div>
+      <nav aria-label={driver ? 'Driver navigation' : 'Passenger navigation'}>
+        {tabs.map(({ id, label, icon: Icon, badge }) =>
+          <button type="button" key={id} aria-current={id === activeTab ? 'page' : undefined} onClick={() => onTabChange(id)}>
+            <Icon/>{label}{badge > 0 && <small>{badge}</small>}
+          </button>)}
+      </nav>
+      <div className="ev-actions">
+        <button type="button" className="ev-icon" aria-label={'Notifications, ' + unread + ' unread'} onClick={() => setOpen(true)}>
+          <Bell size={19}/>{unread > 0 && <small>{unread}</small>}
+        </button>
+        {headerRight}
+      </div>
+    </div></header>
+    <div className="ev-wrap ev-content">
+      <UpdateAppCard variant="banner"/>
+      {(isOffline || offlineQueue.length > 0 || !apiConnected) && <div className="ev-warning" role="status">
+        {isOffline ? 'Offline. Live updates are paused.' : !apiConnected ? 'Connection interrupted.' : 'Waiting to sync.'} {offlineQueue.length > 0 && offlineQueue.length + ' pending changes.'}
+        {!isOffline && <button className="ev-link" onClick={() => (offlineQueue.length ? syncOfflineQueue() : refreshBootstrap()).catch(err => pushToast(err.message, 'error'))}>Retry</button>}
+      </div>}
+      {children}
+    </div>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent><DialogHeader><DialogTitle>Notifications</DialogTitle>
+        <DialogDescription>{unread ? unread + ' unread updates' : 'You’re all caught up.'}</DialogDescription></DialogHeader>
+        {unread > 0 && <button className="ev-link" onClick={() => markAllNotificationsRead()}>Mark all as read</button>}
+        {notifications.map(n => <div key={n.id} className="ev-item"><Bell size={17}/><div><p className={n.read ? '' : 'font-semibold'}>{n.text}</p><small>{n.createdAt ? new Date(n.createdAt).toLocaleString('en-PH') : n.time}</small></div></div>)}
+      </DialogContent>
+    </Dialog>
+  </div>;
 }

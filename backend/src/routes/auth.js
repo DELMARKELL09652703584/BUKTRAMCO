@@ -42,7 +42,7 @@ function hashResetCode(code) {
 router.get('/demo-accounts', async (_req, res, next) => {
   try {
     const state = await readState();
-    const accounts = state.users.map(u => ({
+    const accounts = !env.allowDemoSwitch ? [] : state.users.map(u => ({
       id: u.id,
       fullName: u.fullName,
       email: u.email,
@@ -70,7 +70,7 @@ router.post('/login', async (req, res, next) => {
     }
     const state = await readState();
     const user = state.users.find(u => u.email.toLowerCase() === String(email).trim().toLowerCase() && u.isActive !== false);
-    if (!user || !verifyPassword(password, user.passwordHash)) {
+    if (!user || (env.nodeEnv === 'production' && user.passwordHash?.startsWith('demo:')) || !verifyPassword(password, user.passwordHash)) {
       return res.status(401).json({ error: 'Invalid credentials.' });
     }
     await updateState(s => {
@@ -94,6 +94,7 @@ router.post('/register/request-otp', async (req, res, next) => {
     if (!normalizedEmail) {
       return res.status(400).json({ error: 'Email address is required for verification.' });
     }
+    if (env.requireRegistrationOtp && !hasOtpProvider() && !env.isTestRun) return res.status(503).json({ error: 'Registration verification is unavailable.' });
     if (!hasOtpProvider() && !env.isTestRun) {
       return res.json({
         ok: true,
@@ -137,12 +138,23 @@ router.post('/register', async (req, res, next) => {
     if (!fullName || !email || !password) {
       return res.status(400).json({ error: 'Full name, email, and password are required.' });
     }
-    if (!ra10173Consent) {
+    if (typeof fullName !== 'string' || fullName.trim().length < 2 || fullName.length > 80 ||
+        typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return res.status(400).json({ error: 'Enter a valid full name and email address.' });
+    }
+    if (typeof phone !== 'string' || !/^(?:09|\+?639)\d{9}$/.test(phone.replace(/[ -]/g, ''))) {
+      return res.status(400).json({ error: 'Enter a Philippine mobile number starting with 09 or +639.' });
+    }
+    if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
+      return res.status(400).json({ error: 'Use a password between 8 and 128 characters.' });
+    }
+    if (ra10173Consent !== true) {
       return res.status(400).json({ error: 'RA 10173 privacy consent is required to create a passenger account.' });
     }
     const normalizedEmail = String(email).trim().toLowerCase();
     const pendingOtp = registrationOtps.get(normalizedEmail);
-    const mustVerifyOtp = Boolean(pendingOtp) || (env.requireRegistrationOtp && hasOtpProvider());
+    if (env.requireRegistrationOtp && !hasOtpProvider() && !env.isTestRun) return res.status(503).json({ error: 'Registration verification is unavailable.' });
+    const mustVerifyOtp = Boolean(pendingOtp) || env.requireRegistrationOtp;
     if (mustVerifyOtp) {
       if (!pendingOtp || pendingOtp.expiresAt <= Date.now()) {
         registrationOtps.delete(normalizedEmail);
@@ -151,6 +163,8 @@ router.post('/register', async (req, res, next) => {
       const candidateHash = Buffer.from(hashResetCode(otpCode || ''), 'hex');
       const storedHash = Buffer.from(pendingOtp.codeHash, 'hex');
       if (candidateHash.length !== storedHash.length || !crypto.timingSafeEqual(candidateHash, storedHash)) {
+        pendingOtp.failures = (pendingOtp.failures || 0) + 1;
+        if (pendingOtp.failures >= 5) registrationOtps.delete(normalizedEmail);
         return res.status(400).json({ error: 'Invalid 6-digit registration OTP code.' });
       }
       registrationOtps.delete(normalizedEmail);
@@ -244,6 +258,12 @@ router.get('/me', requireAuth, async (req, res) => {
 router.patch('/profile', requireAuth, async (req, res, next) => {
   try {
     const { fullName, phone, ra10173Consent } = req.body || {};
+    if (typeof fullName !== 'string' || fullName.trim().length < 2 || fullName.length > 80) {
+      return res.status(400).json({ error: 'Enter a name between 2 and 80 characters.' });
+    }
+    if (phone && (typeof phone !== 'string' || !/^(?:09|\+?639)\d{9}$/.test(phone.replace(/[ -]/g, '')))) {
+      return res.status(400).json({ error: 'Enter a Philippine mobile number starting with 09 or +639.' });
+    }
     const result = await updateState(s => {
       const user = s.users.find(u => u.id === req.user.id);
       if (!user) return { status: 404, error: 'User profile not found.' };
@@ -270,8 +290,8 @@ router.post('/change-password', requireAuth, async (req, res, next) => {
     if (!currentPassword || !newPassword) {
       return res.status(400).json({ error: 'Current password and new password are required.' });
     }
-    if (String(newPassword).length < 6) {
-      return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+    if (typeof newPassword !== 'string' || newPassword.length < 8 || newPassword.length > 128) {
+      return res.status(400).json({ error: 'New password must be between 8 and 128 characters.' });
     }
     const result = await updateState(s => {
       const user = s.users.find(u => u.id === req.user.id);
@@ -281,10 +301,10 @@ router.post('/change-password', requireAuth, async (req, res, next) => {
       }
       user.passwordHash = hashPassword(String(newPassword));
       pushAudit(s, req.user, 'auth.password_change', 'user', user.id, { role: user.role });
-      return { ok: true };
+      return { token: signAuthToken(user) };
     });
     if (result.error) return res.status(result.status).json({ error: result.error });
-    return res.json({ ok: true, message: 'Password updated successfully.' });
+    return res.json({ ok: true, token: result.token, message: 'Password updated successfully.' });
   } catch (err) {
     next(err);
   }
@@ -363,8 +383,8 @@ router.post('/forgot-password/reset', async (req, res, next) => {
     if (!normalizedEmail || !code || !newPassword) {
       return res.status(400).json({ error: 'Email, 6-digit reset code, and new password are required.' });
     }
-    if (newPassword.length < 6) {
-      return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+    if (typeof newPassword !== 'string' || newPassword.length < 8 || newPassword.length > 128) {
+      return res.status(400).json({ error: 'New password must be between 8 and 128 characters.' });
     }
 
     const entry = passwordResets.get(normalizedEmail);
@@ -375,9 +395,12 @@ router.post('/forgot-password/reset', async (req, res, next) => {
     const candidateHash = Buffer.from(hashResetCode(code), 'hex');
     const storedHash = Buffer.from(entry.codeHash, 'hex');
     if (candidateHash.length !== storedHash.length || !crypto.timingSafeEqual(candidateHash, storedHash)) {
+      entry.failures = (entry.failures || 0) + 1;
+      if (entry.failures >= 5) passwordResets.delete(normalizedEmail);
       return res.status(400).json({ error: 'Incorrect 6-digit verification code.' });
     }
 
+    passwordResets.delete(normalizedEmail);
     const result = await updateState(s => {
       const user = s.users.find(u => u.id === entry.userId && u.isActive !== false);
       if (!user) return { status: 404, error: 'Account is no longer active.' };
@@ -387,14 +410,18 @@ router.post('/forgot-password/reset', async (req, res, next) => {
     });
     if (result.error) return res.status(result.status).json({ error: result.error });
 
-    passwordResets.delete(normalizedEmail);
     return res.json({ ok: true, message: 'Password reset complete. You can now sign in with your new password.' });
   } catch (err) {
     next(err);
   }
 });
 
-router.get('/saved-places', requireAuth, async (req, res, next) => {
+router.use(['/saved-places', '/saved-cards'], requireAuth, (req, res, next) => {
+  if (req.user.role !== 'passenger') return res.status(403).json({ error: 'Passenger account required.' });
+  next();
+});
+
+router.get('/saved-places', async (req, res, next) => {
   try {
     const state = await readState();
     const places = (state.savedPlaces || []).filter(p => p.userId === req.user.id);
@@ -404,7 +431,7 @@ router.get('/saved-places', requireAuth, async (req, res, next) => {
   }
 });
 
-router.post('/saved-places', requireAuth, async (req, res, next) => {
+router.post('/saved-places', async (req, res, next) => {
   try {
     const { label, address } = req.body || {};
     if (!label?.trim() || !address?.trim()) {
@@ -434,7 +461,7 @@ router.post('/saved-places', requireAuth, async (req, res, next) => {
   }
 });
 
-router.delete('/saved-places/:id', requireAuth, async (req, res, next) => {
+router.delete('/saved-places/:id', async (req, res, next) => {
   try {
     await updateState(s => {
       s.savedPlaces = (s.savedPlaces || []).filter(
@@ -448,7 +475,7 @@ router.delete('/saved-places/:id', requireAuth, async (req, res, next) => {
   }
 });
 
-router.get('/saved-cards', requireAuth, async (req, res, next) => {
+router.get('/saved-cards', async (req, res, next) => {
   try {
     const state = await readState();
     const cards = (state.savedCards || [])
@@ -460,7 +487,7 @@ router.get('/saved-cards', requireAuth, async (req, res, next) => {
   }
 });
 
-router.post('/saved-cards', requireAuth, async (req, res, next) => {
+router.post('/saved-cards', async (req, res, next) => {
   try {
     const prohibitedError = findProhibitedPaymentSecrets(req.body);
     if (prohibitedError) {
@@ -501,7 +528,7 @@ router.post('/saved-cards', requireAuth, async (req, res, next) => {
       return res.status(400).json({
         error: isGcash
           ? 'Please enter a valid registered GCash mobile number.'
-          : 'Please enter a valid card number.',
+          : 'Enter only the last four digits of your card.',
       });
     }
 
@@ -558,7 +585,7 @@ router.post('/saved-cards', requireAuth, async (req, res, next) => {
   }
 });
 
-router.delete('/saved-cards/:id', requireAuth, async (req, res, next) => {
+router.delete('/saved-cards/:id', async (req, res, next) => {
   try {
     await updateState(s => {
       s.savedCards = (s.savedCards || []).filter(

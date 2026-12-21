@@ -30,7 +30,7 @@ function trackingHeadline(status) {
     case 'in-progress':
       return 'Heading to Destination';
     default:
-      return 'Finding Nearest EV Driver...';
+      return 'Waiting for driver confirmation';
   }
 }
 
@@ -60,20 +60,19 @@ export default function ActiveRideTracker({
   const eligibleAlternatives = driverCards.filter(d => d.eligible && d.id !== trip.driverId);
 
   async function handleShareTrip() {
-    const shareUrl = `${window.location.origin}/?track=${trip.id}`;
     const shareText = `BUKTRAMCO EV Taxi (${trip.id}): ${trip.pickup} -> ${trip.dropoff} · Driver: ${trip.driver || 'Assigning'} (${trip.unit || 'EV'})`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: `Live EV Trip ${trip.id}`, text: shareText, url: shareUrl });
+        await navigator.share({ title: `Live EV Trip ${trip.id}`, text: shareText });
         return;
       }
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(`${shareText} · Track: ${shareUrl}`);
-        pushToast('Live trip link copied for sharing.');
+        await navigator.clipboard.writeText(shareText);
+        pushToast('Trip details copied.');
         return;
       }
-    } catch {
-      // Fallback below
+    } catch (error) {
+      if (error.name === 'AbortError') return;
     }
     pushToast(shareText);
   }
@@ -94,7 +93,7 @@ export default function ActiveRideTracker({
       {trip.isScheduled && trip.scheduledAtIso && (
         <div className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3 py-2 text-xs font-semibold text-indigo-900">
           <CalendarClock size={14} className="shrink-0 text-indigo-600" />
-          <span>Scheduled: {new Date(trip.scheduledAtIso).toLocaleString('en-PH')}</span>
+          <span>Scheduled: {new Date(trip.scheduledAtIso).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' })}</span>
         </div>
       )}
 
@@ -140,7 +139,7 @@ export default function ActiveRideTracker({
         dropoffPin={dropoffPin}
         assignedUnit={assignedUnit}
         distanceKm={trip.distanceKm}
-        overlayBanner={assignedUnit ? `${assignedUnit.id} Live GPS` : 'Assigned Route'}
+        overlayBanner={assignedUnit ? `${assignedUnit.id} Last location` : 'Assigned Route'}
         heightClass="h-[170px]"
       />
 
@@ -148,13 +147,13 @@ export default function ActiveRideTracker({
       <div className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3">
         <div className="flex items-center justify-between gap-2.5 border-b border-slate-200/70 pb-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <InitialsAvatar name={trip.driver || 'EV'} color="#2563eb" size="sm" online={Boolean(assignedUnit)} />
+            <InitialsAvatar name={trip.driver || 'EV'} color="#087359" size="sm" online={Boolean(assignedUnit)} />
             <div className="min-w-0">
               <div className="truncate text-xs font-bold text-[#0b1f3a]">
                 {trip.driver || 'Assigning Cooperative Driver'}
               </div>
               <div className="truncate text-[11px] text-slate-500">
-                {trip.unit || 'Pending EV'} · {assignedUnit?.plate || 'Metered Rate'}
+                {trip.unit || 'Pending EV'} · {trip.vehiclePlate || assignedUnit?.plate || 'Metered fare'}
               </div>
             </div>
           </div>

@@ -1,3 +1,5 @@
+import { visibleTo, notificationFor } from '../services/notificationService.js';
+import { checkoutEnabled } from '../services/paymongo.js';
 import { Router } from 'express';
 import { ROLE_PERMISSIONS } from '../config/permissions.js';
 import { requireAuth } from '../middleware/auth.js';
@@ -5,26 +7,26 @@ import { cacheStats } from '../services/cacheService.js';
 import { getIntegrationStatus } from '../services/otpDelivery.js';
 import { decryptSensitiveValue } from '../services/paymentCrypto.js';
 import { computePilotMetrics } from '../services/pilotMetrics.js';
-import { getStorageMode, readState } from '../services/store.js';
+import { getStorageMode } from '../services/store.js';
 import { getWebSocketStats } from '../services/wsHub.js';
 
 const router = Router();
 
 router.get('/', requireAuth, async (req, res, next) => {
   try {
-    const state = await readState();
-    const { role, id: userId, fullName, driverId, organizationId } = req.user;
+    const state = req.authState;
+    const { role, id: userId, driverId, organizationId } = req.user;
 
-    const orgFleet = state.fleet.filter(v => v.organizationId === organizationId);
-    const orgDrivers = state.drivers.filter(d => d.organizationId === organizationId);
+    const orgFleet = state.fleet.filter(v => v.organizationId === organizationId && (role !== 'driver' || v.driverId === driverId));
+    const orgDrivers = state.drivers.filter(d => d.organizationId === organizationId && (role !== 'driver' || d.id === driverId));
 
     const formatPublicBooking = b => {
-      const { cardholderNameEnc, cardExpiryEnc, gcashPhoneEnc, ...rest } = b;
+      const { cardholderNameEnc: _name, cardExpiryEnc: _expiry, gcashPhoneEnc: _phone, ...rest } = b;
       return {
         ...rest,
-        cardholderName: decryptSensitiveValue(cardholderNameEnc) ?? b.cardholderName ?? null,
-        cardExpiry: decryptSensitiveValue(cardExpiryEnc) ?? b.cardExpiry ?? null,
-        gcashPhoneMasked: decryptSensitiveValue(gcashPhoneEnc) ?? b.gcashPhoneMasked ?? null,
+        cardholderName: null,
+        cardExpiry: null,
+        gcashPhoneMasked: null,
       };
     };
 
@@ -48,8 +50,8 @@ router.get('/', requireAuth, async (req, res, next) => {
     const orgRemittances = state.remittances.filter(r => r.organizationId === organizationId);
     const orgAreas = state.serviceAreas.filter(a => a.organizationId === organizationId);
     const orgStations = state.chargingStations.filter(s => s.organizationId === organizationId);
-    const orgSessions = state.chargingSessions.filter(s => s.organizationId === organizationId);
-    const orgDowntime = state.downtimeRecords.filter(d => d.organizationId === organizationId);
+    const orgSessions = state.chargingSessions.filter(s => s.organizationId === organizationId && (role !== 'driver' || s.driverId === driverId));
+    const orgDowntime = state.downtimeRecords.filter(d => d.organizationId === organizationId && (role !== 'driver' || orgFleet.some(v => v.id === d.vehicleId)));
     const orgDiscounts = (state.discountPolicies || []).filter(d => d.organizationId === organizationId);
 
     const driverRoster = orgDrivers.map(d => {
@@ -78,7 +80,7 @@ router.get('/', requireAuth, async (req, res, next) => {
     let scopedSupportTickets = [];
 
     if (role === 'passenger') {
-      scopedBookings = orgBookings.filter(b => b.passengerUserId === userId || b.passenger === fullName);
+      scopedBookings = orgBookings.filter(b => b.passengerUserId === userId);
       const tripIds = new Set(scopedBookings.map(b => b.id));
       scopedLedger = orgLedger.filter(tx => tripIds.has(tx.trip));
       scopedSchedules = orgSchedules.filter(s => tripIds.has(s.bookingId));
@@ -151,11 +153,11 @@ router.get('/', requireAuth, async (req, res, next) => {
       scopedBookings = orgBookings;
     }
 
-    const scopedNotifications = state.notifications.filter(n =>
-      n.organizationId === organizationId
-      && (n.targetRole === 'all' || n.targetRole === role || (n.targetUserId && n.targetUserId === userId)),
-    );
+    const scopedNotifications = state.notifications.filter(n => visibleTo(n, req.user))
+      .map(n => notificationFor(n, req.user));
+    const tracked = new Set(scopedBookings.filter(b => ['confirmed', 'driver-en-route', 'arrived', 'in-progress'].includes(b.status)).map(b => b.unit));
 
+    const isMobile = role === 'driver' || role === 'passenger';
     const activeFleet = orgFleet.filter(v => v.status !== 'offline').length;
     const available = orgFleet.filter(v => v.status === 'available').length;
     const activeBookings = orgBookings.filter(b => ['pending', 'accepted', 'confirmed', 'driver-en-route', 'arrived', 'in-progress'].includes(b.status)).length;
@@ -167,9 +169,9 @@ router.get('/', requireAuth, async (req, res, next) => {
       storageMode: getStorageMode(),
       wsStats: getWebSocketStats(),
       cacheStats: cacheStats(),
-      integrations: getIntegrationStatus(),
+      integrations: { ...getIntegrationStatus(), hostedCheckout: checkoutEnabled(state.governance) },
       user: req.user,
-      stats: {
+      stats: isMobile ? {} : {
         activeFleet,
         totalFleet: orgFleet.length,
         available,
@@ -179,13 +181,22 @@ router.get('/', requireAuth, async (req, res, next) => {
         needsAttention,
       },
       fleet: role === 'passenger'
-        ? orgFleet.map(({ id, model, plate, status, zone, lat, lng, location, battery, rangeKm }) => ({ id, model, plate, status, zone, lat, lng, location, battery, rangeKm }))
+        ? orgFleet.filter(v => tracked.has(v.id) || v.status === 'available').map(v => {
+          const { id, model, status, zone, battery, rangeKm } = v;
+          const publicUnit = { id, model, status, zone, battery, rangeKm };
+          if (tracked.has(id)) {
+            const { plate, lat, lng, location, currentLat, currentLng } = v;
+            return { ...publicUnit, plate, lat, lng, location, currentLat, currentLng };
+          }
+          // Show nearby availability without exposing unassigned vehicles' precise GPS.
+          return { ...publicUnit, location: zone, lat: Math.round(v.lat / 5) * 5, lng: Math.round(v.lng / 5) * 5 };
+        })
         : role === 'super_admin' || role === 'finance'
           ? []
           : orgFleet,
       drivers: role === 'passenger'
-        ? driverRoster.map(({ id, name, unit, online, rating, badgeLabel, avatarColor, status, battery, rangeKm, vehicleModel, plate, location, availableFrom, availableUntil }) => ({
-          id, name, unit, online, rating, badgeLabel, avatarColor, status, battery, rangeKm, vehicleModel, plate, location, availableFrom, availableUntil,
+        ? driverRoster.map(({ id, name, unit, online, rating, badgeLabel, avatarColor, status, battery, rangeKm, vehicleModel, plate, availableFrom, availableUntil }) => ({
+          id, name, unit, online, rating, badgeLabel, avatarColor, status, battery, rangeKm, vehicleModel, plate, availableFrom, availableUntil,
         }))
         : role === 'super_admin' || role === 'finance' || role === 'customer_support'
           ? []
@@ -195,7 +206,7 @@ router.get('/', requireAuth, async (req, res, next) => {
       driverAssignments: scopedAssignments,
       bookingResponses: scopedResponses,
       bookingStatusHistory: scopedStatusHistory,
-      ledger: scopedLedger,
+      ledger: scopedLedger.map(({ checkoutUrlEnc: _url, ...item }) => item),
       remittances: scopedRemittances,
       serviceAreas: orgAreas,
       discountPolicies: orgDiscounts,
@@ -220,8 +231,8 @@ router.get('/', requireAuth, async (req, res, next) => {
       rangePolicy: state.rangePolicy,
       governance: state.governance,
       notifications: scopedNotifications,
-      activity: state.activity,
-      pilotMetrics: computePilotMetrics(orgBookings, orgLedger, orgFleet),
+      activity: isMobile ? [] : state.activity,
+      pilotMetrics: isMobile ? null : computePilotMetrics(orgBookings, orgLedger, orgFleet),
       auditLogs: scopedAuditLogs,
       organizations: scopedOrganizations,
       users: scopedUsers,

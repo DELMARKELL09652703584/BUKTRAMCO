@@ -22,7 +22,7 @@ export default function SosEmergencyButton({
   async function handleConfirmSos(e) {
     e.preventDefault();
     setBusy(true);
-    let coordsText = locationLabel;
+    let coordsText = 'GPS unavailable. Route or service area: ' + locationLabel;
     if (typeof navigator !== 'undefined' && navigator.geolocation?.getCurrentPosition) {
       await new Promise(resolve => {
         navigator.geolocation.getCurrentPosition(
@@ -71,11 +71,12 @@ export default function SosEmergencyButton({
               Emergency Assistance Alert
             </DialogTitle>
             <DialogDescription>
-              This immediately sends an urgent alert with your location{bookingId ? ` and Booking ${bookingId}` : ''} to BUKTRAMCO Dispatch, Operations Manager, and Support.
+              Send an urgent request to BUKTRAMCO dispatch and support{bookingId ? ' for ' + bookingId : ''}. The request includes GPS if available. It requires an internet connection and does not call emergency services.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleConfirmSos} className="space-y-3">
             <Textarea
+              aria-label="Emergency details" maxLength={1000}
               rows={3}
               value={details}
               onChange={e => setDetails(e.target.value)}

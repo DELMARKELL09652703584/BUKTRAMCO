@@ -103,6 +103,7 @@ export function createSeedState() {
       { id: 'PLC-HOME', userId: 'USR-PAX-01', label: 'Home', address: 'Valencia City Plaza' },
       { id: 'PLC-WORK', userId: 'USR-PAX-01', label: 'Work', address: 'Malaybalay Public Market' },
     ],
+    savedCards: [],
     licensing: {
       organizationId: 'ORG-001',
       planName: 'Enterprise Mobility OS',

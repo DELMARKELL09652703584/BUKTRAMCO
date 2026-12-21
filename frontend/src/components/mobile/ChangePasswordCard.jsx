@@ -21,8 +21,8 @@ export default function ChangePasswordCard({ defaultOpen = false }) {
   async function handleSubmit(e) {
     e.preventDefault();
     setStatus({ type: '', text: '' });
-    if (newPassword.length < 6) {
-      setStatus({ type: 'error', text: 'New password must be at least 6 characters.' });
+    if (newPassword.length < 8) {
+      setStatus({ type: 'error', text: 'New password must be at least 8 characters.' });
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -88,11 +88,11 @@ export default function ChangePasswordCard({ defaultOpen = false }) {
             />
           </div>
           <div>
-            <Label htmlFor="chg-new-pass" className="text-[10.5px] font-bold text-[#64748b]">New Password (min. 6 characters)</Label>
+            <Label htmlFor="chg-new-pass" className="text-[10.5px] font-bold text-[#64748b]">New Password (min. 8 characters)</Label>
             <Input
               id="chg-new-pass"
               type="password"
-              minLength={6}
+              minLength={8} maxLength={128}
               value={newPassword}
               onChange={e => setNewPassword(e.target.value)}
               placeholder="Enter new password"
@@ -105,7 +105,7 @@ export default function ChangePasswordCard({ defaultOpen = false }) {
             <Input
               id="chg-confirm-pass"
               type="password"
-              minLength={6}
+              minLength={8} maxLength={128}
               value={confirmPassword}
               onChange={e => setConfirmPassword(e.target.value)}
               placeholder="Repeat new password"
